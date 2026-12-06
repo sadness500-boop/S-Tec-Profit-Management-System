@@ -1,0 +1,12 @@
+{
+  "appId": "kr.stecbest.profit",
+  "appName": "손익관리",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "sadness500-boop.github.io"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
