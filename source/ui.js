@@ -51,13 +51,13 @@ function bindCopies(md) { md.querySelectorAll('[data-copy]').forEach(b => b.oncl
 function openQR() {
   let mode = 'web';
   const draw = md => {
-    const url = mode === 'web' ? shareUrl() : APP.apkUrl;
+    const url = mode === 'web' ? shareUrl() : mode === 'pc' ? APP.pcUrl : APP.apkUrl;
     makeQR(md.querySelector('#qrBig'), url, 240); md.querySelector('#qrUrl').value = url;
     md.querySelectorAll('[data-qm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.qm === mode)));
-    md.querySelector('#qrTip').innerHTML = mode === 'web' ? '북마크: PC는 Ctrl+D · 휴대폰은 브라우저 메뉴 → 홈 화면에 추가(앱 아이콘으로 설치)' : '안드로이드 앱(APK) 설치 파일입니다. 내려받은 뒤 「출처를 알 수 없는 앱 설치」를 허용하고 설치하세요. Play 프로텍트 경고가 뜨면 「무시하고 설치」를 누릅니다.';
+    md.querySelector('#qrTip').innerHTML = mode === 'web' ? '북마크: PC는 Ctrl+D · 휴대폰은 브라우저 메뉴 → 홈 화면에 추가(앱 아이콘으로 설치)' : mode === 'pc' ? '윈도우 PC 설치 파일(.exe)입니다. 주소를 복사해 PC 브라우저에서 내려받아 실행하세요. 「Windows의 PC 보호」 창이 나오면 「추가 정보 → 실행」을 누릅니다. 설치 후 바탕화면 「에스텍 손익관리」 아이콘으로 실행합니다.' : '안드로이드 앱(APK) 설치 파일입니다. 내려받은 뒤 「출처를 알 수 없는 앱 설치」를 허용하고 설치하세요. Play 프로텍트 경고가 뜨면 「무시하고 설치」를 누릅니다.';
   };
   openModal(`<h2>다운로드 QR</h2><div class="sub">휴대폰 카메라로 찍으면 바로 열립니다. 지사장 · 담당자는 휴대폰으로 사업장 손익 · 위험 사업장 · 개선과제를 바로 봅니다.</div>
-    <div class="subtabs" role="group" aria-label="QR 종류"><button data-qm="web" aria-pressed="true">웹 버전 (사이트 주소)</button><button data-qm="apk" aria-pressed="false">안드로이드 앱 (APK)</button></div>
+    <div class="subtabs" role="group" aria-label="QR 종류"><button data-qm="web" aria-pressed="true">웹 버전 (사이트 주소)</button><button data-qm="apk" aria-pressed="false">안드로이드 앱 (APK)</button><button data-qm="pc" aria-pressed="false">윈도우 PC 프로그램</button></div>
     <div class="qrbig" id="qrBig"></div>${urlBox('qrUrl')}<p class="hint" id="qrTip"></p>
     <div class="mrow"><button class="btn pri" id="mClose">닫기</button></div>`, md => {
     bindCopies(md); md.querySelector('#mClose').onclick = closeModal;

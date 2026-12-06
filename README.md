@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.0.0 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.0.1 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,10 +12,12 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.0.0.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.0.1.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
+| 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
 - **APK는 GitHub Actions가 만듭니다.** `index.html`·`version.json`을 올리면 Actions 「Android APK」가 약 5분 뒤 `releases/`와 릴리스에 APK를 올립니다.
+- **PC 프로그램도 GitHub Actions가 만듭니다.** `version.json`·`desktop/`을 올리면 Actions 「Windows PC」가 릴리스 `pc-latest`에 설치 파일을 올립니다. PC 프로그램은 웹 주소의 최신 화면을 불러오므로 화면만 고칠 때는 다시 설치할 필요가 없습니다(`desktop/` Electron).
 - **웹 주소를 열려면** 저장소 Settings › Pages › Branch를 `main` / `/(root)`로 한 번 켜야 합니다.
 
 ## 메뉴
