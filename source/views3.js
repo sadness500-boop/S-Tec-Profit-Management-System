@@ -231,12 +231,12 @@ RENDER.report = function renderReport() {
   const card = (ic, t, d, btns) => `<div class="rcard"><h3>${ic} ${t}</h3><p class="hint">${d}</p><div class="row">${btns}</div></div>`;
   host.innerHTML = filterBar(r) + `<div class="sitebar"><label class="wide">사업장(사업장별 출력물)<select id="rpS"><option value="">사업장을 고르세요</option>${[...activeSiteKeys()].map(k => SITE[k]).filter(x => x && siteOk(x, F)).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(x => `<option value="${x.key}" ${s && s.key === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
   <div class="rgrid">
-    ${card('📘', '경영 손익보고서', `${esc(r.label)} · ${esc(F.ou ? ouLabel(F.ou) : '에스텍 그룹 전체')} — 핵심 손익지표 · 사업장별 손익 · 위험 사업장 · 원인 · 개선 현황 · 계약 만료 · 차기 과제 (대표이사 · 지사장 보고용)`, '<button class="btn pri" data-o="mon:docx">Word</button><button class="btn" data-o="mon:pdf">PDF</button><button class="btn" data-o="mon:pptx">PPT</button>')}
-    ${card('🏢', '사업장 손익 명세서', '선택한 사업장의 기간 손익 · 견적 대비 · 항목별 내역 · 월별 추이 · 경보 · 원인', '<button class="btn pri" data-o="site:docx">Word</button><button class="btn" data-o="site:pdf">PDF</button>')}
-    ${card('🤝', '재계약 협상 자료', '선택한 사업장의 원가 변동(최저임금 · 4대보험 요율) · 필요 인상률 · 근거 — 고객사 협의용(내부 이익률은 숨김 선택)', '<button class="btn pri" data-o="neg:docx">Word</button><button class="btn" data-o="neg:pdf">PDF</button><label class="row" style="font-size:12.5px"><input type="checkbox" id="rpHide" checked> 내부 이익률 숨김</label>')}
-    ${card('📊', '사업장별 손익표 (엑셀)', `${esc(r.label)} 사업장별 매출 · 원가 항목 · 공헌이익 · 간접비 · 영업이익 · KPI · 분류 + 월별 추이 시트`, '<button class="btn pri" data-o="xl:pl">엑셀</button>')}
-    ${card('🎯', '손익개선 실적 (엑셀)', '개선과제 · 담당 · 일정 · 목표 · 실제 개선액 · 달성률 · 연간 환산 · 증빙', '<button class="btn pri" data-o="xl:task">엑셀</button>')}
-    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · 집중관리 · 개선관리 사업장과 원인, 매출 · 비용 누수 기록', '<button class="btn pri" data-o="xl:risk">엑셀</button>')}
+    ${card('📘', '경영 손익보고서', `${esc(r.label)} · ${esc(F.ou ? ouLabel(F.ou) : '에스텍 그룹 전체')} — 핵심 손익지표 · 사업장별 손익 · 위험 사업장 · 원인 · 개선 현황 · 계약 만료 · 차기 과제 (대표이사 · 지사장 보고용)`, '<button class="btn bw" data-o="mon:docx">Word</button><button class="btn bf" data-o="mon:pdf">PDF</button><button class="btn bp" data-o="mon:pptx">PPT</button>')}
+    ${card('🏢', '사업장 손익 명세서', '선택한 사업장의 기간 손익 · 견적 대비 · 항목별 내역 · 월별 추이 · 경보 · 원인', '<button class="btn bw" data-o="site:docx">Word</button><button class="btn bf" data-o="site:pdf">PDF</button>')}
+    ${card('🤝', '재계약 협상 자료', '선택한 사업장의 원가 변동(최저임금 · 4대보험 요율) · 필요 인상률 · 근거 — 고객사 협의용(내부 이익률은 숨김 선택)', '<button class="btn bw" data-o="neg:docx">Word</button><button class="btn bf" data-o="neg:pdf">PDF</button><label class="row" style="font-size:12.5px"><input type="checkbox" id="rpHide" checked> 내부 이익률 숨김</label>')}
+    ${card('📊', '사업장별 손익표 (엑셀)', `${esc(r.label)} 사업장별 매출 · 원가 항목 · 공헌이익 · 간접비 · 영업이익 · KPI · 분류 + 월별 추이 시트`, '<button class="btn bx" data-o="xl:pl">엑셀</button>')}
+    ${card('🎯', '손익개선 실적 (엑셀)', '개선과제 · 담당 · 일정 · 목표 · 실제 개선액 · 달성률 · 연간 환산 · 증빙', '<button class="btn bx" data-o="xl:task">엑셀</button>')}
+    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · 집중관리 · 개선관리 사업장과 원인, 매출 · 비용 누수 기록', '<button class="btn bx" data-o="xl:risk">엑셀</button>')}
   </div>
   <p class="hint">Word는 에스텍 표준 머리글(「The Best Choice」) · 바닥글(쪽번호 · 제작자 서명)을 씁니다. 금액은 부가세 제외 · ${G.T.ohEst ? '간접비 일부는 추정 배부값입니다.' : '간접비는 입력값 배부입니다.'} 공개 저장소에는 실제 고객사 손익을 넣지 않으며, 예시 자료는 가상 사업장입니다.</p>`;
   bindFilterBar(host, RENDER.report);

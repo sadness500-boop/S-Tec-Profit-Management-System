@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.0.1 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.0.2 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.0.1.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.0.2.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -55,6 +55,24 @@
 - 손익 · 급여 자료는 함수로만 읽고 쓰며(표 직접 접근 정책 없음), 사용자는 자기 자료 + 담당 지사 자료만 봅니다.
 - 정당한 산재 처리나 근로자 권리를 침해하는 방식의 비용절감은 개선과제로 등록하지 않습니다.
 
+## 매뉴얼
+
+- **📘 사용자 매뉴얼** — 위쪽 막대 「사용자 매뉴얼」. 21장 · 화면 사진 24장(빨간 번호 → 번호별 설명 → 따라 하기). 프로그램 안에서 보기 · Word · PDF · PPT 내려받기. 사진은 `media/manual/*.jpg`(예시 자료 화면).
+- **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
+
+## 변경 이력
+
+#### v1.0.2
+- 사용자 매뉴얼 전면 개편 — 21장, 화면 사진 24장(번호 표시) · 번호별 설명 · 따라 하기 · 도움말 · 주의 · 자주 묻는 질문, Word · PDF · PPT
+- 제작자 관리매뉴얼(서버 · 권한 · 재오픈 · 요율 · 경보 기준 · 공유 서버 · 백업 · 배포 · PC/앱 · 보안 · 문제 해결) — 비공개 보관함
+- 🖨 보고서의 PDF · PPT 단추가 흰 글씨로 안 보이던 문제 수정(Word 파랑 · PDF 빨강 · PPT 주황 · 엑셀 초록)
+
+#### v1.0.1
+- 윈도우 PC 프로그램(.exe) · 다운로드 QR에 「윈도우 PC 프로그램」
+
+#### v1.0.0
+- 첫 배포
+
 ## 파일 구성
 
 ```
@@ -62,6 +80,8 @@ index.html            프로그램 전체 (한 파일, 라이브러리 내장)
 source/               원본: kb_pl.js(손익 항목 · 요율 · 기준) · app.js(손익 계산 · 분류 · 원인 · 시뮬레이션 · 서버) · views*.js(화면) · out*.js(Word·PDF·PPT·엑셀) · guide.js(매뉴얼) · demo.js(가상 예시) · build.py
 server/               Supabase SQL
 icons/ · assets/      앱 아이콘
+media/manual/         사용자 매뉴얼 화면 사진
+desktop/              윈도우 PC 프로그램(Electron)
 .github/workflows/    안드로이드 앱 자동 빌드
 ```
 빌드: `python3 source/build.py`

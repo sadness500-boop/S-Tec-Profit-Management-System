@@ -1,9 +1,9 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "date": "2026-12-07",
-  "note": "윈도우 PC 프로그램(설치 파일 .exe) 추가 — 바탕화면 「에스텍 손익관리」 아이콘, 다운로드 QR에 「윈도우 PC 프로그램」 추가",
-  "html": "releases/S-Tec-Profit-Management-System_v1.0.1.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v1.0.1.apk",
+  "note": "사용자 매뉴얼 전면 개편 — 화면 사진 24장(빨간 번호 표시) · 21장 단계별 설명 · Word/PDF/PPT, 제작자 관리매뉴얼(비공개 보관함), 보고서 PDF·PPT 단추 색 수정",
+  "html": "releases/S-Tec-Profit-Management-System_v1.0.2.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v1.0.2.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
