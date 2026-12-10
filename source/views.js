@@ -16,6 +16,7 @@ function bindNums(root) {
     el.addEventListener('blur', () => { const n = numV(el.value); el.value = el.value.trim() === '' ? '' : nf(n, 2); });
   });
 }
+const gradeRange = k => { const t = TH(); return k === 'loss' ? '영업이익 0 미만' : k === 'D' ? `이익률 ${t.gD}% 미만` : k === 'C' ? `이익률 ${t.gD}~${t.gC}%` : k === 'B' ? `이익률 ${t.gC}~${t.gB}%` : k === 'A' ? `이익률 ${t.gB}% 이상` : '-'; };
 const clsPill = c => { const x = CLASS[c] || CLASS.none; return `<span class="pill" style="--c:${x.c}">${x.n}</span>`; };
 const pctC = v => v == null ? '-' : `<b style="color:${v < 0 ? '#C0392B' : 'inherit'}">${pct(v)}</b>`;
 const manC = v => `<span style="color:${v < 0 ? '#C0392B' : 'inherit'}">${man(v)}</span>`;
@@ -57,7 +58,7 @@ function renderHeroStats() {
   const ym = defaultYm(), r = periodRange('m', ym + '-01'), G = groupPL(r, {});
   $('#stRev').textContent = G.T.live ? man(G.T.rev) : '-'; $('#stRev2').textContent = G.T.live ? `${ymLabel(ym)} · ${nf(G.T.live)}곳` : '손익 입력 전';
   $('#stOp').textContent = G.T.live ? pct(G.T.opR) : '-'; $('#stOp2').textContent = G.T.live ? `영업이익 ${man(G.T.op)}원` : '';
-  $('#stLoss').textContent = nf(G.T.cnt.loss + G.T.cnt.focus); $('#stLoss2').textContent = `적자 ${nf(G.T.cnt.loss)} · 집중관리 ${nf(G.T.cnt.focus)}`;
+  $('#stLoss').textContent = nf(G.T.cnt.loss + G.T.cnt.D); $('#stLoss2').textContent = `적자 ${nf(G.T.cnt.loss)} · D등급 ${nf(G.T.cnt.D)}`;
   const tk = Object.values(PF.task).filter(t => t.st !== 'drop'), act = tk.filter(t => ['done', 'verified'].includes(t.st)).reduce((a, t) => a + (+t.actual || 0), 0), tg = tk.reduce((a, t) => a + (+t.target || 0), 0);
   $('#stImp').textContent = tk.length ? man(act) : '-'; $('#stImp2').textContent = tk.length ? `목표 ${man(tg)} · 달성 ${pct(tg ? act / tg * 100 : null)}` : '과제 등록 전';
 }
@@ -71,13 +72,14 @@ RENDER.dash = function renderDash() {
   const alerts = ctAlerts(F, 120).slice(0, 8);
   const tk = Object.values(PF.task).filter(x => x.st !== 'drop' && (!x.site || siteOk(SITE[x.site], F)));
   const tkAct = tk.filter(x => ['done', 'verified'].includes(x.st)).reduce((a, x) => a + (+x.actual || 0), 0), tkTg = tk.reduce((a, x) => a + (+x.target || 0), 0);
+  const ew = ewAlerts(F), ad = addonSum(r, F), gl = GOAL();
   host.innerHTML = filterBar(r) + demoBanner(G) + `
   <div class="kpis">
     <div class="kpi spi"><small>영업이익률 (간접비 배부 후)</small><b>${T.live ? pct(T.opR) : '-'}</b><span>영업이익 ${won(T.op)}${T.ohEst ? ' · 간접비 일부 추정' : ''}</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>총매출</small><b>${man(T.rev)}</b><span>${nf(T.live)}곳 · 기본 도급비 ${man(T.G.rev.base || 0)}</span></div>
     <div class="kpi" style="--c:#1B7A34"><small>사업장 공헌이익</small><b>${man(T.cm)}</b><span>공헌이익률 ${pct(T.cmR)}</span></div>
     <div class="kpi" style="--c:#7A2E8E"><small>인건비율 (인건비+법정부담)</small><b>${pct(T.laborR)}</b><span>견적 대비 원가 ${T.estDiff == null ? '-' : (T.estDiff > 0 ? '+' : '') + pct(T.estDiff)}</span></div>
-    <div class="kpi" style="--c:#C0392B"><small>적자 · 집중관리 사업장</small><b>${nf(T.cnt.loss)} · ${nf(T.cnt.focus)}</b><span>적자 비율 ${pct(T.lossR)} · 개선관리 ${nf(T.cnt.improve)}</span></div>
+    <div class="kpi" style="--c:#C0392B"><small>적자 · D등급 사업장</small><b>${nf(T.cnt.loss)} · ${nf(T.cnt.D)}</b><span>적자 비율 ${pct(T.lossR)} · C ${nf(T.cnt.C)} · B ${nf(T.cnt.B)} · A ${nf(T.cnt.A)}</span></div>
     <div class="kpi" style="--c:#E8750A"><small>손익개선 실현액(월)</small><b>${man(tkAct)}</b><span>목표 ${man(tkTg)} · 달성률 ${pct(tkTg ? tkAct / tkTg * 100 : null)}</span></div>
   </div>
   <div class="two">
@@ -92,25 +94,31 @@ RENDER.dash = function renderDash() {
       <p class="hint">금액 단위: 만원(표) · 원(합계 카드). 매출은 부가세 제외 · 간접비는 「🧾 비용·간접비」에서 입력한 지사 · 본사 비용을 배부 기준으로 나눈 값이며, 입력하지 않은 달은 매출의 ${nf(SETV().ohRate, 1)}%로 추정합니다.</p>
     </div></div>
     <div>
-      <div class="card" style="--c:#C0392B"><h2>🚦 위험 사업장 분류 <span class="r">사업장 이익률 기준</span></h2><div class="body">
-        <div class="cards2">${['loss', 'focus', 'improve', 'normal'].map(k => `<div class="ritem" style="--c:${CLASS[k].c}"><div class="rh"><b>${CLASS[k].n}</b><span class="pill" style="--c:${CLASS[k].c}">${nf(T.cnt[k])}곳</span></div><div class="mini">${k === 'loss' ? '영업이익 0 미만' : k === 'focus' ? `이익률 ${t.focus}% 미만` : k === 'improve' ? `이익률 ${t.focus}~${t.improve}%` : `이익률 ${t.improve}% 이상`} — ${esc(CLASS[k].act)}</div></div>`).join('')}</div>
+      <div class="card" style="--c:#C0392B"><h2>🚦 사업장 등급 A~D <span class="r">사업장 이익률(간접비 배부 후) 기준</span></h2><div class="body">
+        <div class="cards2">${CLS_KEYS.map(k => `<div class="ritem" style="--c:${CLASS[k].c}"><div class="rh"><b>${CLASS[k].n}</b><span class="pill" style="--c:${CLASS[k].c}">${nf(T.cnt[k])}곳</span></div><div class="mini">${gradeRange(k)} — ${esc(CLASS[k].act)}</div></div>`).join('')}</div>
         <p class="hint">기준값은 예시입니다. 실제 지사 자료를 3개월 쌓은 뒤 「⚙ 설정 › 경보 기준」에서 조정하세요.</p>
       </div></div>
       <div class="card" style="--c:#2F6FD0"><h2>🧩 원가 구성 <span class="r">${esc(r.label)}</span></h2><div class="body"><div class="chartbox" style="height:210px"><canvas id="cMix"></canvas></div></div></div>
       <div class="card" style="--c:#E8750A"><h2>📅 계약 만료 · 재계약 <span class="r">120일 이내</span></h2><div class="body">
         ${alerts.length ? `<div class="acts">${alerts.map(a => { const P = plRange(a.s.key, { from: addYm(defaultYm(), -2) + '-01', to: periodRange('m', defaultYm() + '-01').to }); return `<div class="act ${a.left < 0 ? 'over' : a.left <= 60 ? 'soon' : ''}"><span class="pill" style="--c:${a.left < 0 ? '#C0392B' : a.left <= 60 ? '#E8750A' : '#2F6FD0'}">${a.left < 0 ? '만료' : 'D-' + a.left}</span><div class="t">${esc(a.s.name)}<small>${fmtDs(a.c.end)} 만료 · ${esc((CT_ST[a.c.st] || CT_ST.active)[0])} · 최근 3개월 이익률 ${pct(P.opR)} · 인상조항 ${esc(ESC_K[a.c.esc] || '-')}</small></div><button class="btn sm" data-sim="${a.s.key}">🧮 인상률</button></div>`; }).join('')}</div>` : '<div class="empty">120일 안에 끝나는 계약이 없습니다</div>'}
       </div></div>
-      <div class="card" style="--c:#0E7C86"><h2>🏦 현금흐름 · 개선 현황</h2><div class="body">
-        <ul class="hl"><li>월말 미수금 잔액 합계 <b>${won(T.hr.ar)}</b> · 평균 회수기간 <b>${T.dso == null ? '-' : nf(T.dso) + '일'}</b>${T.dso != null && T.dso > t.dso ? ' — 기준 초과' : ''}</li>
+      <div class="card" style="--c:#B3261E"><h2>🚨 해약 조기경보 · 정례 면담 <span class="r">신호 ${t.ew}개 이상 → 지사장 방문 · 면담 ${t.meetDays}일 주기</span></h2><div class="body">
+        ${ew.length ? `<div class="acts">${ew.slice(0, 6).map(a => `<div class="act ${a.visit ? 'over' : a.n ? 'soon' : ''}"><span class="pill" style="--c:${a.visit ? '#B3261E' : a.n ? '#E8590C' : '#9AA3B2'}">${a.visit ? '방문' : a.n ? '신호 ' + a.n : '면담'}</span><div><b>${esc(a.s.name)}</b><div class="mini">${a.sig.length ? esc(a.sig.join(' · ')) : ''}${a.sig.length ? ' · ' : ''}${a.meet == null ? '정례 면담 기록 없음' : `마지막 면담 ${nf(a.meet)}일 전`}</div></div><button class="btn sm" data-ew="${a.s.key}">📑 점검</button></div>`).join('')}</div>` : '<div class="empty">조기경보 신호가 없습니다</div>'}
+        <p class="hint">신호: ${EW_SIGNALS.map(x => x[1]).join(' · ')} — 「📑 계약·매출」에서 사업장마다 체크합니다.</p>
+      </div></div>
+      <div class="card" style="--c:#0E7C86"><h2>🏦 현금흐름 · 개선 · 부가수익</h2><div class="body">
+        <ul class="hl"><li>월말 미수금 잔액 합계 <b>${won(T.hr.ar)}</b> · 평균 회수기간 <b>${T.dso == null ? '-' : nf(T.dso) + '일'}</b>${T.dso != null && T.dso > t.dso ? ' — 기준 초과' : ''}</li>${T.hr.ar30 || T.hr.ar60 ? `<li>연체 미수금(5-9) — 30일 이상 <b>${won(T.hr.ar30)}</b> · 60일 이상 <b style="color:#B3261E">${won(T.hr.ar60)}</b>(지사장 회수)</li>` : ''}
+        <li>부가수익(${esc(r.label)}) <b>${won(ad.tot)}</b>${gl.addonTotal ? ` · 월 목표 ${won(gl.addonTotal)} 대비 ${pct(ad.tot / Math.max(1, ad.months) / gl.addonTotal * 100)}` : ''}</li>
         <li>손익개선 과제 ${nf(tk.length)}건 · 목표 월 ${won(tkTg)} · 실현 월 ${won(tkAct)} (연 환산 ${won(tkAct * 12)})</li>
         <li>인상 반영률(계약 인상률 ÷ 최저임금 인상률) 평균 <b>${pct(T.raiseR)}</b></li></ul>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-go2="improve">🎯 개선과제</button><button class="btn sm" data-go2="loss">⚠ 적자 원인</button><button class="btn sm" data-go2="fc">🔮 내년 예측</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-go2="improve">🎯 개선과제</button><button class="btn sm" data-go2="loss">⚠ 적자 원인</button><button class="btn sm" data-go2="fc">🔮 내년 예측</button><button class="btn sm" data-go2="plan">🧭 개선 방안</button><button class="btn sm" data-go2="sales">💼 영업 수익화</button></div>
       </div></div>
     </div>
   </div>`;
   bindFilterBar(host, RENDER.dash); bindDemo(host);
   host.querySelectorAll('tr[data-site]').forEach(tr => tr.onclick = () => { UI.site = tr.dataset.site; saveUI(); setTab('site'); });
   host.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => setTab(b.dataset.go2));
+  host.querySelectorAll('[data-ew]').forEach(b => b.onclick = () => { UI.site = b.dataset.ew; saveUI(); setTab('ct'); });
   host.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => { UI.site = b.dataset.sim; saveUI(); setTab('sim'); });
   drawCharts(); pushKpi(r);
 };

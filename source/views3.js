@@ -9,17 +9,18 @@
  * ===================================================================== */
 RENDER.loss = function renderLoss() {
   const F = UI.F || {}, r = curRange(), G = groupPL(r, F), host = $('#p-loss');
-  const bad = G.rows.filter(P => ['loss', 'focus', 'improve'].includes(P.cls)).sort((a, b) => (a.opR ?? 0) - (b.opR ?? 0));
+  const bad = G.rows.filter(P => CLS_BAD.includes(P.cls)).sort((a, b) => (a.opR ?? 0) - (b.opR ?? 0));
   const leaks = Object.values(PF.leak).filter(x => !x.site || siteOk(SITE[x.site], F)).sort((a, b) => (a.d < b.d ? 1 : -1));
   const lsum = {}; leaks.forEach(x => lsum[x.type] = (lsum[x.type] || 0) + (+x.amt || 0));
   host.innerHTML = filterBar(r) + demoBanner(G) + `
-  <div class="card" style="--c:#C0392B"><h2>⚠ 적자 · 기준 미달 사업장 원인 분석 <span class="r">${esc(r.label)} · ${nf(bad.length)}곳 · 계약(견적) 대비 항목별 차이</span></h2><div class="body">
+  <div class="card" style="--c:#C0392B"><h2>⚠ 적자 · D · C등급 사업장 — 원인 · 처방 <span class="r">${esc(r.label)} · ${nf(bad.length)}곳 · 계약(견적) 대비 항목별 차이 · 등급별 처방</span></h2><div class="body">
     ${bad.length ? `<div class="cards2">${bad.map(P => { const ca = causes(P); return `<div class="ritem" style="--c:${CLASS[P.cls].c}"><div class="rh"><b>${esc(P.site.name)}</b>${clsPill(P.cls)}</div>
       <div class="mini">매출 ${won(P.rev)} · 영업이익 ${won(P.op)} (${pct(P.opR)}) · 공헌이익률 ${pct(P.cmR)}${P.estDiff != null ? ` · 견적 대비 원가 ${P.estDiff > 0 ? '+' : ''}${pct(P.estDiff)}` : ''}</div>
       ${ca.length ? `<ul class="hl" style="margin:6px 0">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : '<p class="hint">계약(견적) 정보를 넣으면 항목별 원인이 나옵니다.</p>'}
-      <div class="mini">조치: ${esc(CLASS[P.cls].act)}</div>
-      <div class="row" style="margin-top:6px"><button class="btn sm" data-task="${P.key}">🎯 개선과제 등록</button><button class="btn sm" data-sim="${P.key}">🧮 인상률 역산</button><button class="btn sm" data-site="${P.key}">🏢 손익 보기</button></div></div>`; }).join('')}</div>` : '<div class="empty">✔ 이 기간 적자 · 기준 미달 사업장이 없습니다</div>'}
-    <p class="hint">개선이 어려운 사업장은 계약조건 재협상 · 운영방식 재검토(업무범위 · 근무형태 · 인원)로 넘어갑니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.</p>
+      <div class="mini"><b>처방(${esc(CLASS[P.cls].n)})</b></div><ol class="mini" style="margin:2px 0 4px;padding-left:18px">${GRADE_RX[P.cls].map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${(() => { const ct = ctOf(P.key), ew = ewCount(ct), cv = ct ? clauseCov(ct) : null; return ct ? `<div class="mini">해약 조기경보 ${ew ? `<b style="color:#B3261E">${ew}개 신호</b>` : '없음'} · 표준 조항 ${cv.n}/${cv.of}${cv.miss.length ? ` — 빠진 조항: ${esc(cv.miss.slice(0, 3).map(x => x.no + ' ' + x.n).join(', '))}${cv.miss.length > 3 ? ' 외' : ''}` : ''}</div>` : ''; })()}
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-task="${P.key}">🎯 개선과제 등록</button><button class="btn sm" data-sim="${P.key}">🧮 인상률 역산</button><button class="btn sm" data-site="${P.key}">🏢 손익 보기</button></div></div>`; }).join('')}</div>` : '<div class="empty">✔ 이 기간 적자 · D · C등급 사업장이 없습니다</div>'}
+    <p class="hint">D등급은 업무량 기준 재산정 → 단가 재협상(원가 내역서 제시) → 인원 재배치 순서로 개선하고, 개선할 수 없으면 대체 수주를 확보한 뒤 단계적으로 정리합니다. 손실은 한 번에 여러 달 치 이익을 없애므로 해약 1건을 가장 큰 손실로 보고 손익 개선과 같은 무게로 관리합니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.</p>
   </div></div>
   <div class="two">
     <div class="card" style="--c:#D98E04"><h2>🩹 매출 · 비용 누수 기록 <span class="r">${nf(leaks.length)}건 · ${won(leaks.reduce((a, x) => a + (+x.amt || 0), 0))}</span></h2><div class="body">
@@ -92,7 +93,7 @@ RENDER.improve = function renderImprove() {
 function openTaskForm(t, pre = {}) {
   const x = Object.assign({ st: 'plan', cat: 'etc', prog: 0, start: today() }, pre, t || {});
   const sites = [...activeSiteKeys()].map(k => SITE[k]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  openModal(`<h2>🎯 손익개선 과제 ${t ? '고치기' : '등록'}</h2><div class="sub">개선 전 손익 → 목표 → 실행 → 실제 개선액(증빙)까지 한 장에 남깁니다.</div>
+  openModal(`<h2>🎯 손익개선 과제 ${t ? '고치기' : '등록'}</h2><div class="sub">개선 전 손익 → 목표 → 실행 → 실제 개선액(증빙)까지 한 장에 남깁니다.${x.plan && PLAN_BY[x.plan] ? ` · 방안 <b>${esc(x.plan)} ${esc(PLAN_BY[x.plan].n)}</b> · 레버 ${esc((LEVERS.find(l => l.k === leverOf(x.cat)) || LEVER_OTHER).n)}` : ''}</div>
     <div class="grid2"><div class="field"><label>사업장</label><select id="tS"><option value="">전사 · 공통</option>${sites.map(s => `<option value="${s.key}" ${s.key === x.site ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
     <div class="field"><label>분류</label><select id="tC">${Object.entries(TASK_CAT).map(([k, v]) => `<option value="${k}" ${k === x.cat ? 'selected' : ''}>${v[2]} ${v[0]} (${v[1] === 'rev' ? '추가매출' : v[1] === 'cash' ? '현금흐름' : '비용 감소'})</option>`).join('')}</select></div></div>
     <div class="field"><label>과제명</label><input id="tT" value="${esc(x.title || '')}" placeholder="예: 정문 야간 연장근무 월 60시간 → 20시간"></div>
@@ -107,10 +108,10 @@ function openTaskForm(t, pre = {}) {
     bindNums(md); md.querySelector('#mClose').onclick = closeModal;
     md.querySelector('#tOk').onclick = () => {
       const v = id => md.querySelector(id).value, title = v('#tT').trim(); if (!title) return toast('과제명을 넣으세요');
-      const r = Object.assign({}, t || {}, { site: v('#tS'), cat: v('#tC'), title, cause: v('#tCa').trim(), before: numV(v('#tB')), target: numV(v('#tG')), actual: numV(v('#tA')), prog: Math.min(100, numV(v('#tP'))), owner: v('#tO').trim(), dept: v('#tD').trim(), start: v('#tSd'), due: v('#tDu'), st: v('#tSt'), check: v('#tCk'), once: md.querySelector('#tOnce').checked, delay: v('#tDl').trim(), proof: v('#tE').trim() });
+      const r = Object.assign({}, t || (x.plan ? { plan: x.plan } : {}), { site: v('#tS'), cat: v('#tC'), title, cause: v('#tCa').trim(), before: numV(v('#tB')), target: numV(v('#tG')), actual: numV(v('#tA')), prog: Math.min(100, numV(v('#tP'))), owner: v('#tO').trim(), dept: v('#tD').trim(), start: v('#tSd'), due: v('#tDu'), st: v('#tSt'), check: v('#tCk'), once: md.querySelector('#tOnce').checked, delay: v('#tDl').trim(), proof: v('#tE').trim() });
       if (r.st === 'verified' && !r.actual) return toast('효과 검증은 실제 개선액(증빙)을 넣어야 합니다');
       if (r.st === 'verified' && !r.proof) return toast('효과 검증은 증빙 내용을 적어야 합니다');
-      putRec('task', r); closeModal(); toast('개선과제를 저장했습니다'); renderHeroStats(); if (UI.tab === 'improve') RENDER.improve(); else setTab('improve');
+      putRec('task', r); closeModal(); toast('개선과제를 저장했습니다'); renderHeroStats(); if (UI.tab === 'improve' || UI.tab === 'plan') RENDER[UI.tab](); else setTab('improve');
     };
     const del = md.querySelector('#tDel'); if (del) del.onclick = () => { if (confirmBox('이 과제를 지웁니다.')) { delRec('task', t.id); closeModal(); RENDER.improve(); } };
   }, true);
@@ -155,7 +156,8 @@ RENDER.sim = function renderSim() {
       <tr class="tot"><td>총예상원가(월)</td><td class="n">${won(L.cost)}</td></tr>
       <tr class="tot"><td>적정 계약금액(월) — 목표 ${nf(A.margin, 1)}%</td><td class="n" style="font-size:16px;color:#0B1F8A">${won(L.price)}</td></tr>
       <tr><td>1인당 · 시간당 단가</td><td class="n">${won(L.perHead)} · ${won(L.perHour)}</td></tr>
-      ${A.offer ? `<tr><td>제시 금액 ${won(A.offer)}의 예상 이익률</td><td class="n">${pctC(L.offerMargin)}${L.offerMargin < TH().focus ? ' <span class="pill" style="--c:#C0392B">최소 마진 미달</span>' : ''}</td></tr>` : ''}
+      ${A.offer ? `<tr><td>제시 금액 ${won(A.offer)}의 예상 이익률</td><td class="n">${pctC(L.offerMargin)}${L.offerMargin < TH().goMin ? ' <span class="pill" style="--c:#C0392B">최소 마진 미달</span>' : ''}</td></tr>` : ''}
+      ${(() => { const g = goVerdict(A.offer ? L.offerMargin : A.margin); return `<tr><td><b>수주 심사(Go/No-Go · 3-7)</b> — ${A.offer ? '제시 금액' : '목표 이익률'} 기준 관리손익 ${pct(A.offer ? L.offerMargin : A.margin)}<br><span class="mini">${esc(g.d)}</span></td><td class="n"><span class="pill" style="--c:${g.c}">${esc(g.n)}</span></td></tr>`; })()}
     </tbody></table></div><p class="hint">${A.year}년 최저임금 ${nf(L.rt.min)}원 · 4대보험 사업주 ${nf(insPct(L.rt), 3)}% · 산재 ${nf(L.rt.ind, 2)}% · 퇴직충당 ${nf(L.rt.ret, 2)}%${L.wage < L.rt.min ? ' — ⚠ 시급이 최저임금보다 낮습니다' : ''}</p>`;
   };
   host.querySelectorAll('[id^="a_"]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
@@ -232,11 +234,13 @@ RENDER.report = function renderReport() {
   host.innerHTML = filterBar(r) + `<div class="sitebar"><label class="wide">사업장(사업장별 출력물)<select id="rpS"><option value="">사업장을 고르세요</option>${[...activeSiteKeys()].map(k => SITE[k]).filter(x => x && siteOk(x, F)).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(x => `<option value="${x.key}" ${s && s.key === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
   <div class="rgrid">
     ${card('📘', '경영 손익보고서', `${esc(r.label)} · ${esc(F.ou ? ouLabel(F.ou) : '에스텍 그룹 전체')} — 핵심 손익지표 · 사업장별 손익 · 위험 사업장 · 원인 · 개선 현황 · 계약 만료 · 차기 과제 (대표이사 · 지사장 보고용)`, '<button class="btn bw" data-o="mon:docx">Word</button><button class="btn bf" data-o="mon:pdf">PDF</button><button class="btn bp" data-o="mon:pptx">PPT</button>')}
+    ${card('🧭', '손익개선 실행계획', `${esc(r.label)} — 사업장 등급 · 처방 · 5대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회`, '<button class="btn bw" data-o="plan:docx">Word</button><button class="btn bf" data-o="plan:pdf">PDF</button><button class="btn bp" data-o="plan:pptx">PPT</button>')}
     ${card('🏢', '사업장 손익 명세서', '선택한 사업장의 기간 손익 · 견적 대비 · 항목별 내역 · 월별 추이 · 경보 · 원인', '<button class="btn bw" data-o="site:docx">Word</button><button class="btn bf" data-o="site:pdf">PDF</button>')}
     ${card('🤝', '재계약 협상 자료', '선택한 사업장의 원가 변동(최저임금 · 4대보험 요율) · 필요 인상률 · 근거 — 고객사 협의용(내부 이익률은 숨김 선택)', '<button class="btn bw" data-o="neg:docx">Word</button><button class="btn bf" data-o="neg:pdf">PDF</button><label class="row" style="font-size:12.5px"><input type="checkbox" id="rpHide" checked> 내부 이익률 숨김</label>')}
     ${card('📊', '사업장별 손익표 (엑셀)', `${esc(r.label)} 사업장별 매출 · 원가 항목 · 공헌이익 · 간접비 · 영업이익 · KPI · 분류 + 월별 추이 시트`, '<button class="btn bx" data-o="xl:pl">엑셀</button>')}
     ${card('🎯', '손익개선 실적 (엑셀)', '개선과제 · 담당 · 일정 · 목표 · 실제 개선액 · 달성률 · 연간 환산 · 증빙', '<button class="btn bx" data-o="xl:task">엑셀</button>')}
-    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · 집중관리 · 개선관리 사업장과 원인, 매출 · 비용 누수 기록', '<button class="btn bx" data-o="xl:risk">엑셀</button>')}
+    ${card('📚', '방안 · 영업 수익화 (엑셀)', '방안 40가지 진행 · 레버 목표 · 부가수익 기록 · 영업 기회 파이프라인', '<button class="btn bx" data-o="xl:plan">엑셀</button>')}
+    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · D · C등급 사업장과 처방 · 원인, 해약 조기경보, 매출 · 비용 누수 기록', '<button class="btn bx" data-o="xl:risk">엑셀</button>')}
   </div>
   <p class="hint">Word는 에스텍 표준 머리글(「The Best Choice」) · 바닥글(쪽번호 · 제작자 서명)을 씁니다. 금액은 부가세 제외 · ${G.T.ohEst ? '간접비 일부는 추정 배부값입니다.' : '간접비는 입력값 배부입니다.'} 공개 저장소에는 실제 고객사 손익을 넣지 않으며, 예시 자료는 가상 사업장입니다.</p>`;
   bindFilterBar(host, RENDER.report);
@@ -247,7 +251,8 @@ RENDER.report = function renderReport() {
     if (k === 'mon') return outMonthly(r, F, fm);
     if (k === 'site') return outSitePl(key, r, fm);
     if (k === 'neg') return outNego(key, fm, $('#rpHide').checked);
-    if (k === 'xl') return fm === 'pl' ? outPlXlsx(r, F) : fm === 'task' ? outTaskXlsx(F) : outRiskXlsx(r, F);
+    if (k === 'plan') return outPlan(r, F, fm);
+    if (k === 'xl') return fm === 'pl' ? outPlXlsx(r, F) : fm === 'task' ? outTaskXlsx(F) : fm === 'plan' ? outPlanXlsx(r, F) : outRiskXlsx(r, F);
   });
 };
 

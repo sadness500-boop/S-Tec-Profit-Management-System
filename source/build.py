@@ -14,11 +14,11 @@ asset['hero'] = uri(V + 'hero.jpg', 'image/jpeg')           # 출력물(PPT · W
 asset['heroAnim'] = uri(V + 'hero-anim.gif', 'image/gif')  # 메인화면 히어로 — 손익관리·손익개선 디오라마 애니메이션(업로드 사진 2 GIF 원본 그대로)
 html = rd(S + 'index.html')
 VIEWS = rd(S + 'views.js').replace('/*VIEWS_COMMON*/', rd(S + 'views_common.js'))
-APPJS = '\n'.join([rd(S + 'app.js'), rd(S + 'ui.js'), VIEWS] + [rd(S + f) for f in ['views2.js', 'views3.js', 'demo.js', 'media.js', 'out_base.js', 'out.js', 'guide.js']])
+APPJS = '\n'.join([rd(S + 'app.js'), rd(S + 'ui.js'), VIEWS] + [rd(S + f) for f in ['views2.js', 'views3.js', 'views4.js', 'demo.js', 'media.js', 'out_base.js', 'out.js', 'guide.js']])
 LIBS = rd(V + 'libs.html') + '\n<script>/* ExcelJS (MIT) */\n' + scr(rd(V + 'exceljs.min.js')) + '\n</script>'
 for ph, val in [('<!--LIBS-->', LIBS), ('<!--QR-->', rd(V + 'qr.html')),
                 ('/*ASSETS*/', 'const ASSET=' + json.dumps(asset, ensure_ascii=False) + ';'),
-                ('/*HF*/', scr(rd(S + 'hf.js'))), ('/*SITES*/', scr(rd(S + 'sites.js'))), ('/*KB*/', scr(rd(S + 'kb_org.js') + '\n' + rd(S + 'kb_pl.js'))),
+                ('/*HF*/', scr(rd(S + 'hf.js'))), ('/*SITES*/', scr(rd(S + 'sites.js'))), ('/*KB*/', scr(rd(S + 'kb_org.js') + '\n' + rd(S + 'kb_pl.js') + '\n' + rd(S + 'kb_plan.js'))),
                 ('/*APP*/', scr(APPJS)), ('<!--AUTHCSS-->', rd(V + 'auth-css.html')),
                 ('/*SUPABASE*/', rd(V + 'supabase.js')), ('/*AUTH*/', rd(V + 'auth.js')), ('/*APPACCESS*/', scr(rd(S + 'app-access.js')))]:
     assert html.count(ph) == 1, ph

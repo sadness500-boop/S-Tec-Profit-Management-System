@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.0.2">
-<link rel="icon" href="icons/favicon-48.png?v=1.0.2">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.0">
+<link rel="icon" href="icons/favicon-48.png?v=1.1.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.1.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -141,6 +141,7 @@ html[data-theme="dark"] .stat{background:rgba(17,23,43,.7);border-color:rgba(255
 .tabs{position:sticky;top:69px;z-index:40;display:flex;gap:6px;overflow:auto;padding:8px;margin:0 0 14px;background:rgba(244,246,250,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;scrollbar-width:none}
 html[data-theme="dark"] .tabs{background:rgba(8,12,26,.86)}
 .tabs button{flex:none;border:1px solid transparent;background:none;border-radius:12px;padding:9px 14px;font-weight:700;color:var(--ink2);font-size:14px;white-space:nowrap}
+@media(min-width:1100px){.tabs{flex-wrap:wrap;gap:4px}.tabs button{padding:8px 11px;font-size:13.5px}}
 .tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow);color:var(--nv)}
 html[data-theme="dark"] .tabs button[aria-selected="true"]{color:#9DB0FF}
 @media(max-width:760px){.tabs{top:0}}
@@ -195,8 +196,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:70
 .chartbox{position:relative;width:100%;height:260px}
 .chartbox canvas{width:100%;height:100%;display:block}
 .hl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
-.hl li{display:flex;gap:9px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:9px 11px;font-size:13.2px}
-.hl li::before{content:"✔";flex:none;width:20px;height:20px;border-radius:50%;background:var(--gr);color:#fff;font-size:11px;display:grid;place-items:center;margin-top:1px}
+.hl li{display:block;position:relative;background:var(--soft);border-radius:12px;padding:9px 11px 9px 40px;font-size:13.2px}
+.hl li::before{content:"✔";position:absolute;left:11px;top:9px;width:20px;height:20px;border-radius:50%;background:var(--gr);color:#fff;font-size:11px;display:grid;place-items:center}
 
 /* 표 */
 .tblw{overflow:auto;border:1px solid var(--line);border-radius:14px}
@@ -367,6 +368,19 @@ table.spit td{vertical-align:middle} table.t.spit,.cv table.t{min-width:0}
 .mx div{padding:4px;text-align:center;border-radius:6px;font-weight:800}
 .mx .h{background:none;color:var(--mute);font-weight:700}
 .ritem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--panel);border-left:5px solid var(--c,#9AA3B2)}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:4px 0 8px}
+.clk2{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:7px 9px;background:var(--panel);cursor:pointer;font-size:12.5px;line-height:1.35}
+.clk2 input{margin-top:2px;flex:0 0 auto;width:16px;height:16px;accent-color:#1B7A34}
+.clk2 span{display:flex;flex-direction:column;gap:2px}.clk2 small{color:var(--mut);font-size:11.5px}
+.clk2:has(input:checked){border-color:#1B7A34;background:rgba(27,122,52,.07)}
+.clk2.ew:has(input:checked){border-color:#B3261E;background:rgba(179,38,30,.07)}
+.lvbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}.lvbar i{position:absolute;left:0;top:0;bottom:0;background:var(--c,#1B7A34);border-radius:6px}
+.plrow td{vertical-align:top}.plrow .mini{display:block}
+.whencol{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.whencol>div{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel)}
+.whencol h4{margin:0 0 6px;font-size:13.5px;color:var(--nv)}
+.whencol li{font-size:12.5px;margin:3px 0}
+.gapcell{text-align:center;font-weight:800}.gapcell.has{color:#1B7A34}.gapcell.no{color:#C0392B;cursor:pointer}
 .ritem .rh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .ritem .rh b{font-size:13.5px}
 .ritem .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
@@ -487,7 +501,7 @@ input.num{font-variant-numeric:tabular-nums}
       <div class="stats">
         <div class="stat"><small>최근 마감월 매출</small><b id="stRev">-</b><i id="stRev2"></i></div>
         <div class="stat"><small>영업이익률</small><b id="stOp">-</b><i id="stOp2"></i></div>
-        <div class="stat"><small>적자 · 집중관리</small><b id="stLoss">0</b><i id="stLoss2">곳</i></div>
+        <div class="stat"><small>적자 · D등급</small><b id="stLoss">0</b><i id="stLoss2">곳</i></div>
         <div class="stat"><small>손익개선 실현(월)</small><b id="stImp">-</b><i id="stImp2"></i></div>
       </div>
       <div class="hero-act"><button class="cta" type="button" data-go="site">✍ 이번 달 손익 입력</button><button class="cta l" type="button" data-go="loss">⚠ 적자 원인</button><button class="cta l" type="button" data-go="sim">🧮 적정 단가 · 인상률</button><button class="cta l" type="button" data-go="report">🖨 경영 손익보고서</button></div>
@@ -499,14 +513,14 @@ input.num{font-variant-numeric:tabular-nums}
     <aside class="why">
       <h3>용역회사 손익은 <em>사업장 단위</em>로 봐야 보입니다</h3>
       <p>회사 전체 손익만으로는 적자 사업장이 드러나지 않습니다. 인건비 비중이 높아 계약금액 · 실제 투입인원 · 근무시간 · 결원 · 대체근무 · 법정수당의 작은 차이가 바로 이익을 바꿉니다.</p>
-      <div class="spiform"><b>사업장 공헌이익</b> = 매출 − (직접인건비 + 법정부담·충당 + 현장 운영비 + 리스크·손실)<br><b>영업이익</b> = 공헌이익 − 지사·본사 간접비 배부 · <b>적정 계약금액</b> = 총예상원가 ÷ (1 − 목표이익률)<br><span class="hint">적자 · 집중관리(3% 미만) · 개선관리(3~5%) · 정상(5% 이상) — 기준은 설정에서 조정</span></div>
+      <div class="spiform"><b>사업장 공헌이익</b> = 매출 − (직접인건비 + 법정부담·충당 + 현장 운영비 + 리스크·손실)<br><b>영업이익</b> = 공헌이익 − 지사·본사 간접비 배부 · <b>적정 계약금액</b> = 총예상원가 ÷ (1 − 목표이익률)<br><span class="hint">등급 A(10% 이상) · B(6~10%) · C(3~6%) · D(3% 미만) · 적자 — 기준은 설정에서 조정</span></div>
     </aside>
     <aside class="why">
       <h3>한 달 <em>손익관리 흐름</em></h3>
       <div class="pfflow">
         <div><b>① 입력 · 마감</b><small>근태 확정 → 인건비 · 운영비 · 청구 · 차감 입력 → 급여 대사 → 마감</small></div>
         <div><b>② 배부 · 계산</b><small>지사 · 본사 간접비를 매출 · 인원 비율로 배부 → 공헌이익 · 영업이익</small></div>
-        <div><b>③ 분류 · 경보</b><small>위험 사업장 4단계 · 견적 대비 원가 · 충원율 · 대근 · 조기퇴사 · 회수기간</small></div>
+        <div><b>③ 분류 · 경보</b><small>사업장 등급 A~D · 해약 조기경보 · 견적 대비 원가 · 충원율 · 대근 · 조기퇴사 · 회수기간</small></div>
         <div><b>④ 원인 분석</b><small>계약(견적) 대비 항목별 차이 · 매출 · 비용 누수</small></div>
         <div><b>⑤ 개선 · 검증</b><small>과제 · 담당 · 기한 → 실제 개선액(증빙) · 연간 환산</small></div>
         <div><b>⑥ 예측 · 보고</b><small>최저임금 인상 · 재계약 인상률 역산 · 경영 손익보고서</small></div>
@@ -522,6 +536,8 @@ input.num{font-variant-numeric:tabular-nums}
     <button role="tab" data-tab="cost" aria-selected="false">🧾 비용·간접비</button>
     <button role="tab" data-tab="loss" aria-selected="false">⚠ 적자·손실</button>
     <button role="tab" data-tab="improve" aria-selected="false">🎯 손익개선</button>
+    <button role="tab" data-tab="plan" aria-selected="false">🧭 개선 방안</button>
+    <button role="tab" data-tab="sales" aria-selected="false">💼 영업 수익화</button>
     <button role="tab" data-tab="sim" aria-selected="false">🧮 계약 시뮬레이션</button>
     <button role="tab" data-tab="fc" aria-selected="false">🔮 손익예측</button>
     <button role="tab" data-tab="report" aria-selected="false">🖨 보고서</button>
@@ -535,6 +551,8 @@ input.num{font-variant-numeric:tabular-nums}
   <section class="pane" id="p-cost"></section>
   <section class="pane" id="p-loss"></section>
   <section class="pane" id="p-improve"></section>
+  <section class="pane" id="p-plan"></section>
+  <section class="pane" id="p-sales"></section>
   <section class="pane" id="p-sim"></section>
   <section class="pane" id="p-fc"></section>
   <section class="pane" id="p-report"></section>

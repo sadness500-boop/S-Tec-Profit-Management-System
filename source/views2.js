@@ -63,7 +63,7 @@ RENDER.site = function renderSite() {
       </tbody></table></div>
       <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:4px">${flagHtml(fl, 6)}</div>
       ${P.estC ? `<p class="hint" style="margin:4px 0">견적 직접원가 ${won(P.estC)} 대비 실제 ${won(P.direct)} (${P.estDiff > 0 ? '+' : ''}${pct(P.estDiff)}) · 인건비율 ${pct(P.laborR)}${P.estLaborR != null ? ` (견적 ${pct(P.estLaborR)})` : ''}</p>` : ''}
-      ${ca.length && (P.cls === 'loss' || P.cls === 'focus' || P.cls === 'improve') ? `<b style="font-size:12.5px">원인(큰 순서)</b><ul class="hl" style="margin-top:6px">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : ''}`;
+      ${ca.length && CLS_BAD.includes(P.cls) ? `<b style="font-size:12.5px">원인(큰 순서)</b><ul class="hl" style="margin-top:6px">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : ''}`;
   };
   host.querySelectorAll('[data-num], #sMemo').forEach(el => el.addEventListener('input', () => { clearTimeout(V.lt); V.lt = setTimeout(live, 250); }));
   live();
@@ -118,6 +118,8 @@ RENDER.labor = function renderLabor() {
     <div class="kpi" style="--c:#7A2E8E"><small>법정수당 비율(연장·야간·휴일·연차)</small><b>${pct(T.otR)}</b><span>연장 ${nf(T.hr.otH)}시간</span></div>
     <div class="kpi" style="--c:#C0392B"><small>입사 3개월 내 퇴사율</small><b>${pct(T.q3R)}</b><span>입사 ${nf(T.hr.join)} · 퇴사 ${nf(T.hr.quit)} · 조기 ${nf(T.hr.quit3)}</span></div>
     <div class="kpi" style="--c:#2F6FD0"><small>채용 중복·교육기간 인건비</small><b>${man(T.G.lab.hire || 0)}</b><span>교육·검진 ${man(T.G.opx.edu || 0)}</span></div>
+    <div class="kpi" style="--c:#B3261E"><small>1년 미만 이직률(연 환산 · 4-6)</small><b>${(() => { const hd = rows.reduce((a, P) => a + P.hr.heads, 0), mo = rows.length ? rows.reduce((a, P) => a + P.months, 0) / rows.length : 0; return hd && mo ? pct(T.hr.quit12 / hd * 12 / mo * 100) : '-'; })()}</b><span>목표 ${t.turn12}% · 1년 미만 퇴사 ${nf(T.hr.quit12)}명</span></div>
+    <div class="kpi" style="--c:#D98E04"><small>계획 외 연장·휴일(사전승인 없음 · 4-1)</small><b>${nf(T.hr.otNo)}시간</b><span>사업장 월 ${t.otNo}시간 넘으면 경보</span></div>
   </div>
   <div class="card" style="--c:#1B7A34"><h2>👷 사업장별 인건비 · 인력운영 <span class="r">${esc(r.label)} · 인건비율 높은 순 · 주황 주의 · 빨강 경보</span></h2><div class="body">
     ${rows.length ? `<div class="tblw"><table class="t" style="min-width:1180px"><thead><tr><th>사업장</th><th>계약/실투입</th><th>충원율</th><th>결원일</th><th>인건비율</th><th>견적 인건비율</th><th>대근 비용률</th><th>법정수당 비율</th><th>연장(h)</th><th>입사/퇴사</th><th>조기퇴사율</th><th>1인당 공헌이익(월)</th></tr></thead><tbody>
@@ -128,9 +130,14 @@ RENDER.labor = function renderLabor() {
   </div></div>
   <div class="two">
     <div class="card" style="--c:#0E7C86"><h2>💡 인건비 구조 개선 체크</h2><div class="body"><ul class="hl">
-      <li>근무조 재설계 — 교대제별 연장·야간·휴일 시간을 「🧮 계약 시뮬레이션」에서 비교</li>
-      <li>감시적 근로자 승인 — 승인 사업장은 연장·휴일 가산 제외, 야간 가산은 유지(근로기준법 제63조). 실제 근무가 요건에 맞는 곳만</li>
-      <li>연차 사용촉진(근로기준법 제61조) — 미사용 연차수당이 쌓이는 사업장은 촉진 통보 시기 관리</li>
+      <li>연장·휴일근로 사전승인제(4-1) — 계획 외 연장 · 휴일근로는 지사 사전승인 후에만, 「계획 외 연장」 시간을 매월 입력해 초과근로 리포트로</li>
+      <li>지사 공용 대체인력 풀(4-2) — 결원 때 동료 연장(가산 1.5배) 대신 사전 등록 단기 대체인력</li>
+      <li>근무조 재설계(4-3) — 시간대별 업무량으로 필요 인원 · 교대 방식을 고객사와 함께 조정, 교대제별 비용은 「🧮 계약 시뮬레이션」에서 비교</li>
+      <li>감시단속 승인 유효성(4-5) — 승인 요건(휴게 · 수면 · 업무 강도)을 연 1회 점검, 깨지면 연장 · 휴일수당 체불 청구로 이어짐(「📑 계약·매출」 점검일)</li>
+      <li>이직률 낮추기(4-6) — 입사 3개월 내 면담 · 현장 반장 멘토 · 근속 인센티브</li>
+      <li>고령자 고용지원금 · 통합고용세액공제(4-7 · 4-8) — 대상 여부는 본사 · 재무팀 확인, 받은 금액은 「법정부담 › 고용지원금 · 세액공제 귀속(−)」</li>
+      <li>퇴직충당금 환입(4-9) — 1년 미만 퇴사자 충당금은 「퇴직충당 환입(−)」으로 사업장 손익에 반영</li>
+      <li>연차 사용촉진(4-4 · 근로기준법 제61조) — 미사용 연차수당 지급 의무가 없어짐, 대체인력 비용과 비교해 사업장별 적용</li>
       <li>대근 비용 — 결원 원인 · 채용 소요기간을 줄이고 지사 예비인력 풀과 비교</li>
       <li>비과세 항목(식대 등)을 한도 안에서 구성했는지 확인 — 보험료 부담에 영향</li>
       <li>조기 퇴사 — 1명당 비용(채용 · 교육 · 피복 · 중복 인건비)을 개선과제로 등록</li></ul></div></div>
@@ -158,26 +165,42 @@ RENDER.ct = function renderCt() {
     <div class="grid"><div class="field"><label>인건비</label>${numIn('cEL', c.estLab)}</div><div class="field"><label>법정부담·충당</label>${numIn('cEG', c.estLeg)}</div><div class="field"><label>운영비</label>${numIn('cEO', c.estOpx)}</div><div class="field"><label>관리비율(%)</label>${numIn('cMg', c.mgmt, { dg: 2 })}</div><div class="field"><label>이윤율(%)</label>${numIn('cPr', c.profit, { dg: 2 })}</div></div>
     <div class="grid2"><div class="field"><label>인상 반영 조항</label><select id="cEsc">${Object.entries(ESC_K).map(([k, v]) => `<option value="${k}" ${c.esc === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field"><label>최근 계약 인상률(%) · 적용연도</label><div class="row">${numIn('cRa', c.raise, { dg: 2 })}<input type="number" id="cRy" value="${esc(c.raiseYear || kstNow().getFullYear())}" style="width:90px"></div></div></div>
     <div class="grid2"><div class="field"><label>고객사 계약 담당</label><input id="cCl" value="${esc(c.client || '')}"></div><div class="field"><label>견적 근거(견적시스템 번호 등)</label><input id="cQ" value="${esc(c.quote || '')}"></div></div>
-    <div class="field"><label>메모(재계약 쟁점 · 해약 사유 · 업무범위)</label><textarea id="cMemo" rows="2">${esc(c.memo || '')}</textarea></div>
     <p class="hint" id="cCalc"></p>
+    <h3 style="font-size:13.5px;margin:12px 0 4px">📜 표준 계약 조항 <span class="mini">재계약 · 신규 계약 때 들어갔는지 체크 — ${clauseCov(c).n}/${CLAUSES.length}</span></h3>
+    <div class="clgrid">${CLAUSES.map(x => `<label class="clk2" title="${esc(x.d)}"><input type="checkbox" data-cl="${x.k}" ${(c.cl || {})[x.k] ? 'checked' : ''}><span><b>${x.no} ${esc(x.n)}</b><small>${esc(x.d)}</small></span></label>`).join('')}</div>
+    <div class="field"><label>업무 범위표(3-3) — 계약 업무 · 범위 밖 업무는 건별 견적</label><textarea id="cScope" rows="2" placeholder="예: 정문 출입통제 · 야간 순찰 2회 / 범위 밖: 행사 지원 · 추가 순찰 · 제설 · 이사 지원">${esc(c.scope || '')}</textarea></div>
+    <h3 style="font-size:13.5px;margin:12px 0 4px">🚨 해약 조기경보 · 정례 면담 <span class="mini">신호 ${TH().ew}개 이상이면 지사장 직접 방문</span></h3>
+    <div class="clgrid">${EW_SIGNALS.map(([k, n]) => `<label class="clk2 ew"><input type="checkbox" data-ew="${k}" ${(c.ew || {})[k] ? 'checked' : ''}><span><b>${esc(n)}</b></span></label>`).join('')}</div>
+    <div class="grid2"><div class="field"><label>조기경보 점검일</label><input type="date" id="cEwD" value="${esc(c.ewChk || '')}"></div><div class="field"><label>고객사 정례 면담일(분기 1회 이상)</label><input type="date" id="cMeet" value="${esc(c.meet || '')}"></div></div>
+    <div class="grid2"><label class="clk2"><input type="checkbox" id="cWo" ${c.watchOk ? 'checked' : ''}><span><b>감시적 근로자 승인 사업장</b><small>승인 요건(휴게 · 수면 · 업무 강도) 연 1회 점검(4-5)</small></span></label><div class="field"><label>승인 요건 점검일</label><input type="date" id="cWc" value="${esc(c.watchChk || '')}"></div></div>
+    <div class="field"><label>메모(재계약 쟁점 · 해약 사유)</label><textarea id="cMemo" rows="2">${esc(c.memo || '')}</textarea></div>
+    <p class="hint" id="cGo"></p>
     <div class="mrow">${ctOf(s.key) && !ro ? '<button class="btn warn" id="cDel">계약 지우기</button>' : ''}${ro ? '' : '<button class="btn pri" id="cSave">💾 계약 저장</button>'}</div>
   </div></div>` : needSite('사업장을 고르면 계약금액 · 기간 · 견적 원가 · 인상 조항을 넣습니다.')}</div>
   <div><div class="card" style="--c:#0B1F8A"><h2>📋 계약 목록 <span class="r">${nf(all.length)}건 · 종료일 빠른 순 · 행을 누르면 그 사업장</span></h2><div class="body">
-    ${all.length ? `<div class="tblw"><table class="t" style="min-width:860px"><thead><tr><th>사업장</th><th>상태</th><th>종료일</th><th>월 도급비</th><th>견적 이익률</th><th>최근 3개월 실적</th><th>인상조항</th><th>인상 반영률</th></tr></thead><tbody>
+    ${all.length ? `<div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>사업장</th><th>상태</th><th>종료일</th><th>월 도급비</th><th>견적 이익률</th><th>최근 3개월 실적</th><th>인상조항</th><th>인상 반영률</th><th>표준 조항</th><th>조기경보</th></tr></thead><tbody>
     ${all.map(x => { const S = SITE[x.site], P = plRange(x.site, ref), left = x.end ? dayDiff(today(), x.end) : null, st = CT_ST[x.st] || CT_ST.active, ef = x.fee ? (x.fee - ctEstCost(x)) / x.fee * 100 : null;
-      return `<tr class="clk" data-site="${x.site}"><td><b>${esc(S.name)}</b> ${siteBadge(S)}</td><td class="c"><span class="pill" style="--c:${st[1]}">${st[0]}</span></td><td class="c">${x.end ? fmtDs(x.end) : '-'}${left != null && left <= 120 && x.st !== 'end' ? `<br><b style="color:${left < 0 ? '#C0392B' : '#E8750A'}">${left < 0 ? '만료' : 'D-' + left}</b>` : ''}</td><td class="n">${won(x.fee)}</td><td class="n">${pct(ef)}</td><td class="n">${P.months ? pctC(P.opR) : '-'}</td><td class="c mini">${esc((ESC_K[x.esc] || '-').split('(')[0])}</td><td class="n">${pct(raiseRatio(x))}</td></tr>`; }).join('')}
+      return `<tr class="clk" data-site="${x.site}"><td><b>${esc(S.name)}</b> ${siteBadge(S)}</td><td class="c"><span class="pill" style="--c:${st[1]}">${st[0]}</span></td><td class="c">${x.end ? fmtDs(x.end) : '-'}${left != null && left <= 120 && x.st !== 'end' ? `<br><b style="color:${left < 0 ? '#C0392B' : '#E8750A'}">${left < 0 ? '만료' : 'D-' + left}</b>` : ''}</td><td class="n">${won(x.fee)}</td><td class="n">${pct(ef)}</td><td class="n">${P.months ? pctC(P.opR) : '-'}</td><td class="c mini">${esc((ESC_K[x.esc] || '-').split('(')[0])}</td><td class="n">${pct(raiseRatio(x))}</td><td class="c">${(() => { const cv = clauseCov(x); return `<span style="color:${cv.n >= 6 ? '#1B7A34' : cv.n >= 3 ? '#D98E04' : '#C0392B'}">${cv.n}/${cv.of}</span>`; })()}</td><td class="c">${ewCount(x) ? `<span class="pill" style="--c:${ewCount(x) >= TH().ew ? '#B3261E' : '#E8590C'}">${ewCount(x)}</span>` : '-'}</td></tr>`; }).join('')}
     </tbody></table></div>` : '<div class="empty">등록한 계약이 없습니다</div>'}
     <p class="hint">견적 이익률 = (월 도급비 − 견적 직접원가) ÷ 월 도급비 · 인상 반영률 = 계약 인상률 ÷ 그해 최저임금 인상률(${kstNow().getFullYear()}년 ${pct(minUp(kstNow().getFullYear()))} · ${kstNow().getFullYear() + 1}년 ${pct(minUp(kstNow().getFullYear() + 1))}).</p>
   </div></div></div></div>`;
   bindSiteBar(host, RENDER.ct); bindNums(host);
   host.querySelectorAll('tr[data-site]').forEach(tr => tr.onclick = () => { UI.site = tr.dataset.site; saveUI(); RENDER.ct(); });
   if (!s) return;
-  const calc = () => { const fee = numV($('#cFee').value), est = numV($('#cEL').value) + numV($('#cEG').value) + numV($('#cEO').value); $('#cCalc').textContent = fee ? `견적 직접원가 ${won(est)} · 견적 이익(관리비+이윤) ${won(fee - est)} · 견적 이익률 ${pct(fee ? (fee - est) / fee * 100 : null)}` : ''; };
+  const calc = () => {
+    const fee = numV($('#cFee').value), est = numV($('#cEL').value) + numV($('#cEG').value) + numV($('#cEO').value), t = TH(), mg = $('#cMg').value.trim() === '' ? null : numV($('#cMg').value), pr = $('#cPr').value.trim() === '' ? null : numV($('#cPr').value);
+    $('#cCalc').textContent = fee ? `견적 직접원가 ${won(est)} · 견적 이익(관리비+이윤) ${won(fee - est)} · 견적 이익률 ${pct(fee ? (fee - est) / fee * 100 : null)}` : '';
+    const opR = pr != null ? pr : fee ? (fee - est) / fee * 100 - SETV().ohRate : null, g = goVerdict(opR), up = minUp(kstNow().getFullYear() + 1);
+    $('#cGo').innerHTML = fee ? `<b>수주 심사(3-7)</b> 관리손익 ${pct(opR)}${pr == null ? '(견적 이익률 − 간접비 추정)' : '(이윤율)'} → <span class="pill" style="--c:${g.c}">${g.n}</span> ${esc(g.d)}${mg != null && mg < t.mgmtMin ? `<br><b style="color:#C0392B">관리비율 ${pct(mg)} — 최소 ${t.mgmtMin}% 미만(3-6 원가 내역서 기준)</b>` : ''}<br><b>재계약 목표 인상률</b> ${kstNow().getFullYear() + 1}년 최저임금 인상률 ${pct(up)} + ${t.raisePlus}%p = <b>${pct(up + t.raisePlus)} 이상</b>(B등급 기준)` : '';
+  };
   host.querySelectorAll('[data-num]').forEach(i => i.addEventListener('input', calc)); calc();
   if ($('#cSave')) $('#cSave').onclick = () => {
     const x = Object.assign({}, c, { id: 'ct_' + s.key, site: s.key, st: $('#cSt').value, heads: numV($('#cHe').value), start: $('#cS').value, end: $('#cE').value, fee: numV($('#cFee').value), payDays: numV($('#cPay').value),
       estLab: numV($('#cEL').value), estLeg: numV($('#cEG').value), estOpx: numV($('#cEO').value), mgmt: numV($('#cMg').value), profit: numV($('#cPr').value), esc: $('#cEsc').value,
-      raise: $('#cRa').value.trim() === '' ? null : numV($('#cRa').value), raiseYear: +$('#cRy').value || kstNow().getFullYear(), client: $('#cCl').value.trim(), quote: $('#cQ').value.trim(), memo: $('#cMemo').value.trim() });
+      raise: $('#cRa').value.trim() === '' ? null : numV($('#cRa').value), raiseYear: +$('#cRy').value || kstNow().getFullYear(), client: $('#cCl').value.trim(), quote: $('#cQ').value.trim(), memo: $('#cMemo').value.trim(),
+      cl: Object.fromEntries([...host.querySelectorAll('[data-cl]')].map(i => [i.dataset.cl, i.checked])), ew: Object.fromEntries([...host.querySelectorAll('input[data-ew]')].map(i => [i.dataset.ew, i.checked])),
+      ewChk: $('#cEwD').value, meet: $('#cMeet').value, watchOk: $('#cWo').checked, watchChk: $('#cWc').value, scope: $('#cScope').value.trim() });
+    if (ewCount(x) >= TH().ew && x.st === 'active') x.st = 'risk';
     if (!x.fee) return toast('월 도급비를 넣으세요');
     putRec('ct', x); toast('계약 정보를 저장했습니다'); renderHeroStats(); RENDER.ct();
   };

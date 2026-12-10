@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.0.2">
-<link rel="icon" href="icons/favicon-48.png?v=1.0.2">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.0">
+<link rel="icon" href="icons/favicon-48.png?v=1.1.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.1.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -141,6 +141,7 @@ html[data-theme="dark"] .stat{background:rgba(17,23,43,.7);border-color:rgba(255
 .tabs{position:sticky;top:69px;z-index:40;display:flex;gap:6px;overflow:auto;padding:8px;margin:0 0 14px;background:rgba(244,246,250,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;scrollbar-width:none}
 html[data-theme="dark"] .tabs{background:rgba(8,12,26,.86)}
 .tabs button{flex:none;border:1px solid transparent;background:none;border-radius:12px;padding:9px 14px;font-weight:700;color:var(--ink2);font-size:14px;white-space:nowrap}
+@media(min-width:1100px){.tabs{flex-wrap:wrap;gap:4px}.tabs button{padding:8px 11px;font-size:13.5px}}
 .tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow);color:var(--nv)}
 html[data-theme="dark"] .tabs button[aria-selected="true"]{color:#9DB0FF}
 @media(max-width:760px){.tabs{top:0}}
@@ -195,8 +196,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:70
 .chartbox{position:relative;width:100%;height:260px}
 .chartbox canvas{width:100%;height:100%;display:block}
 .hl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
-.hl li{display:flex;gap:9px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:9px 11px;font-size:13.2px}
-.hl li::before{content:"✔";flex:none;width:20px;height:20px;border-radius:50%;background:var(--gr);color:#fff;font-size:11px;display:grid;place-items:center;margin-top:1px}
+.hl li{display:block;position:relative;background:var(--soft);border-radius:12px;padding:9px 11px 9px 40px;font-size:13.2px}
+.hl li::before{content:"✔";position:absolute;left:11px;top:9px;width:20px;height:20px;border-radius:50%;background:var(--gr);color:#fff;font-size:11px;display:grid;place-items:center}
 
 /* 표 */
 .tblw{overflow:auto;border:1px solid var(--line);border-radius:14px}
@@ -367,6 +368,19 @@ table.spit td{vertical-align:middle} table.t.spit,.cv table.t{min-width:0}
 .mx div{padding:4px;text-align:center;border-radius:6px;font-weight:800}
 .mx .h{background:none;color:var(--mute);font-weight:700}
 .ritem{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--panel);border-left:5px solid var(--c,#9AA3B2)}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:4px 0 8px}
+.clk2{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:7px 9px;background:var(--panel);cursor:pointer;font-size:12.5px;line-height:1.35}
+.clk2 input{margin-top:2px;flex:0 0 auto;width:16px;height:16px;accent-color:#1B7A34}
+.clk2 span{display:flex;flex-direction:column;gap:2px}.clk2 small{color:var(--mut);font-size:11.5px}
+.clk2:has(input:checked){border-color:#1B7A34;background:rgba(27,122,52,.07)}
+.clk2.ew:has(input:checked){border-color:#B3261E;background:rgba(179,38,30,.07)}
+.lvbar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}.lvbar i{position:absolute;left:0;top:0;bottom:0;background:var(--c,#1B7A34);border-radius:6px}
+.plrow td{vertical-align:top}.plrow .mini{display:block}
+.whencol{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.whencol>div{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--panel)}
+.whencol h4{margin:0 0 6px;font-size:13.5px;color:var(--nv)}
+.whencol li{font-size:12.5px;margin:3px 0}
+.gapcell{text-align:center;font-weight:800}.gapcell.has{color:#1B7A34}.gapcell.no{color:#C0392B;cursor:pointer}
 .ritem .rh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .ritem .rh b{font-size:13.5px}
 .ritem .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
@@ -487,7 +501,7 @@ input.num{font-variant-numeric:tabular-nums}
       <div class="stats">
         <div class="stat"><small>최근 마감월 매출</small><b id="stRev">-</b><i id="stRev2"></i></div>
         <div class="stat"><small>영업이익률</small><b id="stOp">-</b><i id="stOp2"></i></div>
-        <div class="stat"><small>적자 · 집중관리</small><b id="stLoss">0</b><i id="stLoss2">곳</i></div>
+        <div class="stat"><small>적자 · D등급</small><b id="stLoss">0</b><i id="stLoss2">곳</i></div>
         <div class="stat"><small>손익개선 실현(월)</small><b id="stImp">-</b><i id="stImp2"></i></div>
       </div>
       <div class="hero-act"><button class="cta" type="button" data-go="site">✍ 이번 달 손익 입력</button><button class="cta l" type="button" data-go="loss">⚠ 적자 원인</button><button class="cta l" type="button" data-go="sim">🧮 적정 단가 · 인상률</button><button class="cta l" type="button" data-go="report">🖨 경영 손익보고서</button></div>
@@ -499,14 +513,14 @@ input.num{font-variant-numeric:tabular-nums}
     <aside class="why">
       <h3>용역회사 손익은 <em>사업장 단위</em>로 봐야 보입니다</h3>
       <p>회사 전체 손익만으로는 적자 사업장이 드러나지 않습니다. 인건비 비중이 높아 계약금액 · 실제 투입인원 · 근무시간 · 결원 · 대체근무 · 법정수당의 작은 차이가 바로 이익을 바꿉니다.</p>
-      <div class="spiform"><b>사업장 공헌이익</b> = 매출 − (직접인건비 + 법정부담·충당 + 현장 운영비 + 리스크·손실)<br><b>영업이익</b> = 공헌이익 − 지사·본사 간접비 배부 · <b>적정 계약금액</b> = 총예상원가 ÷ (1 − 목표이익률)<br><span class="hint">적자 · 집중관리(3% 미만) · 개선관리(3~5%) · 정상(5% 이상) — 기준은 설정에서 조정</span></div>
+      <div class="spiform"><b>사업장 공헌이익</b> = 매출 − (직접인건비 + 법정부담·충당 + 현장 운영비 + 리스크·손실)<br><b>영업이익</b> = 공헌이익 − 지사·본사 간접비 배부 · <b>적정 계약금액</b> = 총예상원가 ÷ (1 − 목표이익률)<br><span class="hint">등급 A(10% 이상) · B(6~10%) · C(3~6%) · D(3% 미만) · 적자 — 기준은 설정에서 조정</span></div>
     </aside>
     <aside class="why">
       <h3>한 달 <em>손익관리 흐름</em></h3>
       <div class="pfflow">
         <div><b>① 입력 · 마감</b><small>근태 확정 → 인건비 · 운영비 · 청구 · 차감 입력 → 급여 대사 → 마감</small></div>
         <div><b>② 배부 · 계산</b><small>지사 · 본사 간접비를 매출 · 인원 비율로 배부 → 공헌이익 · 영업이익</small></div>
-        <div><b>③ 분류 · 경보</b><small>위험 사업장 4단계 · 견적 대비 원가 · 충원율 · 대근 · 조기퇴사 · 회수기간</small></div>
+        <div><b>③ 분류 · 경보</b><small>사업장 등급 A~D · 해약 조기경보 · 견적 대비 원가 · 충원율 · 대근 · 조기퇴사 · 회수기간</small></div>
         <div><b>④ 원인 분석</b><small>계약(견적) 대비 항목별 차이 · 매출 · 비용 누수</small></div>
         <div><b>⑤ 개선 · 검증</b><small>과제 · 담당 · 기한 → 실제 개선액(증빙) · 연간 환산</small></div>
         <div><b>⑥ 예측 · 보고</b><small>최저임금 인상 · 재계약 인상률 역산 · 경영 손익보고서</small></div>
@@ -522,6 +536,8 @@ input.num{font-variant-numeric:tabular-nums}
     <button role="tab" data-tab="cost" aria-selected="false">🧾 비용·간접비</button>
     <button role="tab" data-tab="loss" aria-selected="false">⚠ 적자·손실</button>
     <button role="tab" data-tab="improve" aria-selected="false">🎯 손익개선</button>
+    <button role="tab" data-tab="plan" aria-selected="false">🧭 개선 방안</button>
+    <button role="tab" data-tab="sales" aria-selected="false">💼 영업 수익화</button>
     <button role="tab" data-tab="sim" aria-selected="false">🧮 계약 시뮬레이션</button>
     <button role="tab" data-tab="fc" aria-selected="false">🔮 손익예측</button>
     <button role="tab" data-tab="report" aria-selected="false">🖨 보고서</button>
@@ -535,6 +551,8 @@ input.num{font-variant-numeric:tabular-nums}
   <section class="pane" id="p-cost"></section>
   <section class="pane" id="p-loss"></section>
   <section class="pane" id="p-improve"></section>
+  <section class="pane" id="p-plan"></section>
+  <section class="pane" id="p-sales"></section>
   <section class="pane" id="p-sim"></section>
   <section class="pane" id="p-fc"></section>
   <section class="pane" id="p-report"></section>
@@ -3550,7 +3568,9 @@ const PL_GROUPS = [
     ['ins', '4대보험 사업주 부담', '국민연금 · 건강 · 장기요양 · 고용'],
     ['ind', '산재보험', '업종별 요율'],
     ['ret', '퇴직급여 충당', '월 급여의 1/12'],
-    ['etcl', '기타 법정부담금', '임금채권부담금 등']] },
+    ['etcl', '기타 법정부담금', '임금채권부담금 등'],
+    ['retBack', '1년 미만 퇴사자 퇴직충당 환입(−)', '퇴직금이 생기지 않는 1년 미만 퇴사자의 충당금(양수로 입력, 부담에서 뺌)', -1],
+    ['subsidy', '고용지원금 · 세액공제 귀속(−)', '고령자 고용지원금 · 통합고용세액공제 등 이 사업장 몫(양수로 입력, 부담에서 뺌)', -1]] },
   { k: 'opx', n: '현장 운영비', ic: '🧰', color: '#E8750A', sign: -1, items: [
     ['uni', '피복·소모품·약품', '유니폼 · 작업복 · 청소·위생용품'],
     ['eqp', '장비·수선·감가', '무전기 · 순찰시스템 · 청소장비 수리·감가'],
@@ -3569,7 +3589,8 @@ const PL_ITEM = {}; PL_GROUPS.forEach(g => g.items.forEach(([k, n, d]) => PL_ITE
 /* 인력 지표(금액 아님) */
 const HR_ITEMS = [
   ['heads', '실투입 인원(평균)', '명'], ['vac', '결원 일수', '일'], ['subH', '대근 시간', '시간'], ['otH', '연장근로 시간(합계)', '시간'],
-  ['join', '입사', '명'], ['quit', '퇴사', '명'], ['quit3', '입사 3개월 내 퇴사', '명'], ['ar', '월말 미수금 잔액', '원']
+  ['join', '입사', '명'], ['quit', '퇴사', '명'], ['quit3', '입사 3개월 내 퇴사', '명'], ['ar', '월말 미수금 잔액', '원'],
+  ['otNo', '계획 외 연장·휴일(사전승인 없음)', '시간'], ['quit12', '입사 1년 미만 퇴사', '명'], ['ar30', '30일 이상 연체 미수금', '원'], ['ar60', '60일 이상 연체 미수금', '원']
 ];
 
 /* ---------- 연도별 요율 마스터 — 사업주 부담(%) · 기본값(고시·결정 내용 기준, 설정에서 고침) ----------
@@ -3594,18 +3615,22 @@ const SHIFT_PRESETS = {
   cust: { n: '직접 입력', paid: 209, ot: 0, night: 0, hol: 0, watch: false }
 };
 
-/* ---------- 위험 사업장 분류(사업장 이익률 = 간접비 배부 후 영업이익 ÷ 매출) — 초기 예시값, 설정에서 조정 ---------- */
-const TH_BASE = { focus: 3, improve: 5, laborUp: 2, laborCrit: 5, estUp: 3, estCrit: 5, fill: 98, fillCrit: 95, sub: 5, subCrit: 10, q3: 20, q3Crit: 30, claim: 1, dso: 45, dsoCrit: 60, raise: 100, raiseCrit: 90, targetMargin: 8 };
-const TH_N = { focus: '집중관리 이익률 미만(%)', improve: '개선관리 이익률 미만(%)', laborUp: '인건비율 주의(견적 +%p)', laborCrit: '인건비율 경보(견적 +%p)', estUp: '견적 대비 원가 주의(+%)', estCrit: '견적 대비 원가 경보(+%)',
+/* ---------- 사업장 등급(사업장 이익률 = 간접비 배부 후 영업이익 ÷ 매출) — A 10% 이상 · B 6~10% · C 3~6% · D 3% 미만 · 적자 — 설정에서 조정 ---------- */
+const TH_BASE = { gD: 3, gC: 6, gB: 10, goMin: 3, mgmtMin: 5, raisePlus: 0.5, turn12: 18, turn12Crit: 24, otNo: 10, ew: 2, meetDays: 92, laborUp: 2, laborCrit: 5, estUp: 3, estCrit: 5, fill: 98, fillCrit: 95, sub: 5, subCrit: 10, q3: 20, q3Crit: 30, claim: 1, dso: 45, dsoCrit: 60, raise: 100, raiseCrit: 90, targetMargin: 8 };
+const TH_N = { gD: 'D등급 이익률 미만(%)', gC: 'C등급 이익률 미만(%)', gB: 'B등급 이익률 미만(%) — 이상이면 A', goMin: '수주 심사 관리손익 기준(%) — 미만은 본사 승인', mgmtMin: '견적 관리비 최소 비율(%)', raisePlus: 'B등급 재계약 목표(최저임금 인상률 + %p)',
+  turn12: '1년 미만 이직률 목표(연 %)', turn12Crit: '1년 미만 이직률 경보(연 %)', otNo: '계획 외 연장 경보(월 시간)', ew: '해약 조기경보 방문 기준(신호 수)', meetDays: '고객사 정례 면담 주기(일)', laborUp: '인건비율 주의(견적 +%p)', laborCrit: '인건비율 경보(견적 +%p)', estUp: '견적 대비 원가 주의(+%)', estCrit: '견적 대비 원가 경보(+%)',
   fill: '충원율 주의(% 미만)', fillCrit: '충원율 경보(% 미만)', sub: '대근 비용률 주의(% 초과)', subCrit: '대근 비용률 경보(% 초과)', q3: '3개월 내 퇴사율 주의(%)', q3Crit: '3개월 내 퇴사율 경보(%)',
   claim: '클레임·차감 경보(매출 대비 %)', dso: '회수기간 주의(일)', dsoCrit: '회수기간 경보(일)', raise: '인상 반영률 주의(% 미만)', raiseCrit: '인상 반영률 경보(% 미만)', targetMargin: '목표 영업이익률(%)' };
 const CLASS = {
-  loss: { n: '적자', c: '#B3261E', act: '긴급 원인분석 · 한 달 안에 개선계획 등록' },
-  focus: { n: '집중관리', c: '#E8590C', act: '원가 · 계약조건 집중 점검 · 재협상 준비' },
-  improve: { n: '개선관리', c: '#D98E04', act: '개선과제 설정 · 월별 추적' },
-  normal: { n: '정상', c: '#1B7A34', act: '수익성 유지 · 우수사례 공유' },
-  none: { n: '자료 없음', c: '#9AA3B2', act: '월 손익을 입력하면 분류됩니다' }
+  loss: { n: '적자', c: '#B3261E', act: '긴급 원인분석 · 한 달 안에 개선계획 · 지사장 직접 방문', g: '적자' },
+  D: { n: 'D등급', c: '#E8590C', act: '업무량 기준 재산정 → 단가 재협상 → 인원 재배치 · 안 되면 대체 수주 후 단계적 정리', g: '3% 미만' },
+  C: { n: 'C등급', c: '#D98E04', act: '근무형태 조정 · 연장 · 대체근무 비용 관리', g: '3~6%' },
+  B: { n: 'B등급', c: '#2F6FD0', act: '재계약 인상률 = 최저임금 인상률 + 0.5%p 이상 확보', g: '6~10%' },
+  A: { n: 'A등급', c: '#1B7A34', act: '유지 · 부가서비스 제안으로 매출 확대', g: '10% 이상' },
+  none: { n: '자료 없음', c: '#9AA3B2', act: '월 손익을 입력하면 등급이 나옵니다', g: '-' }
 };
+const CLS_KEYS = ['loss', 'D', 'C', 'B', 'A'];
+const CLS_BAD = ['loss', 'D', 'C'];
 
 /* ---------- 계약 ---------- */
 const ESC_K = { auto: '자동 반영(물가·최저임금 연동)', nego: '협의 반영(재계약 시)', none: '조항 없음' };
@@ -3615,7 +3640,8 @@ const CT_ST = { active: ['운영 중', '#1B7A34'], bid: ['입찰·재계약 협�
 const TASK_CAT = {
   price: ['계약단가 인상', 'rev', '💹'], extra: ['추가매출 확보', 'rev', '➕'], ot: ['연장근무 비용 개선', 'cost', '⏱'], sub: ['대체근무 비용 개선', 'cost', '🔁'],
   buy: ['구매·소모품 절감', 'cost', '🧺'], turn: ['채용·이직비용 개선', 'cost', '🚪'], shift: ['근무조·인력배치 최적화', 'cost', '🗓'], leak: ['매출·비용 누수 차단', 'rev', '🩹'],
-  risk: ['클레임·사고 예방', 'cost', '🛡'], cash: ['수금·현금흐름 개선', 'cash', '🏦'], mgmt: ['관리조직 생산성', 'cost', '📈'], etc: ['기타', 'cost', '📌']
+  risk: ['클레임·사고 예방', 'cost', '🛡'], cash: ['수금·현금흐름 개선', 'cash', '🏦'], mgmt: ['관리조직 생산성', 'cost', '📈'],
+  struct: ['계약구조 · 적정인원 재산정', 'rev', '📐'], route: ['점검 동선 · 교통비 절감', 'cost', '🚗'], legal: ['법정비용 · 지원금', 'cost', '📜'], etc: ['기타', 'cost', '📌']
 };
 const TASK_ST = { plan: ['계획', '#2F6FD0'], doing: ['진행', '#D98E04'], done: ['완료', '#1B7A34'], verified: ['효과 검증', '#0B1F8A'], drop: ['중단', '#9AA3B2'] };
 const LEAK_K = {
@@ -3627,6 +3653,138 @@ const LEAK_K = {
 };
 /* 원인 분석 — 견적(계약) 대비 차이를 항목별로 나눠 「왜 적자인가」를 보여 줌 */
 const CAUSE_N = { lab: '인건비 초과', leg: '법정부담 초과', opx: '운영비 초과', risk: '리스크 비용', rev: '매출 부족(차감·결원·미청구)', oh: '간접비 배부' };
+
+/* =====================================================================
+ * 손익개선 방안 · 영업 수익화 지식베이스
+ *  「용역회사 손익 개선 방안과 에스텍 그룹 영업 수익화 방안」(2026.12) 반영
+ *  - 사업장 등급 A~D와 처방 · 5대 손익 레버(1~3차) · 추가 방안 28가지 · 영업 수익화 12가지
+ *  - 표준 계약 조항 · 해약 조기경보 · 부가수익 상품 · 실행 우선순위
+ *  ※ 공개 저장소 원칙: 고객사 이름 · 실제 계약금액 · 지사 실적은 넣지 않음(목표 금액은 프로그램에서 입력)
+ * Designed & Developed by Rat Rae Choi
+ * ===================================================================== */
+
+/* ---------- 5대 손익 레버 — 과제 분류가 어느 레버에 들어가는지 ---------- */
+const LEVERS = [
+  { k: 'price', n: '① 단가 정상화', ic: '💹', c: '#0B1F8A', d: '인상률 낮은 계약 재협상 · 최저임금 · 법정비용 연동 조항', cats: ['price'] },
+  { k: 'labor', n: '② 인력 운영', ic: '👷', c: '#1B7A34', d: '근무형태 재설계 · 연장·휴일·대체근무 관리 · 감시단속 승인', cats: ['ot', 'sub', 'shift', 'turn'] },
+  { k: 'struct', n: '③ 계약 구조', ic: '📐', c: '#7A2E8E', d: 'D등급 사업장 업무량 기준 재산정 · 적정 인원 재제안', cats: ['struct'] },
+  { k: 'cost', n: '④ 비용 효율화', ic: '🧺', c: '#E8750A', d: '소모품 · 장비 공동구매 · 재고 관리', cats: ['buy'] },
+  { k: 'route', n: '⑤ 교통비 절감', ic: '🚗', c: '#0E8A9A', d: '점검 동선 최적화 · 사진 · 영상 보고로 방문 일부 대체', cats: ['route'] }
+];
+const LEVER_OTHER = { k: 'etc', n: '부가 · 기타', ic: '➕', c: '#6B7280', d: '추가매출 · 누수 차단 · 사고 예방 · 수금 · 법정비용 · 관리조직' };
+const leverOf = cat => (LEVERS.find(l => l.cats.includes(cat)) || LEVER_OTHER).k;
+const PHASES = [['p1', '1차'], ['p2', '2차'], ['p3', '3차']];
+
+/* ---------- 사업장 등급 A~D와 처방 ---------- */
+const GRADE_RX = {
+  A: ['유지 · 부가서비스 제안으로 매출 확대', '우수 운영사례를 레퍼런스(사례집 · 추천서)로 정리', '교차 판매 대상(다른 직종) 확인'],
+  B: ['재계약 인상률을 최저임금 인상률 + 0.5%p 이상으로 확보', '법정비용 연동 · 추가업무 유상화 조항 넣기', '연장 · 대체근무 월별 점검'],
+  C: ['근무형태 조정 · 연장 · 대체근무 비용 관리', '연장·휴일근로 사전 승인제 적용', '결원 공제 기준 · 추가업무 청구 점검'],
+  D: ['① 업무량 기준 재산정', '② 단가 재협상(원가 내역서 제시)', '③ 인원 재배치', '개선이 안 되면 대체 수주 확보 후 단계적 정리'],
+  loss: ['긴급 원인분석 — 한 달 안에 개선계획 등록', '해약 조기경보 점검 · 지사장 직접 방문', 'D등급 처방(재산정 → 재협상 → 재배치) 즉시 시작']
+};
+
+/* ---------- 표준 계약 조항 — 2027 재계약분부터 표준으로 제안 ---------- */
+const CLAUSES = [
+  { k: 'esc', no: '3-1', n: '법정비용 연동 조항', d: '최저임금 · 4대보험 요율 · 법정수당이 바뀌면 그만큼 단가 자동 조정' },
+  { k: 'headAdj', no: '3-2', n: '인원 변경 시 단가 재산정', d: '감원 · 근무형태 변경 때 1인당 관리비 · 교육비 상승분 반영' },
+  { k: 'scope', no: '3-3', n: '업무 범위표 · 추가업무 유상화', d: '범위 밖 업무(행사 지원 · 추가 순찰 · 제설 등)는 건별 견적' },
+  { k: 'vacRule', no: '3-4', n: '결원 공제 기준', d: '일할 공제 대신 대체투입 인정 · 공제 상한 설정' },
+  { k: 'multi', no: '3-5', n: '다년 계약 + 연차별 인상', d: '2~3년 계약에 해마다 인상률을 미리 정함' },
+  { k: 'costSheet', no: '3-6', n: '원가 내역서 제시', d: '인건비 · 법정비용 · 관리비를 나눠 제시, 관리비 최소 비율 유지' },
+  { k: 'holiday', no: '3-8', n: '공휴일 · 명절 근무 비용 반영', d: '공휴일 유급휴일 · 휴일근로 가산이 단가에 들어 있는지' },
+  { k: 'liab', no: '5-7', n: '손해배상 한도 · 보험 일치', d: '배상 한도 · 자기부담금을 배상책임보험 보장과 맞춤' }
+];
+
+/* ---------- 해약 조기경보 — 2개 이상이면 지사장 직접 방문 ---------- */
+const EW_SIGNALS = [
+  ['cmp', 'Complaint 2회 이상(최근 3개월)'], ['mgr', '고객사 담당자 교체'], ['bid', '입찰 공고 · 업체 변경 검토'], ['cut', '감원 · 단가 인하 요청'], ['quiet', '연락 · 회의 감소']
+];
+
+/* ---------- 부가수익 상품 ---------- */
+const ADDON = [
+  { k: 'spot', n: '단기인력', d: '셧다운 정비기간 경비 · 행사 · 명절 · 휴가 대체', ic: '⏱' },
+  { k: 'clean', n: '특수 미화 · 방역', d: '소독방역 · 특수청소 · 고소 유리창', ic: '🧽' },
+  { k: 'rent', n: '장비 · 장구 대여', d: '미화장비 · 무전기 · 차단기 · 출입 장비', ic: '📦' },
+  { k: 'svc', n: '관리 서비스', d: '출입관리 · 근무일지 · 월간 리포트 유료 옵션', ic: '📊' },
+  { k: 'safety', n: '안전보건 대행', d: '위험성평가 · TBM · 안전보건 기록 관리(6-4)', ic: '🦺' },
+  { k: 'etc', n: '기타 부가', d: '컨설팅 · 교육 · 관제 수수료 등', ic: '➕' }
+];
+
+/* ---------- 영업 기회(수익화) 단계 · 유형 ---------- */
+const OPP_ST = { find: ['발굴', '#6B7280'], prop: ['제안', '#2F6FD0'], nego: ['협상', '#D98E04'], won: ['수주', '#1B7A34'], lost: ['실패 · 보류', '#9AA3B2'] };
+const OPP_T = {
+  cross: ['계열사 교차 판매', '6-1'], fm: ['통합도급(FM) 패키지', '6-2'], tech: ['기술 결합 보안', '6-3'], safety: ['안전보건 대행', '6-4'], spot: ['스팟 서비스', '6-5'],
+  newind: ['신산업 타깃', '6-6'], public: ['공공 · 관공서 입찰', '6-7'], consult: ['안전 · 노무 컨설팅', '6-8'], global: ['해외사업부 연계', '6-9'], addon: ['부가서비스(기존 고객)', '3장'], etc: ['기타', '']
+};
+const JOB_ALL = ['sec', 'cln', 'fac', 'prk', 'info', 'cook'];
+
+/* ---------- 실행 시기 ---------- */
+const WHEN = {
+  q1: ['1분기', '바로 · 비용 없음 · 지사가 실행', '동부지사 · 경영지원팀', '손익 개선 1차'],
+  h1: ['상반기', '본사 결재가 필요한 제도 · 조항', '본사 결재', '손익 개선 2차'],
+  h2: ['하반기', '근무형태 재설계 · 재협상 · 교차 판매', '지사 · 계열사', '손익 개선 3차 · 부가매출'],
+  y2: ['다음 해 이후', '그룹 중장기 로드맵', '그룹', '중장기'],
+  any: ['상시', '운영 중 수시로', '지사', '손익 정확도 · 손실 예방']
+};
+const PLAN_ST = { todo: ['미착수', '#9AA3B2'], doing: ['진행', '#D98E04'], done: ['완료', '#1B7A34'], na: ['해당 없음', '#C8CDD6'] };
+
+/* ---------- 손익개선 방안 라이브러리(40가지) ----------
+ *  [번호, 영역, 방안, 내용, 기대효과(월, 원 · 0=사업장별 산정), 효과 메모, 난이도, 시기, 과제 분류]
+ *  기대효과는 지사 월 계약고 약 6.8억원 기준 추정치 — 사업장별 손익 집계 후 바꿈 */
+const PLAN_AREA = {
+  price: ['매출 · 단가', '제값 받는 계약 구조', '💹'], labor: ['인건비 · 법정비용', '새는 인건비 잡기', '👷'], cost: ['경비 · 관리비', '작은 비용 × 사업장 수', '🧺'],
+  loss: ['손실 예방', '한 번에 여러 달 치 이익을 지킴', '🛡'], salesA: ['영업 — 기존 고객에서 더 벌기', '교차 판매 · 통합 제안', '🤝'], salesB: ['영업 — 새 시장 열기', '신산업 · 공공 · 컨설팅 · 해외', '🧭'], salesC: ['영업 — 그룹 공통 기반', '성과 배분 · 인력풀 · 레퍼런스', '🏛']
+};
+const PLAN_LIB = [
+  ['3-1', 'price', '법정비용 연동 조항', '최저임금 · 4대보험 요율 · 법정수당이 바뀌면 그만큼 단가를 자동 조정', 0, '인상률 교섭 손실 방지(4% 미만 계약 재발 방지)', '중', 'h1', 'price'],
+  ['3-2', 'price', '인원 변경 시 단가 재산정', '감원 · 근무형태 변경 때 남는 인원의 1인당 관리비 · 교육비 상승분을 단가에 반영(예: 7명 → 6명)', 0, '감원 사업장 이익률 방어', '중', 'h1', 'price'],
+  ['3-3', 'price', '추가업무 유상화', '계약서에 업무 범위표를 붙이고 범위 밖 업무(행사 지원 · 추가 순찰 · 제설 · 이사 지원)는 건별 견적', 500000, '', '하', 'q1', 'extra'],
+  ['3-4', 'price', '결원 공제 기준 명확화', '결원 시 일할 공제 대신 대체투입 인정 · 공제 상한 설정', 300000, '용역료 공제 감소', '하', 'q1', 'price'],
+  ['3-5', 'price', '다년 계약 + 연차별 인상', '2~3년 계약에 해마다 인상률을 미리 정함', 0, '재계약 리스크 · 입찰 비용 감소', '중', 'h1', 'price'],
+  ['3-6', 'price', '원가 내역서 제시', '견적에 인건비 · 법정비용 · 관리비를 나눠 보여주고 관리비는 최소 비율 아래로 내리지 않음', 0, '저가 요구 방어', '중', 'any', 'price'],
+  ['3-7', 'price', '수주 심사 기준(Go/No-Go)', '관리손익이 기준(예: 3%) 미만인 수주는 본사 승인 필수 · 저마진 수주는 개선 계획과 함께 승인', 0, '저수익 사업장 신규 발생 방지', '하', 'h1', 'struct'],
+  ['3-8', 'price', '공휴일 · 명절 근무 비용 점검', '공휴일 유급휴일 · 휴일근로 가산이 단가에 들어 있는지 사업장별 확인, 빠진 곳은 재계약 때 반영', 0, '사업장별 확인 후 산정', '하', 'any', 'price'],
+  ['4-1', 'labor', '연장 · 휴일근로 사전승인제', '계획 외 연장 · 휴일근로는 지사 사전승인 후에만 허용, 매월 사업장별 초과근로 리포트', 600000, '', '하', 'q1', 'ot'],
+  ['4-2', 'labor', '지사 공용 대체인력 풀', '결원 때 동료 연장근무(가산 1.5배) 대신 사전 등록한 단기 대체인력 투입', 400000, '', '중', 'h1', 'sub'],
+  ['4-3', 'labor', '근무형태 재설계', '사업장별 업무량을 시간대별로 다시 보고 필요 인원 · 교대 방식을 고객사와 함께 조정', 0, '사업장별 산정', '중', 'h2', 'shift'],
+  ['4-4', 'labor', '연차 사용촉진', '근로기준법 제61조 절차대로 사용을 촉진하면 미사용 연차수당 지급 의무가 없어짐 — 대체인력 비용과 비교해 사업장별 적용', 0, '사업장별 산정', '중', 'any', 'ot'],
+  ['4-5', 'labor', '감시단속 승인 유효성 관리', '승인 요건(휴게 · 수면 시간, 업무 강도)이 지켜지는지 연 1회 점검 — 깨지면 연장 · 휴일수당 체불 청구로 이어짐', 0, '체불 리스크 차단', '하', 'any', 'risk'],
+  ['4-6', 'labor', '이직률 낮추기', '1년 미만 이직 24% → 18% · 입사 3개월 내 면담 · 현장 반장 멘토 · 근속 인센티브', 300000, '채용 · 교육 · 공백 비용', '중', 'any', 'turn'],
+  ['4-7', 'labor', '고령자 고용 지원금', '60세 이상 근로자 수가 늘어난 사업주에게 인건비 일부 지원 · 분기별 신청(계속고용장려금은 60세 이상 비율 요건 확인)', 0, '본사 확인 후 산정', '하', 'q1', 'legal'],
+  ['4-8', 'labor', '통합고용세액공제', '고용을 오래 유지할수록 공제가 커지는 구조 · 회사 규모별 적용 여부는 재무팀 확인', 0, '본사 확인 후 산정', '하', 'q1', 'legal'],
+  ['4-9', 'labor', '퇴직충당금 정산 정확화', '1년 미만 퇴사자의 퇴직충당금을 사업장 손익에 환입 반영', 0, '손익 정확도 개선', '하', 'any', 'legal'],
+  ['5-1', 'cost', '복장 · 장비 표준화와 그룹 공동구매', '사업장별 개별 구매를 그룹 단위 연간 단가 계약으로 묶음', 200000, '', '중', 'h1', 'buy'],
+  ['5-2', 'cost', '지급품 회수 · 재사용', '퇴사 시 복장 · 장구 반납 절차 표준화 · 상태 좋은 품목 재지급', 100000, '', '하', 'any', 'buy'],
+  ['5-3', 'cost', '점검 방식 보완', '안정 사업장은 사진 · 영상 보고로 방문 일부 대체 · 방문은 위험 · 저수익 사업장에 집중', 200000, '교통비 절감', '하', 'any', 'route'],
+  ['5-4', 'cost', '서류 전산화', '출근부 · 근무일지 · 교육대장을 전자로 관리해 지사 행정시간 절감', 0, '지사 인력 여유 확보', '하', 'any', 'mgmt'],
+  ['5-5', 'cost', '교육 내재화', '경비지도사가 직무교육을 직접 실시하는 범위를 넓혀 외부 위탁비 절감(법정 교육 인정 요건 사전 확인)', 100000, '', '중', 'any', 'buy'],
+  ['5-6', 'cost', '통신 · 월정액 일괄 계약', '현장 휴대폰 · 무전기 · 정수기 등 월정액 서비스를 법인 일괄 요금으로 전환', 100000, '', '하', 'any', 'buy'],
+  ['5-7', 'loss', '배상책임보험 점검', '보장한도 · 자기부담금을 계약서 손해배상 조항과 맞춤 · 화재 · 도난 · 차량 사고 대비', 0, '건당 수백만~수천만원 배상 방지', '하', 'h1', 'risk'],
+  ['5-8', 'loss', '산재 예방', '산재가 적으면 개별실적요율로 산재보험료가 내려가고 공백 대체비용도 줄어듦', 0, '보험료 상승 · 대체 인건비 방지', '중', 'any', 'risk'],
+  ['5-9', 'loss', '매출채권 관리', '청구 즉시 발행 · 30일 연체 시 자동 알림 · 60일 경과 시 지사장 회수', 0, '악성채권 · 금융비용 방지', '하', 'any', 'cash'],
+  ['5-10', 'loss', '노무분쟁 예방', '근로계약서 · 임금명세서 교부 · 퇴사 · 계약종료 절차 표준화', 0, '진정 대응 시간 · 합의금 · 체불액 방지', '하', 'any', 'risk'],
+  ['5-11', 'loss', '해약 예방', '해약 조기경보를 월별로 운영 · 고객사 담당자와 분기 1회 이상 정례 면담', 0, '계약 1건의 연간 이익 전체', '하', 'any', 'risk'],
+  ['6-1', 'salesA', '계열사 교차 판매', '보안만 하는 고객사에 미화 · 시설 · 조리 · 방역을, 미화만 하는 곳에 보안을 제안 — 그룹 고객 목록을 직종별로 공유해 빈칸 찾기', 0, '신규 계약고(영업비 최소)', '중', 'h2', 'extra'],
+  ['6-2', 'salesA', '통합도급(FM) 패키지', '업체 단일화 입찰에 보안 · 미화 · 시설 · 조리를 하나의 계약으로 제안 — 관리자 1명이 여러 직종 관리', 0, '대형 계약 수주 + 관리비 절감', '상', 'h2', 'extra'],
+  ['6-3', 'salesA', '기술 결합 보안', '인원 감축 요구 고객에게 해약 대신 인력 + CCTV 관제 · 출입통제 장비 혼합 모델 제안', 0, '장비 임대 · 관제 수수료, 계약 유지', '중', 'h2', 'extra'],
+  ['6-4', 'salesA', '안전보건 대행 서비스', '도급인(고객사)도 중대재해처벌법상 의무가 있으므로 위험성평가 · TBM · 안전보건 기록 관리를 유료 옵션으로', 0, '부가 서비스 매출', '중', 'h2', 'extra'],
+  ['6-5', 'salesA', '스팟 서비스 상품화', '공장 셧다운 · 행사 · 명절 · 재난 대응 인력을 정가표 상품으로 만들어 기존 고객에 연초 안내', 0, '단기 고마진 매출', '하', 'any', 'extra'],
+  ['6-6', 'salesB', '신산업 타깃', '수소 · 이차전지 · 물류센터 등 신규 투자 사업장을 착공 단계부터 접촉', 0, '신규 계약고', '중', 'y2', 'extra'],
+  ['6-7', 'salesB', '공공 · 관공서 입찰', '조달청 용역 입찰 적격심사에 맞춰 실적 · 인증 · 재무 자료를 그룹 단위로 관리', 0, '장기 · 안정 계약', '상', 'y2', 'extra'],
+  ['6-8', 'salesB', '안전 · 노무 컨설팅', '중소 사업장 대상 중처법 대응 · 경비 · 미화 운영 매뉴얼 · 교육을 유료 서비스로', 0, '자문 · 교육 수수료', '중', 'y2', 'extra'],
+  ['6-9', 'salesB', '해외사업부 연계', '국내 고객사의 해외 공장 · 사업장 수요를 지사 고객망에서 발굴해 해외사업부에 연결', 0, '해외 계약 기회', '중', 'y2', 'extra'],
+  ['6-10', 'salesC', '고객 소개 성과 배분', '계열사 간 고객 소개로 수주하면 소개한 지사 · 계열사에 성과를 나눠 줌', 0, '교차 판매 활성화', '중', 'h1', 'extra'],
+  ['6-11', 'salesC', '그룹 인력풀', '계열사 퇴사 · 대기 인력을 공유해 채용비를 줄이고 신규 수주 때 빠르게 투입', 0, '채용비 절감 · 수주 경쟁력', '중', 'any', 'turn'],
+  ['6-12', 'salesC', '레퍼런스 마케팅', '산업별 운영 사례집 · 고객 추천서 · 월간 운영 리포트를 입찰 · 제안서에 활용', 0, '수주율 상승 · 단가 방어', '하', 'any', 'extra']
+].map(([no, area, n, d, eff, effT, lv, when, cat]) => ({ no, area, n, d, eff, effT, lv, when, cat }));
+const PLAN_BY = Object.fromEntries(PLAN_LIB.map(p => [p.no, p]));
+/* 실행 순서에 함께 들어가는 지사 공통 과제(라이브러리 밖) */
+const PLAN_CORE = [
+  { no: 'C-1', n: '사업장별 손익 집계(전 사업장)', when: 'q1', d: '실제 이익률을 알아야 저수익 처방과 재계약 협상 근거가 생김 — 이 프로그램의 「🏢 사업장 손익」 월 입력 · 마감' },
+  { no: 'C-2', n: 'D등급 사업장 재협상', when: 'h2', d: '업무량 기준 재산정 → 단가 재협상 → 인원 재배치' },
+  { no: 'C-3', n: '저마진 신규 사업장 월별 관리', when: 'q1', d: '관리손익이 낮게 수주된 사업장은 개시 첫 달부터 월별 손익 · 결원 · 연장근로 관리, 추가업무 · 결원 공제 기준을 개시 전 합의' }
+];
 </script>
 <script>/* =====================================================================
  * S-Tec Profit Management System (에스텍 손익관리·손익개선 시스템) v1.0.0 — 핵심 로직
@@ -3641,7 +3799,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.0.2',
+  version: 'v1.1.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -3710,8 +3868,8 @@ async function sha256(obj) {
  * 저장소 — 사업장×월 손익(m) · 계약(ct) · 간접비(oh) · 개선과제(task) · 누수 기록(leak) · 사업장 설정(cfg)
  * ===================================================================== */
 const PF_KEY = 'stec_pf_data';
-const KINDS = ['m', 'ct', 'oh', 'task', 'leak'];
-let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
+const KINDS = ['m', 'ct', 'oh', 'task', 'leak', 'plan', 'sale', 'opp', 'goal'];
+let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, plan: {}, sale: {}, opp: {}, goal: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
 try { PF = Object.assign(PF, JSON.parse(localStorage.getItem(PF_KEY) || '{}')); } catch (e) { }
 KINDS.concat(['cfg', 'rate', 'th', 'set']).forEach(k => { if (!PF[k] || typeof PF[k] !== 'object' || Array.isArray(PF[k])) PF[k] = {}; });
 if (!Array.isArray(PF.usites)) PF.usites = [];
@@ -3724,7 +3882,7 @@ function savePF() {                                             // 로그인 시
 function storeBytes() { try { return (localStorage.getItem(PF_KEY) || '').length * 2; } catch (e) { return 0; } }
 const whoAmI = () => (UI.manager && [UI.manager.title, UI.manager.name].filter(Boolean).join(' ')) || '';
 const SETV = () => Object.assign({ ohRate: 3, ohBasis: 'rev', hours: 209 }, PF.set);
-const TH = () => Object.assign({}, TH_BASE, PF.th);
+const TH = () => { const t = Object.assign({}, TH_BASE, PF.th); delete t.focus; delete t.improve; return t; };
 
 /* ---------- 월 ---------- */
 const ymOf = d => (typeof d === 'string' ? d : isoD(d)).slice(0, 7);
@@ -3879,7 +4037,7 @@ const ctOf = key => PF.ct['ct_' + key] || null;
 /* =====================================================================
  * 손익 계산
  * ===================================================================== */
-const gsum = (rec, g) => { const o = (rec && rec[g]) || {}; return PL_GROUPS.find(x => x.k === g).items.reduce((a, [k]) => a + (+o[k] || 0), 0); };
+const gsum = (rec, g) => { const o = (rec && rec[g]) || {}; return PL_GROUPS.find(x => x.k === g).items.reduce((a, [k, , , neg]) => a + (neg ? -1 : 1) * (+o[k] || 0), 0); };
 const revOf = rec => { const o = (rec && rec.rev) || {}; return (+o.base || 0) + (+o.adj || 0) + (+o.extra || 0) + (+o.otb || 0) + (+o.equip || 0) - (+o.pen || 0); };
 const directOf = rec => gsum(rec, 'lab') + gsum(rec, 'leg') + gsum(rec, 'opx') + gsum(rec, 'risk');
 /* 간접비 배부 — 그 달 입력한 지사·본사 간접비를 배부 기준(매출 · 인원)으로 나눔. 입력이 없는 달은 매출의 N%(설정)로 추정 */
@@ -3901,7 +4059,7 @@ function ohAlloc(ym) {
   });
   CALC.set(ck, out); return out;
 }
-function blankPL(key) { return { key, site: SITE[key], months: 0, rev: 0, base: 0, pen: 0, extra: 0, otb: 0, lab: 0, leg: 0, opx: 0, risk: 0, direct: 0, cm: 0, oh: 0, ohEst: false, op: 0, G: { rev: {}, lab: {}, leg: {}, opx: {}, risk: {} }, hr: { heads: 0, vac: 0, subH: 0, otH: 0, join: 0, quit: 0, quit3: 0, ar: 0 }, closed: 0, estC: 0, estLab: 0, fee: 0, ctHeads: 0 }; }
+function blankPL(key) { return { key, site: SITE[key], months: 0, rev: 0, base: 0, pen: 0, extra: 0, otb: 0, lab: 0, leg: 0, opx: 0, risk: 0, direct: 0, cm: 0, oh: 0, ohEst: false, op: 0, G: { rev: {}, lab: {}, leg: {}, opx: {}, risk: {} }, hr: { heads: 0, vac: 0, subH: 0, otH: 0, join: 0, quit: 0, quit3: 0, ar: 0, otNo: 0, quit12: 0, ar30: 0, ar60: 0 }, closed: 0, estC: 0, estLab: 0, fee: 0, ctHeads: 0 }; }
 /* 한 사업장의 기간 손익(그 기간 안에 입력한 달만 합산) */
 function plRange(key, r) {
   const ck = 'pl|' + key + '|' + r.from + '|' + r.to; if (CALC.has(ck)) return CALC.get(ck);
@@ -3912,10 +4070,10 @@ function plRange(key, r) {
     PL_GROUPS.forEach(g => g.items.forEach(([k]) => { const v = +((rec[g.k] || {})[k]) || 0; P.G[g.k][k] = (P.G[g.k][k] || 0) + v; }));
     P.rev += revOf(rec); P.lab += gsum(rec, 'lab'); P.leg += gsum(rec, 'leg'); P.opx += gsum(rec, 'opx'); P.risk += gsum(rec, 'risk');
     const a = ohAlloc(ym)[key]; if (a) { P.oh += a.amt; if (a.est) P.ohEst = true; }
-    const h = rec.hr || {}; hSum += +h.heads || 0; ['vac', 'subH', 'otH', 'join', 'quit', 'quit3'].forEach(k => P.hr[k] += +h[k] || 0);
+    const h = rec.hr || {}; hSum += +h.heads || 0; ['vac', 'subH', 'otH', 'join', 'quit', 'quit3', 'otNo', 'quit12'].forEach(k => P.hr[k] += +h[k] || 0);
     if (ct) { P.estC += ctEstCost(ct); P.estLab += +ct.estLab || 0; P.fee += +ct.fee || 0; }
   });
-  if (lastYm) { const lr = PF.m[mid(key, lastYm)]; P.hr.ar = +((lr.hr || {}).ar) || 0; P.lastYm = lastYm; }
+  if (lastYm) { const lr = PF.m[mid(key, lastYm)], lh = lr.hr || {}; P.hr.ar = +lh.ar || 0; P.hr.ar30 = +lh.ar30 || 0; P.hr.ar60 = +lh.ar60 || 0; P.lastYm = lastYm; }
   P.hr.heads = P.months ? hSum / P.months : 0; P.ctHeads = ct ? +ct.heads || 0 : 0;
   P.base = P.G.rev.base || 0; P.pen = P.G.rev.pen || 0; P.extra = P.G.rev.extra || 0; P.otb = P.G.rev.otb || 0;
   P.direct = P.lab + P.leg + P.opx + P.risk; P.cm = P.rev - P.direct; P.op = P.cm - P.oh;
@@ -3924,7 +4082,7 @@ function plRange(key, r) {
   P.estDiff = P.estC ? (P.direct - P.estC) / P.estC * 100 : null;
   P.fill = P.ctHeads && P.months ? P.hr.heads / P.ctHeads * 100 : null;
   P.subR = P.lab ? (P.G.lab.sub || 0) / P.lab * 100 : null; P.otR = P.lab ? (P.G.lab.legal || 0) / P.lab * 100 : null;
-  P.q3R = P.hr.join ? P.hr.quit3 / P.hr.join * 100 : null; P.turn = P.hr.heads ? P.hr.quit / P.hr.heads * 100 : null;
+  P.q3R = P.hr.join ? P.hr.quit3 / P.hr.join * 100 : null; P.turn12 = P.hr.heads && P.months ? P.hr.quit12 / P.hr.heads * 12 / P.months * 100 : null; P.otNoM = P.months ? P.hr.otNo / P.months : 0; P.turn = P.hr.heads ? P.hr.quit / P.hr.heads * 100 : null;
   P.claimR = P.rev ? ((P.G.rev.pen || 0) + (P.G.risk.claim || 0)) / P.rev * 100 : null;
   P.perHead = P.hr.heads && P.months ? P.cm / P.months / P.hr.heads : null;
   P.revPerHead = P.hr.heads && P.months ? P.rev / P.months / P.hr.heads : null;
@@ -3938,7 +4096,7 @@ function ctEstCost(ct) { const s = (+ct.estLab || 0) + (+ct.estLeg || 0) + (+ct.
 function raiseRatio(ct) { if (!ct || ct.raise == null || ct.raise === '') return null; const y = ct.raiseYear || kstNow().getFullYear(), up = minUp(+y); return up > 0 ? (+ct.raise || 0) / up * 100 : null; }
 function classOf(P) {
   if (!P.months || !P.rev) return 'none'; const t = TH();
-  if (P.op < 0) return 'loss'; if (P.opR < t.focus) return 'focus'; if (P.opR < t.improve) return 'improve'; return 'normal';
+  if (P.op < 0) return 'loss'; if (P.opR < t.gD) return 'D'; if (P.opR < t.gC) return 'C'; if (P.opR < t.gB) return 'B'; return 'A';
 }
 /* 원인 분석 — 계약(견적) 대비 항목별 차이 */
 function causes(P) {
@@ -3966,7 +4124,7 @@ function groupPL(r, F = {}) {
   T.subR = T.lab ? (T.G.lab.sub || 0) / T.lab * 100 : null; T.otR = T.lab ? (T.G.lab.legal || 0) / T.lab * 100 : null; T.q3R = T.hr.join ? T.hr.quit3 / T.hr.join * 100 : null;
   T.claimR = T.rev ? ((T.G.rev.pen || 0) + (T.G.risk.claim || 0)) / T.rev * 100 : null;
   const live = rows.filter(P => P.months); T.n = rows.length; T.live = live.length;
-  T.cnt = { loss: 0, focus: 0, improve: 0, normal: 0, none: 0 }; rows.forEach(P => T.cnt[P.cls]++);
+  T.cnt = { loss: 0, D: 0, C: 0, B: 0, A: 0, none: 0 }; rows.forEach(P => T.cnt[P.cls]++);
   T.lossR = live.length ? T.cnt.loss / live.length * 100 : null;
   T.raiseR = (() => { const v = rows.map(P => P.raiseR).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
   T.dso = (() => { const v = rows.map(P => P.dso).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
@@ -3983,7 +4141,16 @@ function trend(F, n, endYm) {
 function kpiFlags(P) {
   const t = TH(), f = [];
   const add = (lv, n, v) => f.push({ lv, n, v });
-  if (P.cls === 'loss') add(2, '적자', won(P.op)); else if (P.cls === 'focus') add(1, '이익률 기준 미달', pct(P.opR));
+  if (P.cls === 'loss') add(2, '적자', won(P.op)); else if (P.cls === 'D') add(1, 'D등급(이익률 ' + t.gD + '% 미만)', pct(P.opR));
+  const ct = ctOf(P.key);
+  if (P.otNoM > t.otNo) add(1, '계획 외 연장·휴일', nf(P.otNoM) + '시간/월');
+  if (P.turn12 != null && P.hr.quit12) { if (P.turn12 > t.turn12Crit) add(2, '1년 미만 이직률', pct(P.turn12)); else if (P.turn12 > t.turn12) add(1, '1년 미만 이직률', pct(P.turn12)); }
+  if (P.hr.ar60 > 0) add(2, '60일 연체 미수 — 지사장 회수', won(P.hr.ar60)); else if (P.hr.ar30 > 0) add(1, '30일 연체 미수', won(P.hr.ar30));
+  if (ct && ct.st !== 'end') {
+    const ew = ewCount(ct); if (ew >= t.ew) add(2, '해약 조기경보 — 지사장 방문', ew + '개 신호');
+    if (ct.mgmt != null && ct.mgmt !== '' && +ct.mgmt < t.mgmtMin) add(1, '견적 관리비율 최소 미만', pct(+ct.mgmt));
+    if (ct.watchOk && ct.watchChk && dayDiff(ct.watchChk, today()) > 365) add(1, '감시단속 승인 요건 점검 1년 경과', fmtDs(ct.watchChk));
+  }
   if (P.estDiff != null) { if (P.estDiff > t.estCrit) add(2, '견적 대비 원가 초과', '+' + pct(P.estDiff)); else if (P.estDiff > t.estUp) add(1, '견적 대비 원가 초과', '+' + pct(P.estDiff)); }
   if (P.laborR != null && P.estLaborR != null) { const d = P.laborR - P.estLaborR; if (d > t.laborCrit) add(2, '인건비율 상승', `+${nf(d, 1)}%p`); else if (d > t.laborUp) add(1, '인건비율 상승', `+${nf(d, 1)}%p`); }
   if (P.fill != null) { if (P.fill < t.fillCrit) add(2, '충원율 부족', pct(P.fill)); else if (P.fill < t.fill) add(1, '충원율 부족', pct(P.fill)); }
@@ -3994,6 +4161,37 @@ function kpiFlags(P) {
   if (P.raiseR != null) { if (P.raiseR < t.raiseCrit) add(2, '인상 반영률', pct(P.raiseR)); else if (P.raiseR < t.raise) add(1, '인상 반영률', pct(P.raiseR)); }
   return f.sort((a, b) => b.lv - a.lv);
 }
+/* ---------- 계약 표준 조항 · 해약 조기경보 · 정례 면담 ---------- */
+const ewCount = ct => ct && ct.ew ? EW_SIGNALS.filter(([k]) => ct.ew[k]).length : 0;
+const clauseCov = ct => { const c = (ct && ct.cl) || {}; const n = CLAUSES.filter(x => c[x.k]).length; return { n, of: CLAUSES.length, r: n / CLAUSES.length * 100, miss: CLAUSES.filter(x => !c[x.k]) }; };
+function ewAlerts(F = {}) {
+  const t = TH(), td = today(), out = [];
+  Object.values(PF.ct).forEach(c => {
+    const s = SITE[c.site]; if (!s || !siteOk(s, F) || c.st === 'end') return;
+    const n = ewCount(c), meet = c.meet ? dayDiff(c.meet, td) : null;
+    if (n >= t.ew || (n && c.st === 'risk') || meet == null || meet > t.meetDays) out.push({ c, s, n, meet, visit: n >= t.ew, sig: EW_SIGNALS.filter(([k]) => (c.ew || {})[k]).map(x => x[1]) });
+  });
+  return out.sort((a, b) => b.n - a.n || (b.meet ?? 9999) - (a.meet ?? 9999));
+}
+/* 수주 심사(Go/No-Go) — 관리손익(간접비 배부 후) 기준 */
+function goVerdict(opR) {
+  const t = TH(); if (opR == null || isNaN(opR)) return { k: 'na', n: '-', c: '#9AA3B2', d: '' };
+  if (opR < 0) return { k: 'no', n: 'No-Go', c: '#B3261E', d: '적자 수주 — 원칙적으로 수주하지 않음(전략적 수주는 본사 승인 + 개선 계획)' };
+  if (opR < t.goMin) return { k: 'cond', n: '조건부 — 본사 승인', c: '#E8590C', d: `관리손익 ${t.goMin}% 미만 — 본사 승인 필수, 개선 계획(추가업무 유상화 · 결원 공제 기준 · 인상 조항)과 함께 결재` };
+  return { k: 'go', n: 'Go', c: '#1B7A34', d: `관리손익 ${t.goMin}% 이상 — 지사 판단으로 진행` };
+}
+/* 부가수익 · 레버 실적 */
+function addonSum(r, F = {}) {
+  const ms = new Set(monthsIn(r)), out = { tot: 0, by: {}, n: 0 }; ADDON.forEach(a => out.by[a.k] = 0);
+  Object.values(PF.sale || {}).forEach(x => { if (!ms.has(x.ym)) return; const s = SITE[x.site]; if (x.site && (!s || !siteOk(s, F))) return; const v = +x.amt || 0; out.tot += v; out.by[x.prod] = (out.by[x.prod] || 0) + v; out.n++; });
+  out.months = ms.size; return out;
+}
+function leverActual() {
+  const o = {}; LEVERS.concat([LEVER_OTHER]).forEach(l => o[l.k] = { target: 0, real: 0, n: 0 });
+  Object.values(PF.task).forEach(t => { if (t.st === 'drop') return; const k = leverOf(t.cat); o[k].n++; o[k].target += +t.target || 0; if (['done', 'verified'].includes(t.st) && !t.once) o[k].real += +t.actual || 0; else if (t.st === 'doing' && !t.once) o[k].real += (+t.actual || 0); });
+  return o;
+}
+const GOAL = () => Object.assign({ lever: {}, addon: {}, addonTotal: 0, phase: 'p1' }, (((PF.goal || {}).goal_main) || {}).main || {});
 /* 계약 만료 · 갱신 알림 */
 function ctAlerts(F = {}, days = 120) {
   const td = today(), out = [];
@@ -4319,6 +4517,7 @@ function bindNums(root) {
     el.addEventListener('blur', () => { const n = numV(el.value); el.value = el.value.trim() === '' ? '' : nf(n, 2); });
   });
 }
+const gradeRange = k => { const t = TH(); return k === 'loss' ? '영업이익 0 미만' : k === 'D' ? `이익률 ${t.gD}% 미만` : k === 'C' ? `이익률 ${t.gD}~${t.gC}%` : k === 'B' ? `이익률 ${t.gC}~${t.gB}%` : k === 'A' ? `이익률 ${t.gB}% 이상` : '-'; };
 const clsPill = c => { const x = CLASS[c] || CLASS.none; return `<span class="pill" style="--c:${x.c}">${x.n}</span>`; };
 const pctC = v => v == null ? '-' : `<b style="color:${v < 0 ? '#C0392B' : 'inherit'}">${pct(v)}</b>`;
 const manC = v => `<span style="color:${v < 0 ? '#C0392B' : 'inherit'}">${man(v)}</span>`;
@@ -4360,7 +4559,7 @@ function renderHeroStats() {
   const ym = defaultYm(), r = periodRange('m', ym + '-01'), G = groupPL(r, {});
   $('#stRev').textContent = G.T.live ? man(G.T.rev) : '-'; $('#stRev2').textContent = G.T.live ? `${ymLabel(ym)} · ${nf(G.T.live)}곳` : '손익 입력 전';
   $('#stOp').textContent = G.T.live ? pct(G.T.opR) : '-'; $('#stOp2').textContent = G.T.live ? `영업이익 ${man(G.T.op)}원` : '';
-  $('#stLoss').textContent = nf(G.T.cnt.loss + G.T.cnt.focus); $('#stLoss2').textContent = `적자 ${nf(G.T.cnt.loss)} · 집중관리 ${nf(G.T.cnt.focus)}`;
+  $('#stLoss').textContent = nf(G.T.cnt.loss + G.T.cnt.D); $('#stLoss2').textContent = `적자 ${nf(G.T.cnt.loss)} · D등급 ${nf(G.T.cnt.D)}`;
   const tk = Object.values(PF.task).filter(t => t.st !== 'drop'), act = tk.filter(t => ['done', 'verified'].includes(t.st)).reduce((a, t) => a + (+t.actual || 0), 0), tg = tk.reduce((a, t) => a + (+t.target || 0), 0);
   $('#stImp').textContent = tk.length ? man(act) : '-'; $('#stImp2').textContent = tk.length ? `목표 ${man(tg)} · 달성 ${pct(tg ? act / tg * 100 : null)}` : '과제 등록 전';
 }
@@ -4374,13 +4573,14 @@ RENDER.dash = function renderDash() {
   const alerts = ctAlerts(F, 120).slice(0, 8);
   const tk = Object.values(PF.task).filter(x => x.st !== 'drop' && (!x.site || siteOk(SITE[x.site], F)));
   const tkAct = tk.filter(x => ['done', 'verified'].includes(x.st)).reduce((a, x) => a + (+x.actual || 0), 0), tkTg = tk.reduce((a, x) => a + (+x.target || 0), 0);
+  const ew = ewAlerts(F), ad = addonSum(r, F), gl = GOAL();
   host.innerHTML = filterBar(r) + demoBanner(G) + `
   <div class="kpis">
     <div class="kpi spi"><small>영업이익률 (간접비 배부 후)</small><b>${T.live ? pct(T.opR) : '-'}</b><span>영업이익 ${won(T.op)}${T.ohEst ? ' · 간접비 일부 추정' : ''}</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>총매출</small><b>${man(T.rev)}</b><span>${nf(T.live)}곳 · 기본 도급비 ${man(T.G.rev.base || 0)}</span></div>
     <div class="kpi" style="--c:#1B7A34"><small>사업장 공헌이익</small><b>${man(T.cm)}</b><span>공헌이익률 ${pct(T.cmR)}</span></div>
     <div class="kpi" style="--c:#7A2E8E"><small>인건비율 (인건비+법정부담)</small><b>${pct(T.laborR)}</b><span>견적 대비 원가 ${T.estDiff == null ? '-' : (T.estDiff > 0 ? '+' : '') + pct(T.estDiff)}</span></div>
-    <div class="kpi" style="--c:#C0392B"><small>적자 · 집중관리 사업장</small><b>${nf(T.cnt.loss)} · ${nf(T.cnt.focus)}</b><span>적자 비율 ${pct(T.lossR)} · 개선관리 ${nf(T.cnt.improve)}</span></div>
+    <div class="kpi" style="--c:#C0392B"><small>적자 · D등급 사업장</small><b>${nf(T.cnt.loss)} · ${nf(T.cnt.D)}</b><span>적자 비율 ${pct(T.lossR)} · C ${nf(T.cnt.C)} · B ${nf(T.cnt.B)} · A ${nf(T.cnt.A)}</span></div>
     <div class="kpi" style="--c:#E8750A"><small>손익개선 실현액(월)</small><b>${man(tkAct)}</b><span>목표 ${man(tkTg)} · 달성률 ${pct(tkTg ? tkAct / tkTg * 100 : null)}</span></div>
   </div>
   <div class="two">
@@ -4395,25 +4595,31 @@ RENDER.dash = function renderDash() {
       <p class="hint">금액 단위: 만원(표) · 원(합계 카드). 매출은 부가세 제외 · 간접비는 「🧾 비용·간접비」에서 입력한 지사 · 본사 비용을 배부 기준으로 나눈 값이며, 입력하지 않은 달은 매출의 ${nf(SETV().ohRate, 1)}%로 추정합니다.</p>
     </div></div>
     <div>
-      <div class="card" style="--c:#C0392B"><h2>🚦 위험 사업장 분류 <span class="r">사업장 이익률 기준</span></h2><div class="body">
-        <div class="cards2">${['loss', 'focus', 'improve', 'normal'].map(k => `<div class="ritem" style="--c:${CLASS[k].c}"><div class="rh"><b>${CLASS[k].n}</b><span class="pill" style="--c:${CLASS[k].c}">${nf(T.cnt[k])}곳</span></div><div class="mini">${k === 'loss' ? '영업이익 0 미만' : k === 'focus' ? `이익률 ${t.focus}% 미만` : k === 'improve' ? `이익률 ${t.focus}~${t.improve}%` : `이익률 ${t.improve}% 이상`} — ${esc(CLASS[k].act)}</div></div>`).join('')}</div>
+      <div class="card" style="--c:#C0392B"><h2>🚦 사업장 등급 A~D <span class="r">사업장 이익률(간접비 배부 후) 기준</span></h2><div class="body">
+        <div class="cards2">${CLS_KEYS.map(k => `<div class="ritem" style="--c:${CLASS[k].c}"><div class="rh"><b>${CLASS[k].n}</b><span class="pill" style="--c:${CLASS[k].c}">${nf(T.cnt[k])}곳</span></div><div class="mini">${gradeRange(k)} — ${esc(CLASS[k].act)}</div></div>`).join('')}</div>
         <p class="hint">기준값은 예시입니다. 실제 지사 자료를 3개월 쌓은 뒤 「⚙ 설정 › 경보 기준」에서 조정하세요.</p>
       </div></div>
       <div class="card" style="--c:#2F6FD0"><h2>🧩 원가 구성 <span class="r">${esc(r.label)}</span></h2><div class="body"><div class="chartbox" style="height:210px"><canvas id="cMix"></canvas></div></div></div>
       <div class="card" style="--c:#E8750A"><h2>📅 계약 만료 · 재계약 <span class="r">120일 이내</span></h2><div class="body">
         ${alerts.length ? `<div class="acts">${alerts.map(a => { const P = plRange(a.s.key, { from: addYm(defaultYm(), -2) + '-01', to: periodRange('m', defaultYm() + '-01').to }); return `<div class="act ${a.left < 0 ? 'over' : a.left <= 60 ? 'soon' : ''}"><span class="pill" style="--c:${a.left < 0 ? '#C0392B' : a.left <= 60 ? '#E8750A' : '#2F6FD0'}">${a.left < 0 ? '만료' : 'D-' + a.left}</span><div class="t">${esc(a.s.name)}<small>${fmtDs(a.c.end)} 만료 · ${esc((CT_ST[a.c.st] || CT_ST.active)[0])} · 최근 3개월 이익률 ${pct(P.opR)} · 인상조항 ${esc(ESC_K[a.c.esc] || '-')}</small></div><button class="btn sm" data-sim="${a.s.key}">🧮 인상률</button></div>`; }).join('')}</div>` : '<div class="empty">120일 안에 끝나는 계약이 없습니다</div>'}
       </div></div>
-      <div class="card" style="--c:#0E7C86"><h2>🏦 현금흐름 · 개선 현황</h2><div class="body">
-        <ul class="hl"><li>월말 미수금 잔액 합계 <b>${won(T.hr.ar)}</b> · 평균 회수기간 <b>${T.dso == null ? '-' : nf(T.dso) + '일'}</b>${T.dso != null && T.dso > t.dso ? ' — 기준 초과' : ''}</li>
+      <div class="card" style="--c:#B3261E"><h2>🚨 해약 조기경보 · 정례 면담 <span class="r">신호 ${t.ew}개 이상 → 지사장 방문 · 면담 ${t.meetDays}일 주기</span></h2><div class="body">
+        ${ew.length ? `<div class="acts">${ew.slice(0, 6).map(a => `<div class="act ${a.visit ? 'over' : a.n ? 'soon' : ''}"><span class="pill" style="--c:${a.visit ? '#B3261E' : a.n ? '#E8590C' : '#9AA3B2'}">${a.visit ? '방문' : a.n ? '신호 ' + a.n : '면담'}</span><div><b>${esc(a.s.name)}</b><div class="mini">${a.sig.length ? esc(a.sig.join(' · ')) : ''}${a.sig.length ? ' · ' : ''}${a.meet == null ? '정례 면담 기록 없음' : `마지막 면담 ${nf(a.meet)}일 전`}</div></div><button class="btn sm" data-ew="${a.s.key}">📑 점검</button></div>`).join('')}</div>` : '<div class="empty">조기경보 신호가 없습니다</div>'}
+        <p class="hint">신호: ${EW_SIGNALS.map(x => x[1]).join(' · ')} — 「📑 계약·매출」에서 사업장마다 체크합니다.</p>
+      </div></div>
+      <div class="card" style="--c:#0E7C86"><h2>🏦 현금흐름 · 개선 · 부가수익</h2><div class="body">
+        <ul class="hl"><li>월말 미수금 잔액 합계 <b>${won(T.hr.ar)}</b> · 평균 회수기간 <b>${T.dso == null ? '-' : nf(T.dso) + '일'}</b>${T.dso != null && T.dso > t.dso ? ' — 기준 초과' : ''}</li>${T.hr.ar30 || T.hr.ar60 ? `<li>연체 미수금(5-9) — 30일 이상 <b>${won(T.hr.ar30)}</b> · 60일 이상 <b style="color:#B3261E">${won(T.hr.ar60)}</b>(지사장 회수)</li>` : ''}
+        <li>부가수익(${esc(r.label)}) <b>${won(ad.tot)}</b>${gl.addonTotal ? ` · 월 목표 ${won(gl.addonTotal)} 대비 ${pct(ad.tot / Math.max(1, ad.months) / gl.addonTotal * 100)}` : ''}</li>
         <li>손익개선 과제 ${nf(tk.length)}건 · 목표 월 ${won(tkTg)} · 실현 월 ${won(tkAct)} (연 환산 ${won(tkAct * 12)})</li>
         <li>인상 반영률(계약 인상률 ÷ 최저임금 인상률) 평균 <b>${pct(T.raiseR)}</b></li></ul>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-go2="improve">🎯 개선과제</button><button class="btn sm" data-go2="loss">⚠ 적자 원인</button><button class="btn sm" data-go2="fc">🔮 내년 예측</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-go2="improve">🎯 개선과제</button><button class="btn sm" data-go2="loss">⚠ 적자 원인</button><button class="btn sm" data-go2="fc">🔮 내년 예측</button><button class="btn sm" data-go2="plan">🧭 개선 방안</button><button class="btn sm" data-go2="sales">💼 영업 수익화</button></div>
       </div></div>
     </div>
   </div>`;
   bindFilterBar(host, RENDER.dash); bindDemo(host);
   host.querySelectorAll('tr[data-site]').forEach(tr => tr.onclick = () => { UI.site = tr.dataset.site; saveUI(); setTab('site'); });
   host.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => setTab(b.dataset.go2));
+  host.querySelectorAll('[data-ew]').forEach(b => b.onclick = () => { UI.site = b.dataset.ew; saveUI(); setTab('ct'); });
   host.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => { UI.site = b.dataset.sim; saveUI(); setTab('sim'); });
   drawCharts(); pushKpi(r);
 };
@@ -4532,7 +4738,7 @@ RENDER.site = function renderSite() {
       </tbody></table></div>
       <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:4px">${flagHtml(fl, 6)}</div>
       ${P.estC ? `<p class="hint" style="margin:4px 0">견적 직접원가 ${won(P.estC)} 대비 실제 ${won(P.direct)} (${P.estDiff > 0 ? '+' : ''}${pct(P.estDiff)}) · 인건비율 ${pct(P.laborR)}${P.estLaborR != null ? ` (견적 ${pct(P.estLaborR)})` : ''}</p>` : ''}
-      ${ca.length && (P.cls === 'loss' || P.cls === 'focus' || P.cls === 'improve') ? `<b style="font-size:12.5px">원인(큰 순서)</b><ul class="hl" style="margin-top:6px">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : ''}`;
+      ${ca.length && CLS_BAD.includes(P.cls) ? `<b style="font-size:12.5px">원인(큰 순서)</b><ul class="hl" style="margin-top:6px">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : ''}`;
   };
   host.querySelectorAll('[data-num], #sMemo').forEach(el => el.addEventListener('input', () => { clearTimeout(V.lt); V.lt = setTimeout(live, 250); }));
   live();
@@ -4587,6 +4793,8 @@ RENDER.labor = function renderLabor() {
     <div class="kpi" style="--c:#7A2E8E"><small>법정수당 비율(연장·야간·휴일·연차)</small><b>${pct(T.otR)}</b><span>연장 ${nf(T.hr.otH)}시간</span></div>
     <div class="kpi" style="--c:#C0392B"><small>입사 3개월 내 퇴사율</small><b>${pct(T.q3R)}</b><span>입사 ${nf(T.hr.join)} · 퇴사 ${nf(T.hr.quit)} · 조기 ${nf(T.hr.quit3)}</span></div>
     <div class="kpi" style="--c:#2F6FD0"><small>채용 중복·교육기간 인건비</small><b>${man(T.G.lab.hire || 0)}</b><span>교육·검진 ${man(T.G.opx.edu || 0)}</span></div>
+    <div class="kpi" style="--c:#B3261E"><small>1년 미만 이직률(연 환산 · 4-6)</small><b>${(() => { const hd = rows.reduce((a, P) => a + P.hr.heads, 0), mo = rows.length ? rows.reduce((a, P) => a + P.months, 0) / rows.length : 0; return hd && mo ? pct(T.hr.quit12 / hd * 12 / mo * 100) : '-'; })()}</b><span>목표 ${t.turn12}% · 1년 미만 퇴사 ${nf(T.hr.quit12)}명</span></div>
+    <div class="kpi" style="--c:#D98E04"><small>계획 외 연장·휴일(사전승인 없음 · 4-1)</small><b>${nf(T.hr.otNo)}시간</b><span>사업장 월 ${t.otNo}시간 넘으면 경보</span></div>
   </div>
   <div class="card" style="--c:#1B7A34"><h2>👷 사업장별 인건비 · 인력운영 <span class="r">${esc(r.label)} · 인건비율 높은 순 · 주황 주의 · 빨강 경보</span></h2><div class="body">
     ${rows.length ? `<div class="tblw"><table class="t" style="min-width:1180px"><thead><tr><th>사업장</th><th>계약/실투입</th><th>충원율</th><th>결원일</th><th>인건비율</th><th>견적 인건비율</th><th>대근 비용률</th><th>법정수당 비율</th><th>연장(h)</th><th>입사/퇴사</th><th>조기퇴사율</th><th>1인당 공헌이익(월)</th></tr></thead><tbody>
@@ -4597,9 +4805,14 @@ RENDER.labor = function renderLabor() {
   </div></div>
   <div class="two">
     <div class="card" style="--c:#0E7C86"><h2>💡 인건비 구조 개선 체크</h2><div class="body"><ul class="hl">
-      <li>근무조 재설계 — 교대제별 연장·야간·휴일 시간을 「🧮 계약 시뮬레이션」에서 비교</li>
-      <li>감시적 근로자 승인 — 승인 사업장은 연장·휴일 가산 제외, 야간 가산은 유지(근로기준법 제63조). 실제 근무가 요건에 맞는 곳만</li>
-      <li>연차 사용촉진(근로기준법 제61조) — 미사용 연차수당이 쌓이는 사업장은 촉진 통보 시기 관리</li>
+      <li>연장·휴일근로 사전승인제(4-1) — 계획 외 연장 · 휴일근로는 지사 사전승인 후에만, 「계획 외 연장」 시간을 매월 입력해 초과근로 리포트로</li>
+      <li>지사 공용 대체인력 풀(4-2) — 결원 때 동료 연장(가산 1.5배) 대신 사전 등록 단기 대체인력</li>
+      <li>근무조 재설계(4-3) — 시간대별 업무량으로 필요 인원 · 교대 방식을 고객사와 함께 조정, 교대제별 비용은 「🧮 계약 시뮬레이션」에서 비교</li>
+      <li>감시단속 승인 유효성(4-5) — 승인 요건(휴게 · 수면 · 업무 강도)을 연 1회 점검, 깨지면 연장 · 휴일수당 체불 청구로 이어짐(「📑 계약·매출」 점검일)</li>
+      <li>이직률 낮추기(4-6) — 입사 3개월 내 면담 · 현장 반장 멘토 · 근속 인센티브</li>
+      <li>고령자 고용지원금 · 통합고용세액공제(4-7 · 4-8) — 대상 여부는 본사 · 재무팀 확인, 받은 금액은 「법정부담 › 고용지원금 · 세액공제 귀속(−)」</li>
+      <li>퇴직충당금 환입(4-9) — 1년 미만 퇴사자 충당금은 「퇴직충당 환입(−)」으로 사업장 손익에 반영</li>
+      <li>연차 사용촉진(4-4 · 근로기준법 제61조) — 미사용 연차수당 지급 의무가 없어짐, 대체인력 비용과 비교해 사업장별 적용</li>
       <li>대근 비용 — 결원 원인 · 채용 소요기간을 줄이고 지사 예비인력 풀과 비교</li>
       <li>비과세 항목(식대 등)을 한도 안에서 구성했는지 확인 — 보험료 부담에 영향</li>
       <li>조기 퇴사 — 1명당 비용(채용 · 교육 · 피복 · 중복 인건비)을 개선과제로 등록</li></ul></div></div>
@@ -4627,26 +4840,42 @@ RENDER.ct = function renderCt() {
     <div class="grid"><div class="field"><label>인건비</label>${numIn('cEL', c.estLab)}</div><div class="field"><label>법정부담·충당</label>${numIn('cEG', c.estLeg)}</div><div class="field"><label>운영비</label>${numIn('cEO', c.estOpx)}</div><div class="field"><label>관리비율(%)</label>${numIn('cMg', c.mgmt, { dg: 2 })}</div><div class="field"><label>이윤율(%)</label>${numIn('cPr', c.profit, { dg: 2 })}</div></div>
     <div class="grid2"><div class="field"><label>인상 반영 조항</label><select id="cEsc">${Object.entries(ESC_K).map(([k, v]) => `<option value="${k}" ${c.esc === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field"><label>최근 계약 인상률(%) · 적용연도</label><div class="row">${numIn('cRa', c.raise, { dg: 2 })}<input type="number" id="cRy" value="${esc(c.raiseYear || kstNow().getFullYear())}" style="width:90px"></div></div></div>
     <div class="grid2"><div class="field"><label>고객사 계약 담당</label><input id="cCl" value="${esc(c.client || '')}"></div><div class="field"><label>견적 근거(견적시스템 번호 등)</label><input id="cQ" value="${esc(c.quote || '')}"></div></div>
-    <div class="field"><label>메모(재계약 쟁점 · 해약 사유 · 업무범위)</label><textarea id="cMemo" rows="2">${esc(c.memo || '')}</textarea></div>
     <p class="hint" id="cCalc"></p>
+    <h3 style="font-size:13.5px;margin:12px 0 4px">📜 표준 계약 조항 <span class="mini">재계약 · 신규 계약 때 들어갔는지 체크 — ${clauseCov(c).n}/${CLAUSES.length}</span></h3>
+    <div class="clgrid">${CLAUSES.map(x => `<label class="clk2" title="${esc(x.d)}"><input type="checkbox" data-cl="${x.k}" ${(c.cl || {})[x.k] ? 'checked' : ''}><span><b>${x.no} ${esc(x.n)}</b><small>${esc(x.d)}</small></span></label>`).join('')}</div>
+    <div class="field"><label>업무 범위표(3-3) — 계약 업무 · 범위 밖 업무는 건별 견적</label><textarea id="cScope" rows="2" placeholder="예: 정문 출입통제 · 야간 순찰 2회 / 범위 밖: 행사 지원 · 추가 순찰 · 제설 · 이사 지원">${esc(c.scope || '')}</textarea></div>
+    <h3 style="font-size:13.5px;margin:12px 0 4px">🚨 해약 조기경보 · 정례 면담 <span class="mini">신호 ${TH().ew}개 이상이면 지사장 직접 방문</span></h3>
+    <div class="clgrid">${EW_SIGNALS.map(([k, n]) => `<label class="clk2 ew"><input type="checkbox" data-ew="${k}" ${(c.ew || {})[k] ? 'checked' : ''}><span><b>${esc(n)}</b></span></label>`).join('')}</div>
+    <div class="grid2"><div class="field"><label>조기경보 점검일</label><input type="date" id="cEwD" value="${esc(c.ewChk || '')}"></div><div class="field"><label>고객사 정례 면담일(분기 1회 이상)</label><input type="date" id="cMeet" value="${esc(c.meet || '')}"></div></div>
+    <div class="grid2"><label class="clk2"><input type="checkbox" id="cWo" ${c.watchOk ? 'checked' : ''}><span><b>감시적 근로자 승인 사업장</b><small>승인 요건(휴게 · 수면 · 업무 강도) 연 1회 점검(4-5)</small></span></label><div class="field"><label>승인 요건 점검일</label><input type="date" id="cWc" value="${esc(c.watchChk || '')}"></div></div>
+    <div class="field"><label>메모(재계약 쟁점 · 해약 사유)</label><textarea id="cMemo" rows="2">${esc(c.memo || '')}</textarea></div>
+    <p class="hint" id="cGo"></p>
     <div class="mrow">${ctOf(s.key) && !ro ? '<button class="btn warn" id="cDel">계약 지우기</button>' : ''}${ro ? '' : '<button class="btn pri" id="cSave">💾 계약 저장</button>'}</div>
   </div></div>` : needSite('사업장을 고르면 계약금액 · 기간 · 견적 원가 · 인상 조항을 넣습니다.')}</div>
   <div><div class="card" style="--c:#0B1F8A"><h2>📋 계약 목록 <span class="r">${nf(all.length)}건 · 종료일 빠른 순 · 행을 누르면 그 사업장</span></h2><div class="body">
-    ${all.length ? `<div class="tblw"><table class="t" style="min-width:860px"><thead><tr><th>사업장</th><th>상태</th><th>종료일</th><th>월 도급비</th><th>견적 이익률</th><th>최근 3개월 실적</th><th>인상조항</th><th>인상 반영률</th></tr></thead><tbody>
+    ${all.length ? `<div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>사업장</th><th>상태</th><th>종료일</th><th>월 도급비</th><th>견적 이익률</th><th>최근 3개월 실적</th><th>인상조항</th><th>인상 반영률</th><th>표준 조항</th><th>조기경보</th></tr></thead><tbody>
     ${all.map(x => { const S = SITE[x.site], P = plRange(x.site, ref), left = x.end ? dayDiff(today(), x.end) : null, st = CT_ST[x.st] || CT_ST.active, ef = x.fee ? (x.fee - ctEstCost(x)) / x.fee * 100 : null;
-      return `<tr class="clk" data-site="${x.site}"><td><b>${esc(S.name)}</b> ${siteBadge(S)}</td><td class="c"><span class="pill" style="--c:${st[1]}">${st[0]}</span></td><td class="c">${x.end ? fmtDs(x.end) : '-'}${left != null && left <= 120 && x.st !== 'end' ? `<br><b style="color:${left < 0 ? '#C0392B' : '#E8750A'}">${left < 0 ? '만료' : 'D-' + left}</b>` : ''}</td><td class="n">${won(x.fee)}</td><td class="n">${pct(ef)}</td><td class="n">${P.months ? pctC(P.opR) : '-'}</td><td class="c mini">${esc((ESC_K[x.esc] || '-').split('(')[0])}</td><td class="n">${pct(raiseRatio(x))}</td></tr>`; }).join('')}
+      return `<tr class="clk" data-site="${x.site}"><td><b>${esc(S.name)}</b> ${siteBadge(S)}</td><td class="c"><span class="pill" style="--c:${st[1]}">${st[0]}</span></td><td class="c">${x.end ? fmtDs(x.end) : '-'}${left != null && left <= 120 && x.st !== 'end' ? `<br><b style="color:${left < 0 ? '#C0392B' : '#E8750A'}">${left < 0 ? '만료' : 'D-' + left}</b>` : ''}</td><td class="n">${won(x.fee)}</td><td class="n">${pct(ef)}</td><td class="n">${P.months ? pctC(P.opR) : '-'}</td><td class="c mini">${esc((ESC_K[x.esc] || '-').split('(')[0])}</td><td class="n">${pct(raiseRatio(x))}</td><td class="c">${(() => { const cv = clauseCov(x); return `<span style="color:${cv.n >= 6 ? '#1B7A34' : cv.n >= 3 ? '#D98E04' : '#C0392B'}">${cv.n}/${cv.of}</span>`; })()}</td><td class="c">${ewCount(x) ? `<span class="pill" style="--c:${ewCount(x) >= TH().ew ? '#B3261E' : '#E8590C'}">${ewCount(x)}</span>` : '-'}</td></tr>`; }).join('')}
     </tbody></table></div>` : '<div class="empty">등록한 계약이 없습니다</div>'}
     <p class="hint">견적 이익률 = (월 도급비 − 견적 직접원가) ÷ 월 도급비 · 인상 반영률 = 계약 인상률 ÷ 그해 최저임금 인상률(${kstNow().getFullYear()}년 ${pct(minUp(kstNow().getFullYear()))} · ${kstNow().getFullYear() + 1}년 ${pct(minUp(kstNow().getFullYear() + 1))}).</p>
   </div></div></div></div>`;
   bindSiteBar(host, RENDER.ct); bindNums(host);
   host.querySelectorAll('tr[data-site]').forEach(tr => tr.onclick = () => { UI.site = tr.dataset.site; saveUI(); RENDER.ct(); });
   if (!s) return;
-  const calc = () => { const fee = numV($('#cFee').value), est = numV($('#cEL').value) + numV($('#cEG').value) + numV($('#cEO').value); $('#cCalc').textContent = fee ? `견적 직접원가 ${won(est)} · 견적 이익(관리비+이윤) ${won(fee - est)} · 견적 이익률 ${pct(fee ? (fee - est) / fee * 100 : null)}` : ''; };
+  const calc = () => {
+    const fee = numV($('#cFee').value), est = numV($('#cEL').value) + numV($('#cEG').value) + numV($('#cEO').value), t = TH(), mg = $('#cMg').value.trim() === '' ? null : numV($('#cMg').value), pr = $('#cPr').value.trim() === '' ? null : numV($('#cPr').value);
+    $('#cCalc').textContent = fee ? `견적 직접원가 ${won(est)} · 견적 이익(관리비+이윤) ${won(fee - est)} · 견적 이익률 ${pct(fee ? (fee - est) / fee * 100 : null)}` : '';
+    const opR = pr != null ? pr : fee ? (fee - est) / fee * 100 - SETV().ohRate : null, g = goVerdict(opR), up = minUp(kstNow().getFullYear() + 1);
+    $('#cGo').innerHTML = fee ? `<b>수주 심사(3-7)</b> 관리손익 ${pct(opR)}${pr == null ? '(견적 이익률 − 간접비 추정)' : '(이윤율)'} → <span class="pill" style="--c:${g.c}">${g.n}</span> ${esc(g.d)}${mg != null && mg < t.mgmtMin ? `<br><b style="color:#C0392B">관리비율 ${pct(mg)} — 최소 ${t.mgmtMin}% 미만(3-6 원가 내역서 기준)</b>` : ''}<br><b>재계약 목표 인상률</b> ${kstNow().getFullYear() + 1}년 최저임금 인상률 ${pct(up)} + ${t.raisePlus}%p = <b>${pct(up + t.raisePlus)} 이상</b>(B등급 기준)` : '';
+  };
   host.querySelectorAll('[data-num]').forEach(i => i.addEventListener('input', calc)); calc();
   if ($('#cSave')) $('#cSave').onclick = () => {
     const x = Object.assign({}, c, { id: 'ct_' + s.key, site: s.key, st: $('#cSt').value, heads: numV($('#cHe').value), start: $('#cS').value, end: $('#cE').value, fee: numV($('#cFee').value), payDays: numV($('#cPay').value),
       estLab: numV($('#cEL').value), estLeg: numV($('#cEG').value), estOpx: numV($('#cEO').value), mgmt: numV($('#cMg').value), profit: numV($('#cPr').value), esc: $('#cEsc').value,
-      raise: $('#cRa').value.trim() === '' ? null : numV($('#cRa').value), raiseYear: +$('#cRy').value || kstNow().getFullYear(), client: $('#cCl').value.trim(), quote: $('#cQ').value.trim(), memo: $('#cMemo').value.trim() });
+      raise: $('#cRa').value.trim() === '' ? null : numV($('#cRa').value), raiseYear: +$('#cRy').value || kstNow().getFullYear(), client: $('#cCl').value.trim(), quote: $('#cQ').value.trim(), memo: $('#cMemo').value.trim(),
+      cl: Object.fromEntries([...host.querySelectorAll('[data-cl]')].map(i => [i.dataset.cl, i.checked])), ew: Object.fromEntries([...host.querySelectorAll('input[data-ew]')].map(i => [i.dataset.ew, i.checked])),
+      ewChk: $('#cEwD').value, meet: $('#cMeet').value, watchOk: $('#cWo').checked, watchChk: $('#cWc').value, scope: $('#cScope').value.trim() });
+    if (ewCount(x) >= TH().ew && x.st === 'active') x.st = 'risk';
     if (!x.fee) return toast('월 도급비를 넣으세요');
     putRec('ct', x); toast('계약 정보를 저장했습니다'); renderHeroStats(); RENDER.ct();
   };
@@ -4705,17 +4934,18 @@ RENDER.cost = function renderCost() {
  * ===================================================================== */
 RENDER.loss = function renderLoss() {
   const F = UI.F || {}, r = curRange(), G = groupPL(r, F), host = $('#p-loss');
-  const bad = G.rows.filter(P => ['loss', 'focus', 'improve'].includes(P.cls)).sort((a, b) => (a.opR ?? 0) - (b.opR ?? 0));
+  const bad = G.rows.filter(P => CLS_BAD.includes(P.cls)).sort((a, b) => (a.opR ?? 0) - (b.opR ?? 0));
   const leaks = Object.values(PF.leak).filter(x => !x.site || siteOk(SITE[x.site], F)).sort((a, b) => (a.d < b.d ? 1 : -1));
   const lsum = {}; leaks.forEach(x => lsum[x.type] = (lsum[x.type] || 0) + (+x.amt || 0));
   host.innerHTML = filterBar(r) + demoBanner(G) + `
-  <div class="card" style="--c:#C0392B"><h2>⚠ 적자 · 기준 미달 사업장 원인 분석 <span class="r">${esc(r.label)} · ${nf(bad.length)}곳 · 계약(견적) 대비 항목별 차이</span></h2><div class="body">
+  <div class="card" style="--c:#C0392B"><h2>⚠ 적자 · D · C등급 사업장 — 원인 · 처방 <span class="r">${esc(r.label)} · ${nf(bad.length)}곳 · 계약(견적) 대비 항목별 차이 · 등급별 처방</span></h2><div class="body">
     ${bad.length ? `<div class="cards2">${bad.map(P => { const ca = causes(P); return `<div class="ritem" style="--c:${CLASS[P.cls].c}"><div class="rh"><b>${esc(P.site.name)}</b>${clsPill(P.cls)}</div>
       <div class="mini">매출 ${won(P.rev)} · 영업이익 ${won(P.op)} (${pct(P.opR)}) · 공헌이익률 ${pct(P.cmR)}${P.estDiff != null ? ` · 견적 대비 원가 ${P.estDiff > 0 ? '+' : ''}${pct(P.estDiff)}` : ''}</div>
       ${ca.length ? `<ul class="hl" style="margin:6px 0">${ca.slice(0, 5).map(c => `<li>${esc(CAUSE_N[c.k])} — ${esc(c.t)}</li>`).join('')}</ul>` : '<p class="hint">계약(견적) 정보를 넣으면 항목별 원인이 나옵니다.</p>'}
-      <div class="mini">조치: ${esc(CLASS[P.cls].act)}</div>
-      <div class="row" style="margin-top:6px"><button class="btn sm" data-task="${P.key}">🎯 개선과제 등록</button><button class="btn sm" data-sim="${P.key}">🧮 인상률 역산</button><button class="btn sm" data-site="${P.key}">🏢 손익 보기</button></div></div>`; }).join('')}</div>` : '<div class="empty">✔ 이 기간 적자 · 기준 미달 사업장이 없습니다</div>'}
-    <p class="hint">개선이 어려운 사업장은 계약조건 재협상 · 운영방식 재검토(업무범위 · 근무형태 · 인원)로 넘어갑니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.</p>
+      <div class="mini"><b>처방(${esc(CLASS[P.cls].n)})</b></div><ol class="mini" style="margin:2px 0 4px;padding-left:18px">${GRADE_RX[P.cls].map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${(() => { const ct = ctOf(P.key), ew = ewCount(ct), cv = ct ? clauseCov(ct) : null; return ct ? `<div class="mini">해약 조기경보 ${ew ? `<b style="color:#B3261E">${ew}개 신호</b>` : '없음'} · 표준 조항 ${cv.n}/${cv.of}${cv.miss.length ? ` — 빠진 조항: ${esc(cv.miss.slice(0, 3).map(x => x.no + ' ' + x.n).join(', '))}${cv.miss.length > 3 ? ' 외' : ''}` : ''}</div>` : ''; })()}
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-task="${P.key}">🎯 개선과제 등록</button><button class="btn sm" data-sim="${P.key}">🧮 인상률 역산</button><button class="btn sm" data-site="${P.key}">🏢 손익 보기</button></div></div>`; }).join('')}</div>` : '<div class="empty">✔ 이 기간 적자 · D · C등급 사업장이 없습니다</div>'}
+    <p class="hint">D등급은 업무량 기준 재산정 → 단가 재협상(원가 내역서 제시) → 인원 재배치 순서로 개선하고, 개선할 수 없으면 대체 수주를 확보한 뒤 단계적으로 정리합니다. 손실은 한 번에 여러 달 치 이익을 없애므로 해약 1건을 가장 큰 손실로 보고 손익 개선과 같은 무게로 관리합니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.</p>
   </div></div>
   <div class="two">
     <div class="card" style="--c:#D98E04"><h2>🩹 매출 · 비용 누수 기록 <span class="r">${nf(leaks.length)}건 · ${won(leaks.reduce((a, x) => a + (+x.amt || 0), 0))}</span></h2><div class="body">
@@ -4788,7 +5018,7 @@ RENDER.improve = function renderImprove() {
 function openTaskForm(t, pre = {}) {
   const x = Object.assign({ st: 'plan', cat: 'etc', prog: 0, start: today() }, pre, t || {});
   const sites = [...activeSiteKeys()].map(k => SITE[k]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  openModal(`<h2>🎯 손익개선 과제 ${t ? '고치기' : '등록'}</h2><div class="sub">개선 전 손익 → 목표 → 실행 → 실제 개선액(증빙)까지 한 장에 남깁니다.</div>
+  openModal(`<h2>🎯 손익개선 과제 ${t ? '고치기' : '등록'}</h2><div class="sub">개선 전 손익 → 목표 → 실행 → 실제 개선액(증빙)까지 한 장에 남깁니다.${x.plan && PLAN_BY[x.plan] ? ` · 방안 <b>${esc(x.plan)} ${esc(PLAN_BY[x.plan].n)}</b> · 레버 ${esc((LEVERS.find(l => l.k === leverOf(x.cat)) || LEVER_OTHER).n)}` : ''}</div>
     <div class="grid2"><div class="field"><label>사업장</label><select id="tS"><option value="">전사 · 공통</option>${sites.map(s => `<option value="${s.key}" ${s.key === x.site ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
     <div class="field"><label>분류</label><select id="tC">${Object.entries(TASK_CAT).map(([k, v]) => `<option value="${k}" ${k === x.cat ? 'selected' : ''}>${v[2]} ${v[0]} (${v[1] === 'rev' ? '추가매출' : v[1] === 'cash' ? '현금흐름' : '비용 감소'})</option>`).join('')}</select></div></div>
     <div class="field"><label>과제명</label><input id="tT" value="${esc(x.title || '')}" placeholder="예: 정문 야간 연장근무 월 60시간 → 20시간"></div>
@@ -4803,10 +5033,10 @@ function openTaskForm(t, pre = {}) {
     bindNums(md); md.querySelector('#mClose').onclick = closeModal;
     md.querySelector('#tOk').onclick = () => {
       const v = id => md.querySelector(id).value, title = v('#tT').trim(); if (!title) return toast('과제명을 넣으세요');
-      const r = Object.assign({}, t || {}, { site: v('#tS'), cat: v('#tC'), title, cause: v('#tCa').trim(), before: numV(v('#tB')), target: numV(v('#tG')), actual: numV(v('#tA')), prog: Math.min(100, numV(v('#tP'))), owner: v('#tO').trim(), dept: v('#tD').trim(), start: v('#tSd'), due: v('#tDu'), st: v('#tSt'), check: v('#tCk'), once: md.querySelector('#tOnce').checked, delay: v('#tDl').trim(), proof: v('#tE').trim() });
+      const r = Object.assign({}, t || (x.plan ? { plan: x.plan } : {}), { site: v('#tS'), cat: v('#tC'), title, cause: v('#tCa').trim(), before: numV(v('#tB')), target: numV(v('#tG')), actual: numV(v('#tA')), prog: Math.min(100, numV(v('#tP'))), owner: v('#tO').trim(), dept: v('#tD').trim(), start: v('#tSd'), due: v('#tDu'), st: v('#tSt'), check: v('#tCk'), once: md.querySelector('#tOnce').checked, delay: v('#tDl').trim(), proof: v('#tE').trim() });
       if (r.st === 'verified' && !r.actual) return toast('효과 검증은 실제 개선액(증빙)을 넣어야 합니다');
       if (r.st === 'verified' && !r.proof) return toast('효과 검증은 증빙 내용을 적어야 합니다');
-      putRec('task', r); closeModal(); toast('개선과제를 저장했습니다'); renderHeroStats(); if (UI.tab === 'improve') RENDER.improve(); else setTab('improve');
+      putRec('task', r); closeModal(); toast('개선과제를 저장했습니다'); renderHeroStats(); if (UI.tab === 'improve' || UI.tab === 'plan') RENDER[UI.tab](); else setTab('improve');
     };
     const del = md.querySelector('#tDel'); if (del) del.onclick = () => { if (confirmBox('이 과제를 지웁니다.')) { delRec('task', t.id); closeModal(); RENDER.improve(); } };
   }, true);
@@ -4851,7 +5081,8 @@ RENDER.sim = function renderSim() {
       <tr class="tot"><td>총예상원가(월)</td><td class="n">${won(L.cost)}</td></tr>
       <tr class="tot"><td>적정 계약금액(월) — 목표 ${nf(A.margin, 1)}%</td><td class="n" style="font-size:16px;color:#0B1F8A">${won(L.price)}</td></tr>
       <tr><td>1인당 · 시간당 단가</td><td class="n">${won(L.perHead)} · ${won(L.perHour)}</td></tr>
-      ${A.offer ? `<tr><td>제시 금액 ${won(A.offer)}의 예상 이익률</td><td class="n">${pctC(L.offerMargin)}${L.offerMargin < TH().focus ? ' <span class="pill" style="--c:#C0392B">최소 마진 미달</span>' : ''}</td></tr>` : ''}
+      ${A.offer ? `<tr><td>제시 금액 ${won(A.offer)}의 예상 이익률</td><td class="n">${pctC(L.offerMargin)}${L.offerMargin < TH().goMin ? ' <span class="pill" style="--c:#C0392B">최소 마진 미달</span>' : ''}</td></tr>` : ''}
+      ${(() => { const g = goVerdict(A.offer ? L.offerMargin : A.margin); return `<tr><td><b>수주 심사(Go/No-Go · 3-7)</b> — ${A.offer ? '제시 금액' : '목표 이익률'} 기준 관리손익 ${pct(A.offer ? L.offerMargin : A.margin)}<br><span class="mini">${esc(g.d)}</span></td><td class="n"><span class="pill" style="--c:${g.c}">${esc(g.n)}</span></td></tr>`; })()}
     </tbody></table></div><p class="hint">${A.year}년 최저임금 ${nf(L.rt.min)}원 · 4대보험 사업주 ${nf(insPct(L.rt), 3)}% · 산재 ${nf(L.rt.ind, 2)}% · 퇴직충당 ${nf(L.rt.ret, 2)}%${L.wage < L.rt.min ? ' — ⚠ 시급이 최저임금보다 낮습니다' : ''}</p>`;
   };
   host.querySelectorAll('[id^="a_"]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
@@ -4928,11 +5159,13 @@ RENDER.report = function renderReport() {
   host.innerHTML = filterBar(r) + `<div class="sitebar"><label class="wide">사업장(사업장별 출력물)<select id="rpS"><option value="">사업장을 고르세요</option>${[...activeSiteKeys()].map(k => SITE[k]).filter(x => x && siteOk(x, F)).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(x => `<option value="${x.key}" ${s && s.key === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
   <div class="rgrid">
     ${card('📘', '경영 손익보고서', `${esc(r.label)} · ${esc(F.ou ? ouLabel(F.ou) : '에스텍 그룹 전체')} — 핵심 손익지표 · 사업장별 손익 · 위험 사업장 · 원인 · 개선 현황 · 계약 만료 · 차기 과제 (대표이사 · 지사장 보고용)`, '<button class="btn bw" data-o="mon:docx">Word</button><button class="btn bf" data-o="mon:pdf">PDF</button><button class="btn bp" data-o="mon:pptx">PPT</button>')}
+    ${card('🧭', '손익개선 실행계획', `${esc(r.label)} — 사업장 등급 · 처방 · 5대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회`, '<button class="btn bw" data-o="plan:docx">Word</button><button class="btn bf" data-o="plan:pdf">PDF</button><button class="btn bp" data-o="plan:pptx">PPT</button>')}
     ${card('🏢', '사업장 손익 명세서', '선택한 사업장의 기간 손익 · 견적 대비 · 항목별 내역 · 월별 추이 · 경보 · 원인', '<button class="btn bw" data-o="site:docx">Word</button><button class="btn bf" data-o="site:pdf">PDF</button>')}
     ${card('🤝', '재계약 협상 자료', '선택한 사업장의 원가 변동(최저임금 · 4대보험 요율) · 필요 인상률 · 근거 — 고객사 협의용(내부 이익률은 숨김 선택)', '<button class="btn bw" data-o="neg:docx">Word</button><button class="btn bf" data-o="neg:pdf">PDF</button><label class="row" style="font-size:12.5px"><input type="checkbox" id="rpHide" checked> 내부 이익률 숨김</label>')}
     ${card('📊', '사업장별 손익표 (엑셀)', `${esc(r.label)} 사업장별 매출 · 원가 항목 · 공헌이익 · 간접비 · 영업이익 · KPI · 분류 + 월별 추이 시트`, '<button class="btn bx" data-o="xl:pl">엑셀</button>')}
     ${card('🎯', '손익개선 실적 (엑셀)', '개선과제 · 담당 · 일정 · 목표 · 실제 개선액 · 달성률 · 연간 환산 · 증빙', '<button class="btn bx" data-o="xl:task">엑셀</button>')}
-    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · 집중관리 · 개선관리 사업장과 원인, 매출 · 비용 누수 기록', '<button class="btn bx" data-o="xl:risk">엑셀</button>')}
+    ${card('📚', '방안 · 영업 수익화 (엑셀)', '방안 40가지 진행 · 레버 목표 · 부가수익 기록 · 영업 기회 파이프라인', '<button class="btn bx" data-o="xl:plan">엑셀</button>')}
+    ${card('⚠', '위험 사업장 · 누수 목록 (엑셀)', '적자 · D · C등급 사업장과 처방 · 원인, 해약 조기경보, 매출 · 비용 누수 기록', '<button class="btn bx" data-o="xl:risk">엑셀</button>')}
   </div>
   <p class="hint">Word는 에스텍 표준 머리글(「The Best Choice」) · 바닥글(쪽번호 · 제작자 서명)을 씁니다. 금액은 부가세 제외 · ${G.T.ohEst ? '간접비 일부는 추정 배부값입니다.' : '간접비는 입력값 배부입니다.'} 공개 저장소에는 실제 고객사 손익을 넣지 않으며, 예시 자료는 가상 사업장입니다.</p>`;
   bindFilterBar(host, RENDER.report);
@@ -4943,7 +5176,8 @@ RENDER.report = function renderReport() {
     if (k === 'mon') return outMonthly(r, F, fm);
     if (k === 'site') return outSitePl(key, r, fm);
     if (k === 'neg') return outNego(key, fm, $('#rpHide').checked);
-    if (k === 'xl') return fm === 'pl' ? outPlXlsx(r, F) : fm === 'task' ? outTaskXlsx(F) : outRiskXlsx(r, F);
+    if (k === 'plan') return outPlan(r, F, fm);
+    if (k === 'xl') return fm === 'pl' ? outPlXlsx(r, F) : fm === 'task' ? outTaskXlsx(F) : fm === 'plan' ? outPlanXlsx(r, F) : outRiskXlsx(r, F);
   });
 };
 
@@ -5022,15 +5256,175 @@ RENDER.set = function renderSet() {
 function renderShareStateText() { const sb = sbClient(); return !sb ? '로그인 전 — 자료는 이 기기에 저장됩니다. 통합관리 시스템과 같은 아이디로 로그인하면 여러 기기 · 회사 공유 서버에 저장됩니다.' : SHARE.ok === false ? '로그인됨 — 공유 서버 SQL(server/supabase_stpf.sql)이 아직 실행되지 않아 이 기기 + 계정 동기화로 저장합니다.' : '로그인됨 — 손익 자료가 회사 공유 서버(pf_records)에 함께 저장됩니다.'; }
 
 /* =====================================================================
+ * 🧭 개선 방안 — 5대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 라이브러리 40가지
+ * 💼 영업 수익화 — 부가수익 · 교차 판매 빈칸 · 영업 기회 파이프라인 · 레퍼런스
+ * Designed & Developed by Rat Rae Choi
+ * ===================================================================== */
+const planOf = no => PF.plan['plan_' + no] || { st: 'todo' };
+const planPill = st => { const v = PLAN_ST[st] || PLAN_ST.todo; return `<span class="pill" style="--c:${v[1]}">${v[0]}</span>`; };
+const tasksOfPlan = no => Object.values(PF.task).filter(t => t.plan === no && t.st !== 'drop');
+/* 목표(레버 1~3차 · 부가수익 상품) — PF.goal.goal_main.main 하나로 공유 서버에 함께 올라감 */
+function saveGoal(patch) { putRec('goal', Object.assign({}, PF.goal.goal_main || {}, { id: 'goal_main', sample: false, main: Object.assign({}, GOAL(), patch) })); }
+
+RENDER.plan = function renderPlan() {
+  const host = $('#p-plan'), gl = GOAL(), act = leverActual(), V4 = V.plan || (V.plan = { area: '', when: '', st: '', q: '' });
+  const ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
+  const tgt = k => +((gl.lever[k] || {})[ph]) || 0, sumT = LEVERS.reduce((a, l) => a + tgt(l.k), 0), sumR = LEVERS.reduce((a, l) => a + act[l.k].real, 0);
+  const cnt = { todo: 0, doing: 0, done: 0, na: 0 }; PLAN_LIB.forEach(p => cnt[planOf(p.no).st || 'todo']++);
+  const list = PLAN_LIB.filter(p => (!V4.area || p.area === V4.area) && (!V4.when || p.when === V4.when) && (!V4.st || (planOf(p.no).st || 'todo') === V4.st) && (!V4.q || (p.no + p.n + p.d).includes(V4.q)));
+  host.innerHTML = `<div class="kpis">
+    <div class="kpi spi"><small>손익개선 ${phN} 목표(월)</small><b>${sumT ? man(sumT) : '목표 입력'}</b><span>5대 레버 합계 · 현재 단계 ${phN}</span></div>
+    <div class="kpi" style="--c:#1B7A34"><small>레버 실현액(월)</small><b>${man(sumR)}</b><span>달성률 ${pct(sumT ? sumR / sumT * 100 : null)} · 완료 · 검증 과제 기준</span></div>
+    <div class="kpi" style="--c:#0B1F8A"><small>방안 진행(40가지)</small><b>${nf(cnt.done)} · ${nf(cnt.doing)}</b><span>완료 · 진행 / 미착수 ${nf(cnt.todo)} · 해당 없음 ${nf(cnt.na)}</span></div>
+    <div class="kpi" style="--c:#E8750A"><small>방안 연결 과제</small><b>${nf(Object.values(PF.task).filter(t => t.plan && t.st !== 'drop').length)}건</b><span>「🎯 과제로」로 만든 개선과제</span></div>
+  </div>
+  <div class="card" style="--c:#0B1F8A"><h2>🎛 5대 손익 레버 — 단계별 목표 · 실현 <span class="r">목표는 월 금액(원) · 실현은 「🎯 손익개선」 과제(완료 · 효과 검증 + 진행 중 실제 개선액)</span></h2><div class="body">
+    <div class="row" style="margin-bottom:8px;gap:6px"><span class="mini">현재 단계</span>${PHASES.map(([k, n]) => `<button class="chip${ph === k ? ' on' : ''}" data-ph="${k}">${n}</button>`).join('')}</div>
+    <div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>레버</th><th>실행 내용</th>${PHASES.map(([, n]) => `<th>${n} 목표</th>`).join('')}<th>과제</th><th>과제 목표</th><th>실현(월)</th><th style="min-width:150px">${phN} 진척</th></tr></thead><tbody>
+    ${LEVERS.concat([LEVER_OTHER]).map(l => { const a = act[l.k], t = l.k === 'etc' ? 0 : tgt(l.k), r = t ? Math.min(100, a.real / t * 100) : 0;
+      return `<tr><td style="min-width:130px;white-space:nowrap"><b>${l.ic} ${esc(l.n)}</b></td><td class="mini" style="min-width:220px">${esc(l.d)}</td>${PHASES.map(([pk]) => `<td>${l.k === 'etc' ? '-' : numIn(`lv_${l.k}_${pk}`, (gl.lever[l.k] || {})[pk])}</td>`).join('')}
+        <td class="c">${nf(a.n)}</td><td class="n">${man(a.target)}</td><td class="n"><b>${man(a.real)}</b></td><td>${l.k === 'etc' ? '<span class="mini">목표 없음</span>' : `<div class="lvbar" style="--c:${l.c}"><i style="width:${r}%"></i></div><span class="mini">${t ? pct(a.real / t * 100) : '목표 없음'}</span>`}</td></tr>`; }).join('')}
+    <tr class="tot"><td>합계</td><td></td>${PHASES.map(([pk]) => `<td class="n">${man(LEVERS.reduce((a, l) => a + (+((gl.lever[l.k] || {})[pk]) || 0), 0))}</td>`).join('')}<td class="c">${nf(Object.values(act).reduce((a, x) => a + x.n, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.target, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.real, 0))}</td><td></td></tr>
+    </tbody></table></div>
+    <div class="mrow"><button class="btn pri" id="lvSave">💾 레버 목표 저장</button></div>
+    <p class="hint">과제 분류 → 레버: 계약단가 인상 → ①, 연장 · 대체근무 · 근무조 · 채용·이직 → ②, 계약구조 · 적정인원 → ③, 구매·소모품 → ④, 점검 동선 · 교통비 → ⑤. 그 밖의 분류는 「부가 · 기타」로 모읍니다. 목표 금액은 지사 전략자료의 1~3차 목표를 넣으세요(공개 프로그램에는 기본값을 넣지 않음).</p>
+  </div></div>
+  <div class="card" style="--c:#2F6FD0"><h2>🗓 실행 우선순위 <span class="r">비용이 들지 않고 지사가 바로 할 수 있는 것부터 · 본사 결정 과제는 상반기 안에 건의</span></h2><div class="body">
+    <div class="whencol">${Object.entries(WHEN).map(([w, v]) => { const items = PLAN_CORE.filter(c => c.when === w).map(c => ({ no: c.no, n: c.n, core: true })).concat(PLAN_LIB.filter(p => p.when === w)); const done = items.filter(i => !i.core && ['done', 'na'].includes(planOf(i.no).st)).length, real = items.filter(i => !i.core).length;
+      return `<div><h4>${esc(v[0])} <span class="mini">${esc(v[2])} · ${esc(v[3])}</span></h4><div class="lvbar" style="--c:#2F6FD0;margin-bottom:6px"><i style="width:${real ? done / real * 100 : 0}%"></i></div><ul style="padding-left:16px;margin:0">${items.map(i => `<li>${i.core ? '<b>★</b> ' : `${planPill(planOf(i.no).st)} `}<b>${esc(i.no)}</b> ${esc(i.n)}</li>`).join('')}</ul></div>`; }).join('')}</div>
+  </div></div>
+  <div class="card" style="--c:#1B7A34"><h2>📚 손익개선 방안 라이브러리 <span class="r">${nf(list.length)} / ${PLAN_LIB.length}가지 · 기대효과는 지사 월 계약고 약 6.8억원 기준 추정치(사업장별 손익 집계 후 바꿈)</span></h2><div class="body">
+    <div class="filters" style="margin-bottom:8px"><div class="chips"><button class="chip${!V4.area ? ' on' : ''}" data-ar="">전체</button>${Object.entries(PLAN_AREA).map(([k, v]) => `<button class="chip${V4.area === k ? ' on' : ''}" data-ar="${k}">${v[2]} ${esc(v[0])}</button>`).join('')}</div>
+      <label>시기<select id="plW"><option value="">전체</option>${Object.entries(WHEN).map(([k, v]) => `<option value="${k}" ${V4.when === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <label>상태<select id="plS"><option value="">전체</option>${Object.entries(PLAN_ST).map(([k, v]) => `<option value="${k}" ${V4.st === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <label>찾기<input id="plQ" value="${esc(V4.q)}" placeholder="방안 · 내용 · 번호"></label></div>
+    <div class="tblw"><table class="t plrow" style="min-width:1100px"><thead><tr><th>번호</th><th style="min-width:300px">방안 · 내용</th><th>기대효과(월)</th><th>난이도</th><th>시기</th><th>상태 · 담당 · 기한</th><th>연결 과제</th><th></th></tr></thead><tbody>
+    ${list.map(p => { const o = planOf(p.no), tk = tasksOfPlan(p.no), tr = tk.reduce((a, t) => a + (['done', 'verified'].includes(t.st) ? +t.actual || 0 : 0), 0);
+      return `<tr><td class="c"><b>${esc(p.no)}</b><span class="mini">${PLAN_AREA[p.area][2]}</span></td><td><b>${esc(p.n)}</b><span class="mini">${esc(p.d)}</span>${o.note ? `<span class="mini" style="color:var(--nv)">📝 ${esc(o.note)}</span>` : ''}</td>
+        <td class="n">${p.eff ? man(p.eff) : '<span class="mini">' + esc(p.effT || '사업장별 산정') + '</span>'}${p.eff && p.effT ? `<span class="mini">${esc(p.effT)}</span>` : ''}</td><td class="c">${esc(p.lv)}</td><td class="c mini">${esc(WHEN[p.when][0])}</td>
+        <td>${planPill(o.st)}<span class="mini">${esc(o.owner || '')}${o.due ? ' · ' + fmtDs(o.due) : ''}</span></td><td class="c">${tk.length ? `${nf(tk.length)}건<span class="mini">실현 ${man(tr)}</span>` : '-'}</td>
+        <td style="white-space:nowrap"><button class="btn sm" data-pe="${p.no}">✏ 상태</button> <button class="btn sm pri" data-pt="${p.no}">🎯 과제로</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">조건에 맞는 방안이 없습니다</td></tr>'}
+    </tbody></table></div>
+    <p class="hint">「🎯 과제로」는 방안 이름 · 분류 · 기대효과를 채운 개선과제 창을 엽니다. 사업장을 고르고 원인 · 담당 · 기한을 넣어 저장하면 「🎯 손익개선」과 위 레버 실적에 함께 잡힙니다. 근로자의 법적 권리(연장 · 휴일 가산 · 연차 등)는 그대로 두고 운영 방식으로 줄이는 방안만 담았습니다.</p>
+  </div></div>
+  <div class="card" style="--c:#7A2E8E"><h2>🩺 등급별 처방 <span class="r">사업장 이익률(간접비 배부 후) 기준 — 「⚠ 적자·손실」 카드에도 같은 처방이 나옵니다</span></h2><div class="body"><div class="cards2">
+    ${['A', 'B', 'C', 'D', 'loss'].map(k => `<div class="ritem" style="--c:${CLASS[k].c}"><div class="rh"><b>${CLASS[k].n}</b><span class="mini">${gradeRange(k)}</span></div><ul class="hl" style="margin-top:4px">${GRADE_RX[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+  </div></div></div>`;
+  bindNums(host);
+  host.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { saveGoal({ phase: b.dataset.ph }); RENDER.plan(); });
+  $('#lvSave').onclick = () => { const lever = {}; LEVERS.forEach(l => { lever[l.k] = {}; PHASES.forEach(([pk]) => lever[l.k][pk] = numV($(`#lv_${l.k}_${pk}`).value)); }); saveGoal({ lever }); toast('레버 목표를 저장했습니다'); RENDER.plan(); };
+  host.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => { V4.area = b.dataset.ar; RENDER.plan(); });
+  $('#plW').onchange = e => { V4.when = e.target.value; RENDER.plan(); }; $('#plS').onchange = e => { V4.st = e.target.value; RENDER.plan(); };
+  $('#plQ').oninput = e => { V4.q = e.target.value.trim(); clearTimeout(V4.t); V4.t = setTimeout(() => { RENDER.plan(); const i = $('#plQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); };
+  host.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => openPlanForm(b.dataset.pe));
+  host.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { const p = PLAN_BY[b.dataset.pt]; openTaskForm(null, { plan: p.no, cat: p.cat, title: `[${p.no}] ${p.n}`, cause: p.d, target: p.eff || '', site: UI.site && SITE[UI.site] ? UI.site : '' }); });
+};
+function openPlanForm(no) {
+  const p = PLAN_BY[no], o = Object.assign({ st: 'todo' }, planOf(no));
+  openModal(`<h2>${esc(p.no)} ${esc(p.n)}</h2><div class="sub">${esc(p.d)}</div>
+    <div class="grid2"><div class="field"><label>상태</label><select id="pS">${Object.entries(PLAN_ST).map(([k, v]) => `<option value="${k}" ${o.st === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div><div class="field"><label>주관 · 담당</label><input id="pO" value="${esc(o.owner || WHEN[p.when][2])}"></div></div>
+    <div class="grid2"><div class="field"><label>기한</label><input type="date" id="pD" value="${esc(o.due || '')}"></div><div class="field"><label>적용 사업장 수(선택)</label>${numIn('pN', o.sites)}</div></div>
+    <div class="field"><label>메모 · 진행 내용 · 본사 건의 결과</label><textarea id="pM" rows="3">${esc(o.note || '')}</textarea></div>
+    <p class="hint">기대효과 ${p.eff ? won(p.eff) + '/월(추정)' : esc(p.effT || '사업장별 산정')} · 난이도 ${esc(p.lv)} · 시기 ${esc(WHEN[p.when][0])} · 과제 분류 ${esc(TASK_CAT[p.cat][0])}</p>
+    <div class="mrow"><button class="btn" id="mClose">취소</button><button class="btn pri" id="pOk">저장</button></div>`, md => {
+    bindNums(md); md.querySelector('#mClose').onclick = closeModal;
+    md.querySelector('#pOk').onclick = () => { putRec('plan', Object.assign({}, PF.plan['plan_' + no] || {}, { id: 'plan_' + no, no, st: md.querySelector('#pS').value, owner: md.querySelector('#pO').value.trim(), due: md.querySelector('#pD').value, sites: numV(md.querySelector('#pN').value), note: md.querySelector('#pM').value.trim() })); closeModal(); toast('방안 상태를 저장했습니다'); RENDER.plan(); };
+  });
+}
+
+/* ---------------- 💼 영업 수익화 ---------------- */
+RENDER.sales = function renderSales() {
+  const host = $('#p-sales'), F = UI.F || {}, r = curRange(), gl = GOAL(), ad = addonSum(r, F), mon = Math.max(1, ad.months);
+  const opps = Object.values(PF.opp).filter(o => !o.site || !SITE[o.site] || siteOk(SITE[o.site], F)).sort((a, b) => (Object.keys(OPP_ST).indexOf(a.st) - Object.keys(OPP_ST).indexOf(b.st)) || (b.amt || 0) - (a.amt || 0));
+  const pipe = opps.filter(o => !['won', 'lost'].includes(o.st)), won_ = opps.filter(o => o.st === 'won');
+  const sales = Object.values(PF.sale).filter(x => monthsIn(r).includes(x.ym) && (!x.site || !SITE[x.site] || siteOk(SITE[x.site], F))).sort((a, b) => (b.ym || '').localeCompare(a.ym || ''));
+  const keys = [...activeSiteKeys()].filter(k => siteOk(SITE[k], F)).map(k => SITE[k]).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const gapN = keys.reduce((a, s) => a + JOB_ALL.filter(j => !s.jobs.includes(j)).length, 0);
+  const ref = { from: addYm(defaultYm(), -2) + '-01', to: periodRange('m', defaultYm() + '-01').to }, aSites = keys.map(s => plRange(s.key, ref)).filter(P => P.cls === 'A');
+  const sites = keys;
+  host.innerHTML = filterBar(r) + `<div class="kpis">
+    <div class="kpi spi"><small>부가수익 (${esc(r.label)})</small><b>${man(ad.tot)}</b><span>월 평균 ${man(ad.tot / mon)}${gl.addonTotal ? ` · 월 목표 ${man(gl.addonTotal)} 대비 ${pct(ad.tot / mon / gl.addonTotal * 100)}` : ' · 월 목표를 넣으세요'}</span></div>
+    <div class="kpi" style="--c:#2F6FD0"><small>영업 기회(진행)</small><b>${nf(pipe.length)}건</b><span>예상 월매출 ${man(pipe.reduce((a, o) => a + (+o.amt || 0), 0))}</span></div>
+    <div class="kpi" style="--c:#1B7A34"><small>수주</small><b>${nf(won_.length)}건</b><span>월매출 ${man(won_.reduce((a, o) => a + (+o.amt || 0), 0))} · 소개 성과 ${nf(won_.filter(o => o.ref).length)}건</span></div>
+    <div class="kpi" style="--c:#E8750A"><small>교차 판매 빈칸</small><b>${nf(gapN)}칸</b><span>관리 사업장 ${nf(keys.length)}곳 × 직종 ${JOB_ALL.length}개 중 미계약</span></div>
+  </div>
+  <div class="two">
+  <div>
+    <div class="card" style="--c:#0B1F8A"><h2>💼 부가수익 상품 — 목표 · 실적 <span class="r">${esc(r.label)} · 월 평균 기준</span></h2><div class="body">
+      <div class="tblw"><table class="t" style="min-width:640px"><thead><tr><th>상품</th><th>내용</th><th>월 목표</th><th>실적(월 평균)</th><th style="min-width:120px">달성</th></tr></thead><tbody>
+      ${ADDON.map(a => { const tg = +gl.addon[a.k] || 0, v = (ad.by[a.k] || 0) / mon; return `<tr><td><b>${a.ic} ${esc(a.n)}</b></td><td class="mini">${esc(a.d)}</td><td>${numIn('ad_' + a.k, gl.addon[a.k])}</td><td class="n">${man(v)}</td><td>${tg ? `<div class="lvbar"><i style="width:${Math.min(100, v / tg * 100)}%"></i></div><span class="mini">${pct(v / tg * 100)}</span>` : '<span class="mini">목표 없음</span>'}</td></tr>`; }).join('')}
+      <tr class="tot"><td>합계</td><td></td><td class="n" id="adTot">${man(ADDON.reduce((a, x) => a + (+gl.addon[x.k] || 0), 0))}</td><td class="n">${man(ad.tot / mon)}</td><td></td></tr></tbody></table></div>
+      <div class="mrow"><button class="btn pri" id="adSave">💾 상품 목표 저장</button></div>
+      <h3 style="font-size:13.5px;margin:10px 0 4px">부가수익 기록</h3>
+      <div class="grid"><div class="field"><label>사업장</label><select id="saS"><option value="">공통 · 신규 고객</option>${sites.map(s => `<option value="${s.key}" ${s.key === UI.site ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>월</label><input type="month" id="saM" value="${defaultYm()}"></div><div class="field"><label>상품</label><select id="saP">${ADDON.map(a => `<option value="${a.k}">${a.ic} ${esc(a.n)}</option>`).join('')}</select></div>
+        <div class="field"><label>금액(부가세 제외)</label>${numIn('saA', '')}</div></div>
+      <div class="row"><input id="saN" placeholder="내용 — 예: 정비기간 경비 4명 × 5일" style="flex:1"><button class="btn pri" id="saAdd">＋ 기록</button></div>
+      ${sales.length ? `<div class="tblw" style="margin-top:8px"><table class="t" style="min-width:600px"><thead><tr><th>월</th><th>사업장</th><th>상품</th><th>내용</th><th>금액</th><th></th></tr></thead><tbody>${sales.slice(0, 40).map(x => `<tr><td class="c">${esc(ymLabel(x.ym))}</td><td>${esc(x.site && SITE[x.site] ? SITE[x.site].name : '공통')}</td><td>${esc((ADDON.find(a => a.k === x.prod) || {}).n || x.prod)}</td><td class="mini">${esc(x.note || '')}</td><td class="n">${won(x.amt)}</td><td><button class="btn sm" data-sdel="${x.id}">지우기</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">이 기간 부가수익 기록이 없습니다</div>'}
+      <p class="hint">사업장 매출로도 잡으려면 「🏢 사업장 손익 › 추가인력·추가업무 / 장비·소모품·부가서비스」 칸에 같은 금액을 넣으세요. 이 기록은 상품별 실적 · 목표 관리용입니다.</p>
+    </div></div>
+    <div class="card" style="--c:#1B7A34"><h2>🏛 레퍼런스 후보 · 소개 성과 <span class="r">6-12 레퍼런스 마케팅 · 6-10 고객 소개 성과 배분</span></h2><div class="body">
+      <b style="font-size:13px">A등급 사업장(최근 3개월) — 운영 사례집 · 고객 추천서 후보</b>
+      ${aSites.length ? `<ul class="hl">${aSites.map(P => `<li><b>${esc(P.site.name)}</b> — 이익률 ${pct(P.opR)} · ${P.site.jobs.map(j => (JOBS[j] || {}).s || j).join('·')}</li>`).join('')}</ul>` : '<div class="empty">A등급 사업장이 아직 없습니다</div>'}
+      <b style="font-size:13px">소개로 수주한 건(성과 배분 대상)</b>
+      ${won_.filter(o => o.ref).length ? `<ul class="hl">${won_.filter(o => o.ref).map(o => `<li>${esc(o.name)} — 소개 ${esc(o.ref)} · 월 ${won(o.amt)}</li>`).join('')}</ul>` : '<div class="empty">소개 수주 기록이 없습니다</div>'}
+    </div></div>
+  </div>
+  <div>
+    <div class="card" style="--c:#2F6FD0"><h2>🧭 영업 기회 파이프라인 <span class="r">교차 판매 · 통합도급 · 기술 결합 · 안전보건 대행 · 신산업 · 공공 입찰 …</span></h2><div class="body">
+      <div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap">${Object.entries(OPP_ST).map(([k, v]) => { const xs = opps.filter(o => o.st === k); return `<span class="pill" style="--c:${v[1]}">${v[0]} ${nf(xs.length)} · ${man(xs.reduce((a, o) => a + (+o.amt || 0), 0))}</span>`; }).join('')}<button class="btn pri sm" id="opNew" style="margin-left:auto">＋ 영업 기회</button></div>
+      ${opps.length ? `<div class="tblw"><table class="t" style="min-width:760px"><thead><tr><th>고객 · 기회</th><th>유형</th><th>직종</th><th>예상 월매출</th><th>단계</th><th>담당 · 다음 조치</th></tr></thead><tbody>
+      ${opps.map(o => { const st = OPP_ST[o.st] || OPP_ST.find, ty = OPP_T[o.type] || OPP_T.etc, late = o.next && o.next < today() && !['won', 'lost'].includes(o.st);
+        return `<tr class="clk" data-op="${o.id}"><td><b>${esc(o.name)}</b><span class="mini">${o.site && SITE[o.site] ? '기존 고객 · ' + esc(SITE[o.site].name) : '신규'}${o.ref ? ' · 소개 ' + esc(o.ref) : ''}</span></td><td class="mini">${esc(ty[1])} ${esc(ty[0])}</td><td class="mini">${(o.jobs || []).map(j => (JOBS[j] || {}).s || j).join('·') || '-'}</td><td class="n">${won(o.amt)}</td><td class="c"><span class="pill" style="--c:${st[1]}">${st[0]}</span></td><td class="mini">${esc(o.owner || '')}${o.next ? ` · <b style="color:${late ? '#C0392B' : 'inherit'}">${fmtDs(o.next)}${late ? ' 지남' : ''}</b>` : ''}${o.act ? '<br>' + esc(o.act) : ''}</td></tr>`; }).join('')}
+      </tbody></table></div>` : '<div class="empty">영업 기회가 없습니다 — 아래 빈칸에서 바로 만들 수 있습니다</div>'}
+    </div></div>
+    <div class="card" style="--c:#E8750A"><h2>🧩 교차 판매 빈칸 찾기 (6-1) <span class="r">● 계약 중 · ＋ 빈칸(누르면 영업 기회)</span></h2><div class="body">
+      ${keys.length ? `<div class="tblw" style="max-height:460px"><table class="t" style="min-width:560px"><thead><tr><th>사업장</th>${JOB_ALL.map(j => `<th>${JOBS[j].ic} ${JOBS[j].s}</th>`).join('')}<th>빈칸</th></tr></thead><tbody>
+      ${keys.map(s => { const gaps = JOB_ALL.filter(j => !s.jobs.includes(j)); return `<tr><td><b>${esc(s.name)}</b> ${siteBadge(s)}</td>${JOB_ALL.map(j => s.jobs.includes(j) ? '<td class="gapcell has">●</td>' : `<td class="gapcell no" data-gap="${s.key}|${j}" title="${esc(JOBS[j].n)} 제안 기회 만들기">＋</td>`).join('')}<td class="c">${nf(gaps.length)}</td></tr>`; }).join('')}
+      </tbody></table></div>` : '<div class="empty">관리 중인 사업장이 없습니다</div>'}
+      <p class="hint">보안만 하는 고객사에 미화 · 시설 · 조리 · 방역을, 미화만 하는 곳에 보안을 제안합니다. 여러 직종이 비면 통합도급(FM) 패키지(6-2)로 묶어 제안하세요. 파견과 도급을 함께 제안할 때는 고객사의 직접 지휘 여부에 따라 불법파견 판단이 달라지므로 계약 형태별 업무 지시 체계를 분리합니다.</p>
+    </div></div>
+  </div></div>`;
+  bindFilterBar(host, RENDER.sales); bindNums(host);
+  const sumAd = () => { $('#adTot').textContent = man(ADDON.reduce((a, x) => a + numV($('#ad_' + x.k).value), 0)); }; ADDON.forEach(a => $('#ad_' + a.k).addEventListener('input', sumAd));
+  $('#adSave').onclick = () => { const addon = {}; ADDON.forEach(a => addon[a.k] = numV($('#ad_' + a.k).value)); saveGoal({ addon, addonTotal: Object.values(addon).reduce((a, b) => a + b, 0) }); toast('부가수익 목표를 저장했습니다'); RENDER.sales(); };
+  $('#saAdd').onclick = () => { const amt = numV($('#saA').value); if (!amt) return toast('금액을 넣으세요'); const ym = $('#saM').value || defaultYm(); putRec('sale', { site: $('#saS').value, ym, prod: $('#saP').value, amt, note: $('#saN').value.trim() }); toast('부가수익을 기록했습니다'); RENDER.sales(); };
+  host.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { if (confirmBox('이 기록을 지웁니다.')) { delRec('sale', b.dataset.sdel); RENDER.sales(); } });
+  $('#opNew').onclick = () => openOppForm(null, {});
+  host.querySelectorAll('tr[data-op]').forEach(tr => tr.onclick = () => openOppForm(PF.opp[tr.dataset.op]));
+  host.querySelectorAll('[data-gap]').forEach(td => td.onclick = () => { const [k, j] = td.dataset.gap.split('|'), s = SITE[k], multi = JOB_ALL.filter(x => !s.jobs.includes(x)).length >= 2; openOppForm(null, { site: k, name: s.name + ' — ' + JOBS[j].n + ' 제안', type: 'cross', jobs: [j], hint: multi ? '빈칸이 여러 개면 통합도급(FM) 패키지로 묶어 제안하는 것도 검토하세요.' : '' }); });
+};
+function openOppForm(o, pre = {}) {
+  const x = Object.assign({ st: 'find', type: 'cross', jobs: [] }, pre, o || {});
+  const sites = [...activeSiteKeys()].map(k => SITE[k]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  openModal(`<h2>🧭 영업 기회 ${o ? '고치기' : '등록'}</h2><div class="sub">기존 고객에게 서비스를 더하는 것이 신규 고객을 찾는 것보다 비용이 훨씬 적습니다.${x.hint ? ' ' + esc(x.hint) : ''}</div>
+    <div class="field"><label>고객 · 기회 이름</label><input id="oN" value="${esc(x.name || '')}" placeholder="예: ○○공장 — 미화 제안"></div>
+    <div class="grid2"><div class="field"><label>기존 고객 사업장(선택)</label><select id="oS"><option value="">신규 고객</option>${sites.map(s => `<option value="${s.key}" ${s.key === x.site ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>유형(수익화 방안)</label><select id="oT">${Object.entries(OPP_T).map(([k, v]) => `<option value="${k}" ${k === x.type ? 'selected' : ''}>${v[1] ? v[1] + ' ' : ''}${v[0]}</option>`).join('')}</select></div></div>
+    <div class="field"><label>직종</label><div class="chips">${JOB_ALL.map(j => `<label class="chip"><input type="checkbox" data-oj="${j}" ${(x.jobs || []).includes(j) ? 'checked' : ''}> ${JOBS[j].ic} ${JOBS[j].s}</label>`).join('')}</div></div>
+    <div class="grid"><div class="field"><label>예상 월매출(부가세 제외)</label>${numIn('oA', x.amt)}</div><div class="field"><label>단계</label><select id="oSt">${Object.entries(OPP_ST).map(([k, v]) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+      <div class="field"><label>담당</label><input id="oO" value="${esc(x.owner || whoAmI())}"></div><div class="field"><label>다음 조치일</label><input type="date" id="oNx" value="${esc(x.next || '')}"></div></div>
+    <div class="grid2"><div class="field"><label>다음 조치</label><input id="oAc" value="${esc(x.act || '')}" placeholder="예: 시설팀장 면담 · 견적 제출"></div><div class="field"><label>소개한 지사 · 계열사(6-10 성과 배분)</label><input id="oR" value="${esc(x.ref || '')}"></div></div>
+    <div class="field"><label>메모(고객 요구 · 경쟁사 · 가격 조건)</label><textarea id="oM" rows="2">${esc(x.memo || '')}</textarea></div>
+    <div class="mrow">${o ? '<button class="btn warn" id="oDel">삭제</button>' : ''}<button class="btn" id="mClose">취소</button><button class="btn pri" id="oOk">저장</button></div>`, md => {
+    bindNums(md); md.querySelector('#mClose').onclick = closeModal; const v = id => md.querySelector(id).value;
+    md.querySelector('#oOk').onclick = () => { const name = v('#oN').trim(); if (!name) return toast('이름을 넣으세요');
+      putRec('opp', Object.assign({}, o || {}, { name, site: v('#oS'), type: v('#oT'), jobs: [...md.querySelectorAll('[data-oj]')].filter(i => i.checked).map(i => i.dataset.oj), amt: numV(v('#oA')), st: v('#oSt'), owner: v('#oO').trim(), next: v('#oNx'), act: v('#oAc').trim(), ref: v('#oR').trim(), memo: v('#oM').trim() }));
+      closeModal(); toast('영업 기회를 저장했습니다'); RENDER.sales(); };
+    const d = md.querySelector('#oDel'); if (d) d.onclick = () => { if (confirmBox('이 영업 기회를 지웁니다.')) { delRec('opp', o.id); closeModal(); RENDER.sales(); } };
+  }, true);
+}
+
+/* =====================================================================
  * 🧪 예시 자료 — 가상 사업장 4곳 · 12개월 손익 · 계약 · 간접비 · 개선과제 · 누수
  *  공개 저장소 원칙: 실제 고객사 손익을 넣지 않음 · 예시 사업장은 공유 서버에 올라가지 않음
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
 const DEMO = [
-  { key: 'xdemo1', name: '예시 가람공장', jobs: ['sec'], heads: 6, shift: 'g24', fee: 0, tm: .095, extra: 300000, sub: .02, otAdd: 0, opx: 75000, risk: 0, pen: 0, esc: 'auto', end: 300, quit: .05 },
-  { key: 'xdemo2', name: '예시 나래빌딩', jobs: ['cln'], heads: 9, shift: 'd5', fee: 0, tm: .035, extra: 150000, sub: .045, otAdd: 4, opx: 95000, risk: 120000, pen: 0, esc: 'nego', end: 150, quit: .12 },
+  { key: 'xdemo1', name: '예시 가람공장', jobs: ['sec'], heads: 6, shift: 'g24', fee: 0, tm: .115, extra: 300000, sub: .02, otAdd: 0, opx: 75000, risk: 0, pen: 0, esc: 'auto', end: 300, quit: .05 },
+  { key: 'xdemo2', name: '예시 나래빌딩', jobs: ['cln'], heads: 9, shift: 'd5', fee: 0, tm: .045, extra: 150000, sub: .045, otAdd: 4, opx: 95000, risk: 120000, pen: 0, esc: 'nego', end: 150, quit: .12 },
   { key: 'xdemo3', name: '예시 다온병원', jobs: ['cln', 'fac'], heads: 14, shift: 'd5ot', fee: 0, tm: -.02, extra: 0, sub: .09, otAdd: 14, opx: 110000, risk: 350000, pen: 300000, esc: 'none', end: 75, quit: .2 },
-  { key: 'xdemo4', name: '예시 라온물류', jobs: ['sec', 'prk'], heads: 8, shift: 's3j2', fee: 0, tm: .055, extra: 600000, sub: .035, otAdd: 0, opx: 80000, risk: 60000, pen: 0, esc: 'none', end: 40, quit: .08 }
+  { key: 'xdemo4', name: '예시 라온물류', jobs: ['sec', 'prk'], heads: 8, shift: 's3j2', fee: 0, tm: .075, extra: 600000, sub: .035, otAdd: 0, opx: 80000, risk: 60000, pen: 0, esc: 'none', end: 40, quit: .08 }
 ];
 function rnd(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 function loadDemo() {
@@ -5048,26 +5442,36 @@ function loadDemo() {
       const rec = { id: mid(d.key, ym), kind: 'm', site: d.key, ym, st: i > 0 ? 'closed' : 'draft', sample: true, at: now, by: '예시',
         rev: { adj: vac, extra: Math.round(d.extra * (R() < .6 ? 1 + R() : 0)), otb: si === 1 && R() < .4 ? 450000 : 0, equip: si === 3 ? 400000 : 0, pen: d.pen && R() < .4 ? d.pen : 0 },
         lab: { wage: Math.round(L.per.base * n * wob), allow: Math.round(L.per.allow * n), legal: Math.round(L.per.legal * n * wob), welfare: Math.round(L.per.welfare * n), sub: Math.round(sub), hire: quit ? Math.round(L.per.pay * .25 * quit) : 0 },
-        leg: { ins: Math.round(L.per.ins * n * wob), ind: Math.round(L.per.ind * n), ret: Math.round(L.per.ret * n), etcl: Math.round(L.per.etc * n) },
+        leg: { ins: Math.round(L.per.ins * n * wob), ind: Math.round(L.per.ind * n), ret: Math.round(L.per.ret * n), etcl: Math.round(L.per.etc * n), retBack: quit && R() < .6 ? Math.round(L.per.ret * 5) : 0, subsidy: si === 0 && i % 3 === 0 ? 270000 : 0 },
         opx: { uni: Math.round(d.opx * n * .35 * (0.8 + R() * .5)), eqp: Math.round(d.opx * n * .2), car: si === 3 ? 520000 : si === 0 ? 180000 : 60000, edu: quit ? 120000 * quit : 30000, insur: Math.round(d.fee * .004), out: si === 2 ? 250000 : 0, misc: Math.round(40000 + R() * 60000) },
         risk: { claim: d.risk && R() < .35 ? Math.round(d.risk * (1 + R())) : 0, acc: si === 2 && i === 4 ? 1800000 : 0, dispute: 0, bad: 0 },
-        hr: { heads, vac, subH: Math.round(sub / Math.max(1, L.wage)), otH: Math.round((p.ot + d.otAdd) * n), join, quit, quit3, ar: (0.9 + R() * .2) } };
+        hr: { heads, vac, subH: Math.round(sub / Math.max(1, L.wage)), otH: Math.round((p.ot + d.otAdd) * n), join, quit, quit3, ar: (0.9 + R() * .2), otNo: [0, 6, 22, 2][si] + Math.round(R() * 4), quit12: quit && R() < .7 ? quit : 0, ar30: si === 2 ? 4200000 : 0, ar60: si === 2 && i === 0 ? 3800000 : 0 } };
       PF.m[rec.id] = rec; recs.push(rec);
     }
     /* 계약금액 — 12개월 평균 직접원가로 사업장마다 다른 이익률이 나오게 맞춤(가상) */
     const avgD = recs.reduce((a, x) => a + directOf(x), 0) / recs.length; d.fee = Math.round(avgD / (1 - d.tm - .03) / 10000) * 10000;
     recs.forEach(x => { const v = x.rev.adj; x.rev.base = d.fee; x.rev.adj = v ? -Math.round(d.fee / n0 / 30 * v * .5) : 0; x.hr.ar = Math.round(d.fee * 1.1 * ([35, 42, 58, 47][si] / 30) * x.hr.ar); });
     const startD = isoD(addDays(parseD(today()), d.end - 365)), endD = isoD(addDays(parseD(today()), d.end));
-    PF.ct['ct_' + d.key] = { id: 'ct_' + d.key, kind: 'ct', site: d.key, st: d.end < 90 ? 'bid' : 'active', heads: d.heads, start: startD, end: endD, fee: d.fee, payDays: [35, 42, 58, 47][si], estLab: Math.round(base.lab), estLeg: Math.round(base.leg), estOpx: Math.round(base.opx), mgmt: 5, profit: 3, esc: d.esc, raise: [3.7, 2.5, 0, 1.5][si], raiseYear: y0, client: '예시 담당', memo: '가상 예시 자료', sample: true, at: now, by: '예시' };
+    PF.ct['ct_' + d.key] = { id: 'ct_' + d.key, kind: 'ct', site: d.key, st: d.end < 90 ? 'bid' : 'active', heads: d.heads, start: startD, end: endD, fee: d.fee, payDays: [35, 42, 58, 47][si], estLab: Math.round(base.lab), estLeg: Math.round(base.leg), estOpx: Math.round(base.opx), mgmt: 5, profit: 3, esc: d.esc, raise: [3.7, 2.5, 0, 1.5][si], raiseYear: y0, client: '예시 담당', memo: '가상 예시 자료',
+      cl: [{ esc: 1, headAdj: 1, scope: 1, vacRule: 1, multi: 1, costSheet: 1, holiday: 1 }, { scope: 1, costSheet: 1, holiday: 1 }, { holiday: 1 }, { esc: 1, scope: 1, vacRule: 1, costSheet: 1, liab: 1 }][si],
+      ew: [{}, { quiet: 1 }, { cmp: 1, cut: 1, quiet: 1 }, {}][si], ewChk: addMonths(today(), -1), meet: [addMonths(today(), -1), addMonths(today(), -2), addMonths(today(), -5), ''][si],
+      watchOk: p.watch, watchChk: p.watch ? [addMonths(today(), -4), '', '', addMonths(today(), -14)][si] : '', scope: ['정문 출입통제 · 야간 순찰 2회 / 범위 밖: 행사 지원 · 제설', '', '', '주차 유도 · 정산 보조'][si], sample: true, at: now, by: '예시' };
 
   });
   for (let i = 11; i >= 0; i--) { const ym = addYm(end, -i); if (i > 2) continue; PF.oh['oh_' + ym] = { id: 'oh_' + ym, kind: 'oh', ym, basis: 'rev', sample: true, at: now, items: [{ lv: 'br', ou, n: '지사 관리인력 인건비(예시 배부분)', amt: 2600000 }, { lv: 'br', ou, n: '지사 차량·출장비(예시)', amt: 450000 }, { lv: 'hq', ou: '', n: '본사 공통비(예시)', amt: 1100000 }] }; }
   const T = (site, cat, title, cause, before, target, actual, st, prog, due, owner, proof) => { const id = 'task_xdemo' + uid(); PF.task[id] = { id, kind: 'task', site, cat, title, cause, before, target, actual, st, prog, start: addMonths(today(), -2), due: addMonths(today(), due), owner, dept: '동부지사', proof, sample: true, at: now }; };
-  T('xdemo3', 'sub', '대근 비용 축소 — 지사 예비인력 2명 풀 운영', '결원 · 휴가 대체를 연장근로 · 외부 대근으로 메움', -1400000, 1500000, 900000, 'doing', 55, 1, '예시 팀장', '');
+  const Tp = (plan, ...a) => { T(...a); const last = Object.values(PF.task).filter(x => /xdemo/.test(x.id)).pop(); if (last) last.plan = plan; };
+  Tp('4-2', 'xdemo3', 'sub', '[4-2] 대근 비용 축소 — 지사 공용 대체인력 2명 풀 운영', '결원 · 휴가 대체를 연장근로 · 외부 대근으로 메움', -1400000, 1500000, 900000, 'doing', 55, 1, '예시 팀장', '');
   T('xdemo3', 'price', '재계약 단가 인상(최저임금 연동 조항 신설)', '인상조항 없음 · 2년째 단가 동결', -1400000, 2400000, 0, 'plan', 10, 2, '예시 지사장', '');
-  T('xdemo2', 'ot', '미화 연장근무 월 36시간 → 12시간', '오후 청소 동선 중복', 600000, 520000, 480000, 'verified', 100, -1, '예시 소장', '근태 11월 연장 12시간 · 급여대장');
-  T('xdemo4', 'extra', '주차 정산 보조 추가업무 정식 청구', '계약 외 업무 무상 제공', 1200000, 600000, 600000, 'done', 100, 0, '예시 담당', '고객사 승인 메일 · 청구서');
-  T('', 'buy', '피복 · 소모품 지사 통합구매', '사업장별 개별 구매 단가 편차', 0, 300000, 0, 'doing', 40, 1, '예시 총무', '');
+  Tp('4-1', 'xdemo2', 'ot', '[4-1] 미화 연장근무 월 36시간 → 12시간(사전승인제)', '오후 청소 동선 중복', 600000, 520000, 480000, 'verified', 100, -1, '예시 소장', '근태 11월 연장 12시간 · 급여대장');
+  Tp('3-3', 'xdemo4', 'extra', '[3-3] 주차 정산 보조 추가업무 정식 청구', '계약 외 업무 무상 제공', 1200000, 600000, 600000, 'done', 100, 0, '예시 담당', '고객사 승인 메일 · 청구서');
+  Tp('5-1', '', 'buy', '[5-1] 피복 · 소모품 지사 통합구매', '사업장별 개별 구매 단가 편차', 0, 300000, 0, 'doing', 40, 1, '예시 총무', '');
+  Tp('5-3', '', 'route', '[5-3] 안정 사업장 사진 보고 · 점검 동선 재편', '같은 권역 반복 방문', 0, 250000, 180000, 'doing', 60, 1, '예시 팀장', '');
+  Tp('3-7', 'xdemo3', 'struct', '[D등급] 업무량 기준 재산정 → 적정 인원 재제안', '견적 대비 인원 · 범위 초과', -1400000, 1200000, 0, 'plan', 5, 3, '예시 지사장', '');
+  [['4-1', 'doing', '예시 지사장'], ['3-3', 'done', '예시 팀장'], ['3-4', 'doing', '예시 팀장'], ['4-2', 'doing', '예시 팀장'], ['5-1', 'doing', '예시 총무'], ['5-3', 'doing', '예시 팀장'], ['3-1', 'doing', '본사 결재'], ['4-8', 'na', '재무팀']].forEach(([no, st, owner]) => PF.plan['plan_' + no] = { id: 'plan_' + no, kind: 'plan', no, st, owner, due: addMonths(today(), 2), note: '예시', sample: true, at: now });
+  [['xdemo1', 'spot', 3200000, '정비기간 경비 4명 × 5일(예시)'], ['xdemo4', 'rent', 450000, '무전기 · 차단기 대여(예시)'], ['xdemo2', 'clean', 1800000, '고소 유리창 · 특수청소(예시)'], ['xdemo1', 'svc', 300000, '월간 리포트 유료 옵션(예시)']].forEach(([site, prod, amt, note], k) => [0, 1, 2].forEach(m => { if (k > 1 && m) return; const id = 'sale_xdemo' + uid(); PF.sale[id] = { id, kind: 'sale', site, ym: addYm(end, -m), prod, amt: Math.round(amt * (1 - m * .1)), note, sample: true, at: now }; }));
+  [['예시 가람공장 — 미화 제안', 'xdemo1', 'cross', ['cln'], 9500000, 'prop', '시설팀장 면담 · 견적 제출', ''], ['예시 라온물류 — 통합도급(보안 · 미화 · 시설)', 'xdemo4', 'fm', ['cln', 'fac'], 21000000, 'find', '업체 단일화 계획 확인', ''], ['예시 신규 수소공장 — 착공 단계 경비', '', 'newind', ['sec'], 14000000, 'nego', '현장소장 미팅', '에스텍시스템(예시)']].forEach(([name, site, type, jobs, amt, st, act, ref]) => { const id = 'opp_xdemo' + uid(); PF.opp[id] = { id, kind: 'opp', name, site, type, jobs, amt, st, act, ref, owner: '예시 지사장', next: addMonths(today(), 1), sample: true, at: now }; });
+  if (!PF.goal.goal_main) PF.goal.goal_main = { id: 'goal_main', kind: 'goal', sample: true, at: now, main: { phase: 'p1', lever: { price: { p1: 400000, p2: 600000, p3: 800000 }, labor: { p1: 500000, p2: 1000000, p3: 1500000 }, struct: { p1: 300000, p2: 600000, p3: 1000000 }, cost: { p1: 150000, p2: 300000, p3: 400000 }, route: { p1: 150000, p2: 150000, p3: 200000 } }, addon: { spot: 3000000, clean: 2000000, rent: 1000000, svc: 1000000, safety: 500000, etc: 0 }, addonTotal: 7500000 } };
   const lk = (site, type, desc, amt, st) => { const id = 'leak_xdemo' + uid(); PF.leak[id] = { id, kind: 'leak', site, type, d: addMonths(today(), -1), desc, amt, st, sample: true, at: now }; };
   lk('xdemo2', 'rev', '행사 지원 2명 × 8시간 청구 누락(예시)', 340000, 'back'); lk('xdemo3', 'lab', '근태와 급여 연장시간 불일치 6시간(예시)', 95000, 'fix'); lk('xdemo3', 'fin', '대금 60일 이상 지연(예시)', 0, 'found');
   savePF(); buildSites(); if (!UI.site) { UI.site = 'xdemo3'; saveUI(); }
@@ -5416,7 +5820,7 @@ function plTableRows(P) {
 /* ---------- 1) 경영 손익보고서 ---------- */
 function monthlyData(r, F) {
   const G = groupPL(r, F), rows = G.rows.filter(P => P.months).sort((a, b) => (a.opR ?? 999) - (b.opR ?? 999));
-  const bad = rows.filter(P => ['loss', 'focus'].includes(P.cls));
+  const bad = rows.filter(P => ['loss', 'D'].includes(P.cls));
   const tk = Object.values(PF.task).filter(t => t.st !== 'drop' && (!t.site || siteOk(SITE[t.site], F))), TS = taskSum(tk);
   return { G, T: G.T, rows, bad, tk, TS, al: ctAlerts(F, 120), end: r.to.slice(0, 7) };
 }
@@ -5426,15 +5830,15 @@ function monthlyBlocks(r, F) {
     { k: 'info', rows: [['보고 범위', scopeName(F), '기간', `${fmtDs(r.from)} ~ ${fmtDs(r.to)}`], ['손익 입력 사업장', `${nf(T.live)}곳 / 관리 ${nf(T.n)}곳`, '작성', `${whoAmI() || '-'} · ${fmtDs(kstNow())}`]] },
     { k: 'h', t: '1. 핵심 손익지표' },
     { k: 'table', head: ['구분', '금액(원)', '매출 대비'], rows: plTableRows(T), w: [2.2, 1.6, 1], align: ['', 'r', 'r'] },
-    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 공헌이익률 ${pct(T.cmR)} · 인건비율(인건비+법정부담) ${pct(T.laborR)}`, `적자 ${T.cnt.loss}곳 · 집중관리 ${T.cnt.focus}곳 · 개선관리 ${T.cnt.improve}곳 · 정상 ${T.cnt.normal}곳`, `견적 대비 원가 ${T.estDiff == null ? '-' : (T.estDiff > 0 ? '+' : '') + pct(T.estDiff)} · 충원율 ${pct(T.fill)} · 대근 비용률 ${pct(T.subR)}`, `손익개선 실현 월 ${won(TS_ac(D))} (목표 ${won(D.TS.tg)}, 달성 ${pct(D.TS.rate)})`] },
+    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 공헌이익률 ${pct(T.cmR)} · 인건비율(인건비+법정부담) ${pct(T.laborR)}`, `적자 ${T.cnt.loss}곳 · D등급 ${T.cnt.D}곳 · C등급 ${T.cnt.C}곳 · B등급 ${T.cnt.B}곳 · A등급 ${T.cnt.A}곳`, `견적 대비 원가 ${T.estDiff == null ? '-' : (T.estDiff > 0 ? '+' : '') + pct(T.estDiff)} · 충원율 ${pct(T.fill)} · 대근 비용률 ${pct(T.subR)}`, `손익개선 실현 월 ${won(TS_ac(D))} (목표 ${won(D.TS.tg)}, 달성 ${pct(D.TS.rate)})`] },
     { k: 'img', src: trendPng(F, D.end), wIn: 6.6, ratio: .4 },
     { k: 'h', t: '2. 사업장별 손익 (이익률 낮은 순)' },
     { k: 'table', head: ['사업장', '분류', '매출', '직접원가', '공헌이익', '간접비', '영업이익', '이익률'], w: [2.1, .8, 1.1, 1.1, 1.1, .9, 1.1, .8], align: ['', 'c', 'r', 'r', 'r', 'r', 'r', 'r'], size: 15,
       rows: D.rows.map(P => [P.site.name, CLASS[P.cls].n, mn(P.rev), mn(P.direct), mn(P.cm), mn(P.oh), mn(P.op), pct(P.opR)]).concat([{ tot: true, cells: ['합계', '', mn(T.rev), mn(T.direct), mn(T.cm), mn(T.oh), mn(T.op), pct(T.opR)] }]) },
-    { k: 'p', t: '금액 단위: 만원. 분류 — 적자: 영업이익 0 미만 · 집중관리: 이익률 ' + t.focus + '% 미만 · 개선관리: ' + t.focus + '~' + t.improve + '% · 정상: ' + t.improve + '% 이상', size: 16, color: C.gray },
+    { k: 'p', t: '금액 단위: 만원. 등급 — 적자: 영업이익 0 미만 · D: 이익률 ' + t.gD + '% 미만 · C: ' + t.gD + '~' + t.gC + '% · B: ' + t.gC + '~' + t.gB + '% · A: ' + t.gB + '% 이상', size: 16, color: C.gray },
     { k: 'h', t: '3. 위험 사업장 원인 분석' }];
   if (D.bad.length) D.bad.forEach(P => { const ca = causes(P); B.push({ k: 'h2', t: `${P.site.name} — ${CLASS[P.cls].n} (영업이익 ${won(P.op)}, ${pct(P.opR)})` }); B.push({ k: 'bullets', items: (ca.length ? ca.slice(0, 5).map(c => `${CAUSE_N[c.k]}: ${c.t}`) : ['계약(견적) 정보 입력 후 항목별 원인 분석 가능']).concat([`조치: ${CLASS[P.cls].act}`]) }); });
-  else B.push({ k: 'p', t: '적자 · 집중관리 사업장이 없습니다.' });
+  else B.push({ k: 'p', t: '적자 · D등급 사업장이 없습니다.' });
   B.push({ k: 'h', t: '4. 인건비 · 인력운영' },
     { k: 'table', head: ['지표', '값', '기준'], w: [2.2, 1.2, 2.4], align: ['', 'r', ''], rows: [['인건비율(인건비+법정부담 ÷ 매출)', pct(T.laborR), '견적 인건비율 +' + t.laborUp + '%p 주의'], ['계약인원 충족률', pct(T.fill), t.fill + '% 미만 주의'], ['대체근무 비용률', pct(T.subR), t.sub + '% 초과 주의'], ['법정수당 비율', pct(T.otR), '연장·야간·휴일·연차'], ['입사 3개월 내 퇴사율', pct(T.q3R), t.q3 + '% 초과 주의'], ['결원 일수 · 대근 시간', `${nf(T.hr.vac)}일 · ${nf(T.hr.subH)}시간`, '']] },
     { k: 'h', t: '5. 손익개선 과제' },
@@ -5448,7 +5852,7 @@ function monthlyBlocks(r, F) {
 const TS_ac = D => D.TS.ac;
 function nextActions(D) {
   const out = [], T = D.T, t = TH();
-  if (D.bad.length) out.push(`적자·집중관리 ${D.bad.length}곳 — 원인별 개선계획 등록, 개선이 어려우면 계약조건 재협상 · 운영방식 재검토`);
+  if (D.bad.length) out.push(`적자 · D등급 ${D.bad.length}곳 — 업무량 기준 재산정 → 단가 재협상 → 인원 재배치, 안 되면 대체 수주 후 단계적 정리`);
   if (D.al.length) out.push(`재계약 ${D.al.length}건 — 최저임금 ${pct(minUp(kstNow().getFullYear() + 1))} 인상분과 요율 변화를 반영한 적정 인상률 제시`);
   if (T.subR != null && T.subR > t.sub) out.push(`대체근무 비용률 ${pct(T.subR)} — 결원 원인 · 채용 소요기간 단축, 예비인력 풀 검토`);
   if (T.q3R != null && T.q3R > t.q3) out.push(`입사 3개월 내 퇴사율 ${pct(T.q3R)} — 신규 입사자 정착관리 · 교육 강화`);
@@ -5557,14 +5961,93 @@ async function outTaskXlsx(F) {
 async function outRiskXlsx(r, F) {
   busy(true, '엑셀 만드는 중…');
   try {
-    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('위험 사업장'), G = groupPL(r, F), bad = G.rows.filter(P => ['loss', 'focus', 'improve'].includes(P.cls)).sort((a, b) => a.opR - b.opR);
-    xlTitle(ws, `${r.label} 위험 사업장`, scopeName(F), 8); xlHead(ws, 4, ['사업장', '분류', '매출', '영업이익', '이익률(%)', '경보', '원인', '조치']);
-    bad.forEach((P, i) => xlRow(ws, 5 + i, [P.site.name, CLASS[P.cls].n, Math.round(P.rev), Math.round(P.op), Math.round(P.opR * 10) / 10, kpiFlags(P).map(f => `${f.n} ${f.v}`).join(' / '), causes(P).slice(0, 4).map(c => `${CAUSE_N[c.k]}: ${c.t}`).join('\n'), CLASS[P.cls].act]));
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('위험 사업장'), G = groupPL(r, F), bad = G.rows.filter(P => CLS_BAD.includes(P.cls)).sort((a, b) => a.opR - b.opR);
+    xlTitle(ws, `${r.label} 위험 사업장`, scopeName(F), 8); xlHead(ws, 4, ['사업장', '등급', '매출', '영업이익', '이익률(%)', '경보', '원인', '처방']);
+    bad.forEach((P, i) => xlRow(ws, 5 + i, [P.site.name, CLASS[P.cls].n, Math.round(P.rev), Math.round(P.op), Math.round(P.opR * 10) / 10, kpiFlags(P).map(f => `${f.n} ${f.v}`).join(' / '), causes(P).slice(0, 4).map(c => `${CAUSE_N[c.k]}: ${c.t}`).join('\n'), GRADE_RX[P.cls].join(' → ')]));
     ws.columns.forEach((c, i) => c.width = [26, 10, 14, 14, 10, 34, 60, 30][i]);
     const w2 = wb.addWorksheet('누수 기록'); xlTitle(w2, '매출 · 비용 누수 기록', scopeName(F), 6); xlHead(w2, 4, ['일자', '사업장', '유형', '내용', '금액', '상태']);
     Object.values(PF.leak).filter(x => !x.site || siteOk(SITE[x.site], F)).forEach((x, i) => xlRow(w2, 5 + i, [x.d, (SITE[x.site] || {}).name || '공통', (LEAK_K[x.type] || [''])[0], x.desc, +x.amt || 0, { found: '발견', fix: '조치', back: '회수·청구' }[x.st] || '']));
     w2.columns.forEach((c, i) => c.width = [12, 24, 12, 50, 14, 10][i]);
+    const w3 = wb.addWorksheet('해약 조기경보'); xlTitle(w3, '해약 조기경보 · 정례 면담', scopeName(F), 6); xlHead(w3, 4, ['사업장', '신호 수', '신호', '지사장 방문', '마지막 면담', '표준 조항']);
+    ewAlerts(F).forEach((a, i) => xlRow(w3, 5 + i, [a.s.name, a.n, a.sig.join(' · '), a.visit ? '대상' : '', a.c.meet || '기록 없음', `${clauseCov(a.c).n}/${CLAUSES.length}`]));
+    w3.columns.forEach((c, i) => c.width = [26, 9, 50, 11, 13, 10][i]);
     await xlSave(wb, `${fileStamp()}_${safeName(r.label)}_위험사업장_누수.xlsx`); toast('엑셀을 만들었습니다');
+  } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e)); } finally { busy(false); }
+}
+
+/* =====================================================================
+ * 4) 손익개선 실행계획 보고서 — 등급 분포 · 5대 레버 목표/실적 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회
+ * ===================================================================== */
+function planData(r, F) {
+  const G = groupPL(r, F), T = G.T, gl = GOAL(), act = leverActual(), ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
+  const tgt = k => +((gl.lever[k] || {})[ph]) || 0, ad = addonSum(r, F), ew = ewAlerts(F), opps = Object.values(PF.opp).filter(o => !o.site || !SITE[o.site] || siteOk(SITE[o.site], F));
+  const cnt = { todo: 0, doing: 0, done: 0, na: 0 }; PLAN_LIB.forEach(p => cnt[planOf(p.no).st || 'todo']++);
+  const bad = G.rows.filter(P => CLS_BAD.includes(P.cls)).sort((a, b) => (a.opR ?? 0) - (b.opR ?? 0));
+  return { G, T, gl, act, ph, phN, tgt, ad, ew, opps, cnt, bad, sumT: LEVERS.reduce((a, l) => a + tgt(l.k), 0), sumR: LEVERS.reduce((a, l) => a + act[l.k].real, 0) };
+}
+function planBlocks(r, F) {
+  const D = planData(r, F), T = D.T, mon = Math.max(1, D.ad.months);
+  const B = [{ k: 'title', t: `${r.label} 손익개선 실행계획`, approval: APPROVAL, sub: `${scopeName(F)} · 사업장 등급 · 5대 손익 레버 · 실행 우선순위 · 손실 예방 · 영업 수익화` },
+    { k: 'info', rows: [['보고 범위', scopeName(F), '기간', `${fmtDs(r.from)} ~ ${fmtDs(r.to)}`], ['현재 단계', `손익 개선 ${D.phN}`, '작성', `${whoAmI() || '-'} · ${fmtDs(kstNow())}`]] },
+    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 인건비율 ${pct(T.laborR)} · 손익 입력 ${nf(T.live)}곳`, `등급 — A ${T.cnt.A} · B ${T.cnt.B} · C ${T.cnt.C} · D ${T.cnt.D} · 적자 ${T.cnt.loss}곳`, `5대 레버 ${D.phN} 목표 월 ${won(D.sumT)} · 실현 월 ${won(D.sumR)} (${pct(D.sumT ? D.sumR / D.sumT * 100 : null)})`, `방안 40가지 — 완료 ${D.cnt.done} · 진행 ${D.cnt.doing} · 미착수 ${D.cnt.todo}`, `해약 조기경보 방문 대상 ${D.ew.filter(a => a.visit).length}곳 · 부가수익 월 평균 ${won(D.ad.tot / mon)}${D.gl.addonTotal ? ` (목표 ${won(D.gl.addonTotal)})` : ''}`] },
+    { k: 'h', t: '1. 사업장 등급과 처방' },
+    { k: 'table', head: ['등급', '기준', '사업장 수', '처방'], rows: ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${T.cnt[k]}곳`, GRADE_RX[k].join(' → ')]), w: [.8, 1.2, .8, 4] },
+    { k: 'h', t: '2. 적자 · D · C등급 사업장' },
+    D.bad.length ? { k: 'table', head: ['사업장', '등급', '이익률', '주요 원인', '조기경보 · 조항'], rows: D.bad.slice(0, 20).map(P => { const ct = ctOf(P.key), cv = ct ? clauseCov(ct) : null; return [P.site.name, CLASS[P.cls].n, pct(P.opR), causes(P).slice(0, 2).map(c => CAUSE_N[c.k]).join(' · ') || '-', ct ? `신호 ${ewCount(ct)} · 조항 ${cv.n}/${cv.of}` : '계약 미등록']; }), w: [1.7, .7, .7, 2.2, 1.4] } : { k: 'p', t: '해당 사업장이 없습니다.' },
+    { k: 'h', t: `3. 5대 손익 레버 — 목표 · 실현 (현재 ${D.phN})` },
+    { k: 'table', head: ['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], rows: LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => won(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, won(D.act[l.k].real)])).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '-', '-', '-', `${D.act.etc.n}건`, won(D.act.etc.real)]]), w: [1.1, 2.2, .7, .7, .7, .5, .8] },
+    { k: 'h', t: '4. 실행 우선순위' },
+    { k: 'table', head: ['시기', '주관', '목표', '과제(상태)'], rows: Object.entries(WHEN).map(([w, v]) => [v[0], v[2], v[3], PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(', ')]), w: [.8, 1.1, 1.1, 4] },
+    { k: 'h', t: '5. 방안 진행 현황 (진행 · 완료)' },
+    (() => { const xs = PLAN_LIB.filter(p => ['doing', 'done'].includes(planOf(p.no).st)); return xs.length ? { k: 'table', head: ['번호', '방안', '상태', '담당 · 기한', '메모'], rows: xs.map(p => { const o = planOf(p.no); return [p.no, p.n, PLAN_ST[o.st][0], `${o.owner || ''}${o.due ? ' · ' + fmtDs(o.due) : ''}`, o.note || '']; }), w: [.5, 2, .6, 1.4, 2.5] } : { k: 'p', t: '진행 중인 방안이 아직 없습니다 — 「🧭 개선 방안」에서 상태를 바꿉니다.' }; })(),
+    { k: 'h', t: '6. 해약 조기경보 · 정례 면담' },
+    D.ew.length ? { k: 'table', head: ['사업장', '신호', '내용', '마지막 면담'], rows: D.ew.slice(0, 20).map(a => [a.s.name, `${a.n}개${a.visit ? ' — 지사장 방문' : ''}`, a.sig.join(' · ') || '-', a.meet == null ? '기록 없음' : `${a.meet}일 전`]), w: [1.6, 1.2, 2.6, 1.1] } : { k: 'p', t: '조기경보 대상이 없습니다.' },
+    { k: 'h', t: '7. 부가수익 · 영업 기회' },
+    { k: 'table', head: ['상품', '월 목표', '실적(월 평균)', '달성률'], rows: ADDON.map(a => { const tg = +D.gl.addon[a.k] || 0, v = (D.ad.by[a.k] || 0) / mon; return [a.n, won(tg), won(v), tg ? pct(v / tg * 100) : '-']; }), w: [2, 1.4, 1.4, 1] },
+    D.opps.length ? { k: 'table', head: ['기회', '유형', '단계', '예상 월매출', '다음 조치'], rows: D.opps.slice(0, 20).map(o => [o.name, (OPP_T[o.type] || OPP_T.etc)[0], (OPP_ST[o.st] || OPP_ST.find)[0], won(o.amt), `${o.next ? fmtDs(o.next) + ' ' : ''}${o.act || ''}`]), w: [2, 1.3, .7, 1, 1.8] } : { k: 'p', t: '등록한 영업 기회가 없습니다.' },
+    { k: 'p', t: '금액은 원(부가세 제외). 방안 기대효과는 지사 월 계약고 기준 추정치이며 사업장별 손익 집계 후 바꿉니다. 근로자의 법적 권리는 그대로 두고 운영 방식으로 줄이는 방안만 포함했습니다.', size: 16, color: C.gray }];
+  return B;
+}
+function planSlides(r, F) {
+  const D = planData(r, F), TT = D.T, S = []; let no = 1, mon = Math.max(1, D.ad.months);
+  S.push([Rc(0, 0, SLW, SLH, '0C2350'), Im(SLW * .5, .4, SLW * .47, SLH - .8, ASSET.hero, { contain: true }), Rc(.7, 1.3, .14, 1.5, C.green), T(1.0, 1.15, 6.4, .5, `${APP.org} · ${scopeName(F)}`, { size: 15, color: 'B9C3EC' }),
+    T(1.0, 1.65, 6.0, 1.5, `${r.label}\n손익개선 실행계획`, { size: 28, bold: true, color: 'FFFFFF' }), T(1.0, 3.35, 6.2, .5, `현재 단계: 손익 개선 ${D.phN}`, { size: 14, color: 'D7DEFF' }),
+    Im(1.0, 5.4, 1.15, 1.15, ASSET.icon), T(2.3, 5.5, 5, .5, APP.name, { size: 14, bold: true, color: 'FFFFFF' }), T(2.3, 5.9, 5.2, .5, '등급 · 레버 · 우선순위 · 손실 예방 · 영업 수익화', { size: 12, color: 'B9C3EC' })]);
+  const kp = [['영업이익률', pct(TT.opR), `인건비율 ${pct(TT.laborR)}`, C.navy], [`${D.phN} 목표(월)`, mn(D.sumT), '5대 레버 합계', '2A44D4'], ['실현(월)', mn(D.sumR), `달성 ${pct(D.sumT ? D.sumR / D.sumT * 100 : null)}`, C.green], ['방안 완료 · 진행', `${D.cnt.done} · ${D.cnt.doing}`, `40가지 중`, '7A2E8E'], ['조기경보 방문', `${D.ew.filter(a => a.visit).length}곳`, `부가수익 월 ${mn(D.ad.tot / mon)}`, 'B3261E']];
+  const s2 = slideBase('1. 요약 · 사업장 등급', ++no, r.label);
+  kp.forEach((k, i) => { const x = .45 + i * 2.5; s2.push(Rc(x, 1.15, 2.35, 1.35, i ? 'FFFFFF' : k[3], { line: i ? 'DCE3F3' : undefined, r: .12 }), T(x + .15, 1.2, 2.1, .35, k[0], { size: 11, color: i ? C.gray : 'D7DEFF', bold: true }), T(x + .15, 1.55, 2.1, .5, k[1], { size: 20, bold: true, color: i ? (k[3].length === 6 ? k[3] : C.navy) : 'FFFFFF' }), T(x + .15, 2.05, 2.1, .35, k[2], { size: 10, color: i ? C.gray : 'D7DEFF' })); });
+  s2.push(Tb(.45, 2.75, 12.45, tblRows(['등급', '기준', '사업장', '처방'], ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${TT.cnt[k]}곳`, GRADE_RX[k].join(' → ')])), [1.2, 1.8, 1, 8.45], { size: 10.5 }));
+  S.push(s2);
+  S.push(slideBase(`2. 5대 손익 레버 — 목표 · 실현 (${D.phN})`, ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => mn(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, mn(D.act[l.k].real)]))), [2, 5.05, 1, 1, 1, .9, 1.5], { size: 11 })]));
+  S.push(slideBase('3. 실행 우선순위', ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['시기', '주관 · 목표', '과제(상태)'], Object.entries(WHEN).map(([w, v]) => [v[0], `${v[2]}\n${v[3]}`, PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(' · ')])), [1.2, 2.4, 8.85], { size: 9.5 })]));
+  const bad = D.bad.slice(0, 10);
+  S.push(slideBase('4. 적자 · D · C등급 사업장과 해약 조기경보', ++no, r.label).concat([
+    bad.length ? Tb(.45, 1.15, 7.4, tblRows(['사업장', '등급', '이익률', '주요 원인'], bad.map(P => [P.site.name, CLASS[P.cls].n, pct(P.opR), causes(P).slice(0, 2).map(c => CAUSE_N[c.k]).join(' · ') || '-'])), [2.6, .9, 1, 2.9], { size: 10 }) : T(.45, 1.2, 7, .4, '해당 사업장 없음', { size: 12, color: C.gray }),
+    D.ew.length ? Tb(8.05, 1.15, 4.85, tblRows(['사업장', '신호', '면담'], D.ew.slice(0, 10).map(a => [a.s.name, `${a.n}${a.visit ? ' 방문' : ''}`, a.meet == null ? '없음' : a.meet + '일'])), [2.5, 1.15, 1.2], { size: 10 }) : T(8.05, 1.2, 4.8, .4, '조기경보 대상 없음', { size: 12, color: C.gray })]));
+  S.push(slideBase('5. 부가수익 · 영업 기회', ++no, r.label).concat([
+    Tb(.45, 1.15, 6.1, tblRows(['상품', '월 목표', '실적', '달성'], ADDON.map(a => { const tg = +D.gl.addon[a.k] || 0, v = (D.ad.by[a.k] || 0) / mon; return [a.n, mn(tg), mn(v), tg ? pct(v / tg * 100) : '-']; })), [2.4, 1.2, 1.2, 1.3], { size: 10.5 }),
+    D.opps.length ? Tb(6.75, 1.15, 6.15, tblRows(['기회', '단계', '월매출'], D.opps.slice(0, 10).map(o => [o.name, (OPP_ST[o.st] || OPP_ST.find)[0], mn(o.amt)])), [3.6, 1.1, 1.45], { size: 10 }) : T(6.75, 1.2, 6, .4, '등록한 영업 기회 없음', { size: 12, color: C.gray })]));
+  return S;
+}
+function outPlan(r, F, fm) { const name = `${fileStamp()}_${safeName(scopeName(F))}_${safeName(r.label)}_손익개선_실행계획`; if (fm === 'pptx') return outSlides(planSlides(r, F), name, 'pptx'); return outBlocks(planBlocks(r, F), name, fm); }
+async function outPlanXlsx(r, F) {
+  busy(true, '엑셀 만드는 중…');
+  try {
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('방안 진행');
+    const head = ['번호', '영역', '방안', '내용', '기대효과(월)', '효과 메모', '난이도', '시기', '상태', '담당', '기한', '연결 과제', '실현(월)', '메모'];
+    xlTitle(ws, '손익개선 방안 40가지 — 진행 현황', `${scopeName(F)} · ${fmtDs(kstNow())}`, head.length); xlHead(ws, 4, head);
+    PLAN_LIB.forEach((p, i) => { const o = planOf(p.no), tk = tasksOfPlan(p.no); xlRow(ws, 5 + i, [p.no, PLAN_AREA[p.area][0], p.n, p.d, p.eff || '', p.effT || '', p.lv, WHEN[p.when][0], PLAN_ST[o.st || 'todo'][0], o.owner || '', o.due || '', tk.length, tk.reduce((a, t) => a + (['done', 'verified'].includes(t.st) ? +t.actual || 0 : 0), 0), o.note || '']); });
+    ws.columns.forEach((c, i) => c.width = [7, 16, 26, 60, 12, 26, 7, 10, 9, 14, 11, 9, 12, 30][i]);
+    const w2 = wb.addWorksheet('레버 목표'); xlTitle(w2, '5대 손익 레버 — 단계별 목표 · 실현', scopeName(F), 7); xlHead(w2, 4, ['레버', '실행 내용', '1차 목표', '2차 목표', '3차 목표', '과제 수', '실현(월)']);
+    const gl = GOAL(), act = leverActual(); LEVERS.concat([LEVER_OTHER]).forEach((l, i) => xlRow(w2, 5 + i, [l.n, l.d].concat(PHASES.map(([pk]) => +((gl.lever[l.k] || {})[pk]) || 0), [act[l.k].n, act[l.k].real])));
+    w2.columns.forEach((c, i) => c.width = [18, 50, 13, 13, 13, 9, 13][i]);
+    const w3 = wb.addWorksheet('부가수익'); xlTitle(w3, `${r.label} 부가수익 기록`, scopeName(F), 5); xlHead(w3, 4, ['월', '사업장', '상품', '내용', '금액']);
+    Object.values(PF.sale).filter(x => monthsIn(r).includes(x.ym)).forEach((x, i) => xlRow(w3, 5 + i, [x.ym, (SITE[x.site] || {}).name || '공통', (ADDON.find(a => a.k === x.prod) || {}).n || x.prod, x.note || '', +x.amt || 0]));
+    w3.columns.forEach((c, i) => c.width = [10, 26, 16, 40, 14][i]);
+    const w4 = wb.addWorksheet('영업 기회'); xlTitle(w4, '영업 기회 파이프라인', scopeName(F), 9); xlHead(w4, 4, ['기회', '기존 고객', '유형', '직종', '예상 월매출', '단계', '담당', '다음 조치일', '소개처']);
+    Object.values(PF.opp).forEach((o, i) => xlRow(w4, 5 + i, [o.name, (SITE[o.site] || {}).name || '신규', (OPP_T[o.type] || OPP_T.etc)[0], (o.jobs || []).map(j => (JOBS[j] || {}).s || j).join('·'), +o.amt || 0, (OPP_ST[o.st] || OPP_ST.find)[0], o.owner || '', o.next || '', o.ref || '']));
+    w4.columns.forEach((c, i) => c.width = [30, 22, 18, 12, 14, 10, 12, 12, 16][i]);
+    await xlSave(wb, `${fileStamp()}_손익개선_방안_영업수익화.xlsx`); toast('엑셀을 만들었습니다');
   } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e)); } finally { busy(false); }
 }
 
@@ -5591,9 +6074,25 @@ const MANUAL = {
           ['간접비 배부', '지사 · 본사 운영비(관리인력 · 사무실 · 차량 등)를 사업장마다 매출 또는 인원 비율로 나눈 금액'],
           ['영업이익 · 이익률', '공헌이익 − 간접비 배부 = 영업이익. 영업이익 ÷ 매출 = 이익률(영업이익률)'],
           ['견적 대비', '계약할 때 견적한 월 직접원가보다 실제 원가가 몇 % 더 들었는지'],
-          ['마감', '그 달 숫자를 확정하는 것. 마감한 달은 제작자 · 관리자만 다시 열 수 있습니다']] } },
+          ['마감', '그 달 숫자를 확정하는 것. 마감한 달은 제작자 · 관리자만 다시 열 수 있습니다'],
+          ['등급 A~D', '사업장 이익률(간접비 배부 후)로 나눈 등급 — A 10% 이상 · B 6~10% · C 3~6% · D 3% 미만 · 적자. 등급마다 처방이 정해져 있습니다'],
+          ['5대 손익 레버', '① 단가 정상화 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 절감 — 손익개선 과제를 이 다섯 갈래로 모아 1~3차 목표와 비교합니다']] } },
         { tip: '모든 금액은 원 단위 · 부가세 제외로 넣습니다. 표에서 「만」은 만원 단위입니다(예: 3,077만 = 30,770,000원).' },
         { p: '화면 왼쪽 아래 「메인」 단추를 누르면 언제든 통합관리 시스템 메인화면으로 돌아갑니다.' }] },
+      { h: '손익 개선의 원리 — 이 프로그램이 따르는 방법', key: ['사업장 이익 = 단가 × 인원 − (인건비 + 법정비용 + 현장경비 + 관리비 + 손실)', '인건비율 1%p 상승 = 이익의 약 6분의 1이 사라지는 구조', '4개 영역: 단가 · 인건비 · 경비 · 손실 예방 + 영업 수익화', '가장 먼저: 사업장별 손익 집계 → 계약서 표준 조항 → 저마진 사업장 월별 관리'], blocks: [
+        { p: '용역회사는 매출의 약 4분의 3을 인건비로 쓰고 이익률은 한 자릿수입니다. 그래서 단가를 조금 덜 받거나 계획에 없던 연장 · 대체근무가 조금만 늘어도 이익이 크게 줄어듭니다. 이 프로그램은 손익을 사업장마다 나눠 보고, 새는 곳을 항목별로 찾아, 정해진 처방과 방안으로 고치도록 만들었습니다.' },
+        { table: { head: ['항목', '무엇이 들어가나', '손익이 새는 지점', '개선 레버 · 메뉴'], rows: [
+          ['단가', '월 용역료 · 추가 업무 청구', '최저임금보다 낮은 인상 · 무상 추가업무 · 감원 때 단가 미조정', '인상률 관리 · 표준 계약 조항 · 추가업무 청구 → 📑 계약·매출 · 🧮 계약 시뮬레이션'],
+          ['실지급 인건비', '기본급 · 주휴 · 연장 · 야간 · 휴일수당 · 상여', '계획보다 많은 연장 · 대체근무 · 결원 때 고비용 대체', '근무 설계 · 대체인력 풀 · 이직률 관리 → 👷 인건비·인력'],
+          ['법정비용', '4대보험 · 퇴직급여 · 연차수당', '견적 때 빠진 법정비용 · 미사용 연차수당', '견적 표준화 · 연차 계획 사용 · 정부 지원금 → 🏢 사업장 손익(법정부담)'],
+          ['현장경비', '복장 · 장비 · 소모품 · 교육 · 건강검진', '현장별 개별 구매 · 분실', '공동구매 · 재고 관리 → 🧭 개선 방안(5-1 · 5-2)'],
+          ['관리비 배분', '지사 인건비 · 차량 · 교통비 · 통신비', '비효율 순회 동선 · 반복 방문', '동선 최적화 · 서류 전산화 → 🧾 비용·간접비'],
+          ['손실', '배상 · 페널티 · 미수금 · 분쟁 · 해약', '사건사고 · 계약 해지 · 진정 · 소송', '사전 차단 체계 · 보험 · 채권 관리 · 해약 조기경보 → ⚠ 적자·손실 · 📑 계약·매출']] } },
+        { table: { head: ['순서', '먼저 할 일', '이 프로그램에서'], rows: [
+          ['1', '사업장별 손익 집계 — 모든 사업장의 실제 이익률을 알아야 처방과 재계약 협상 근거가 생김', '🏢 사업장 손익 매월 입력 · 마감 → 📊 통합 손익 등급'],
+          ['2', '계약서 표준 조항 정비 — 법정비용 연동 · 인원 변경 단가 재산정 · 손해배상 한도', '📑 계약·매출 › 표준 계약 조항 체크'],
+          ['3', '저마진 신규 사업장 월별 관리 — 결원 · 연장근로가 생기면 바로 적자', '🏢 사업장 손익 + 계획 외 연장 · 결원 지표 · 수주 심사(Go/No-Go)']] } },
+        { tip: '방안 40가지(매출 · 단가 8 · 인건비 · 법정비용 9 · 경비 · 관리비 6 · 손실 예방 5 · 영업 수익화 12)는 「🧭 개선 방안」 메뉴에 들어 있습니다. 근로자의 법적 권리(가산수당 · 연차 등)는 그대로 두고 운영 방식으로 줄이는 방안만 담았습니다.' }] },
       { h: '프로그램 여는 방법 · 설치', key: ['통합관리 시스템 메인 → 「손익관리 시스템」 카드', '웹 주소 · 윈도우 PC 프로그램 · 안드로이드 앱', '어느 기기에서 열어도 같은 아이디로 같은 자료', '「다운로드 QR」에서 설치 파일 주소를 받음'], imgs: [{ id: 'u_qr', cap: '다운로드 QR 창 — 위쪽 막대의 QR 단추',
         marks: ['웹 버전 — 사이트 주소. 휴대폰 카메라로 QR을 찍으면 바로 열립니다.', '안드로이드 앱(APK) — 휴대폰에 설치하는 파일.', '윈도우 PC 프로그램 — 바탕화면 아이콘으로 쓰는 설치 파일(.exe).', 'QR 코드 — 고른 종류의 주소가 QR로 바뀝니다.', '주소 복사 — 주소를 복사해 카카오톡 · 문자로 보냅니다.'] }], blocks: [
         { table: { head: ['기기', '여는 방법'], rows: [
@@ -5609,23 +6108,25 @@ const MANUAL = {
         { ol: ['오른쪽 위 「로그인」을 누르고 통합관리 시스템과 같은 아이디 · 비밀번호로 로그인합니다(통합관리 시스템에서 들어왔다면 이미 로그인되어 있습니다).', '「손익 담당 지정」 화면에서 ①~④를 넣고 ⑤를 누릅니다.', '담당자를 바꾸려면: 오른쪽 위 내 이름 → 「내 정보」 → 「📝 이 프로그램의 담당자 표기 열기」.'] },
         { tip: '로그인하지 않아도 이 기기에서는 쓸 수 있습니다. 다만 자료가 이 기기에만 남으므로, 실제 손익은 꼭 로그인한 뒤 입력하세요.' },
         { warn: '실제 고객사 손익 · 계약금액 · 급여는 민감한 회사 정보입니다. 공용 PC에서는 쓰고 난 뒤 로그아웃하세요(내 이름 → 「계정 · 로그아웃」).' }] },
-      { h: '메뉴 11개 한눈에 보기', key: ['위쪽 메뉴 띠에서 누르면 화면이 바뀜', '입력은 「🏢 사업장 손익」 · 「📑 계약·매출」 · 「🧾 비용·간접비」', '분석은 「📊 통합 손익」 · 「👷 인건비·인력」 · 「⚠ 적자·손실」', '대책은 「🎯 손익개선」 · 「🧮 계약 시뮬레이션」 · 「🔮 손익예측」 · 「🖨 보고서」'], imgs: [{ id: 'u_tabs', cap: '메뉴 띠 — 번호 순서가 아래 표와 같습니다' }], blocks: [
+      { h: '메뉴 13개 한눈에 보기', key: ['위쪽 메뉴 띠에서 누르면 화면이 바뀜', '입력은 「🏢 사업장 손익」 · 「📑 계약·매출」 · 「🧾 비용·간접비」', '분석은 「📊 통합 손익」 · 「👷 인건비·인력」 · 「⚠ 적자·손실」', '대책은 「🎯 손익개선」 · 「🧭 개선 방안」 · 「💼 영업 수익화」 · 「🧮 계약 시뮬레이션」 · 「🔮 손익예측」 · 「🖨 보고서」'], imgs: [{ id: 'u_tabs', cap: '메뉴 띠 — 번호 순서가 아래 표와 같습니다' }], blocks: [
         { table: { head: ['번호 · 메뉴', '하는 일', '누가 · 언제'], rows: [
-          ['① 📊 통합 손익', '전체 · 조직 · 업종별 손익, 사업장 순위, 위험 사업장, 추이', '지사장 · 대표 — 매월 마감 후'],
+          ['① 📊 통합 손익', '전체 · 조직 · 업종별 손익, 사업장 등급 A~D, 해약 조기경보, 추이', '지사장 · 대표 — 매월 마감 후'],
           ['② 🏢 사업장 손익', '사업장 × 월 매출 · 원가 입력, 저장 · 마감', '손익 담당 — 매월 1~5일'],
           ['③ 👷 인건비·인력', '인건비율 · 충원율 · 대근 · 법정수당 · 조기퇴사 비교', '운영 담당 — 매월'],
-          ['④ 📑 계약·매출', '계약기간 · 인원 · 월 도급비 · 견적 원가 · 인상 조항', '영업 · 손익 담당 — 계약 · 재계약 때'],
+          ['④ 📑 계약·매출', '계약기간 · 인원 · 월 도급비 · 견적 원가 · 인상 조항 · 표준 계약 조항 · 해약 조기경보 · 수주 심사', '영업 · 손익 담당 — 계약 · 재계약 때 · 매월 점검'],
           ['⑤ 🧾 비용·간접비', '지사 · 본사 비용 입력 → 사업장별 배부', '지사 관리 담당 — 매월'],
-          ['⑥ ⚠ 적자·손실', '적자 · 기준 미달 사업장 원인, 매출 · 비용 누수 기록', '지사장 — 매월 마감 후'],
+          ['⑥ ⚠ 적자·손실', '적자 · D · C등급 사업장 원인과 등급별 처방, 매출 · 비용 누수 기록', '지사장 — 매월 마감 후'],
           ['⑦ 🎯 손익개선', '개선과제 등록 · 진행 · 실제 개선액 · 효과 검증', '과제 담당 — 수시'],
-          ['⑧ 🧮 계약 시뮬레이션', '신규계약 적정 계약금액 · 재계약 인상률 역산', '영업 — 견적 · 재계약 전'],
-          ['⑨ 🔮 손익예측', '최저임금 인상 등 내년 손익 · 적자 전환 사업장 예측', '지사장 — 하반기'],
-          ['⑩ 🖨 보고서', '경영 손익보고서 · 명세서 · 협상 자료 · 엑셀', '보고 · 협상 때'],
-          ['⑪ ⚙ 사업장·설정', '사업장 정보 · 요율 · 기준 · 공유 서버 · 백업 · 예시 자료', '처음 한 번 · 필요할 때']] } }] },
+          ['⑧ 🧭 개선 방안', '5대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 40가지 진행 · 등급별 처방', '지사장 — 분기 · 월 점검'],
+          ['⑨ 💼 영업 수익화', '부가수익 상품 목표 · 실적 · 교차 판매 빈칸 · 영업 기회 파이프라인 · 레퍼런스', '지사장 · 영업 — 수시'],
+          ['⑩ 🧮 계약 시뮬레이션', '신규계약 적정 계약금액 · 수주 심사(Go/No-Go) · 재계약 인상률 역산', '영업 — 견적 · 재계약 전'],
+          ['⑪ 🔮 손익예측', '최저임금 인상 등 내년 손익 · 적자 전환 사업장 예측', '지사장 — 하반기'],
+          ['⑫ 🖨 보고서', '경영 손익보고서 · 손익개선 실행계획 · 명세서 · 협상 자료 · 엑셀', '보고 · 협상 때'],
+          ['⑬ ⚙ 사업장·설정', '사업장 정보 · 요율 · 등급 · 경보 기준 · 공유 서버 · 백업 · 예시 자료', '처음 한 번 · 필요할 때']] } }] },
       { h: '먼저 연습하기 — 예시 자료', key: ['가상 사업장 4곳 · 12개월 예시 자료', '모든 화면 · 보고서를 미리 눌러 볼 수 있음', '공유 서버에 올라가지 않음 · 언제든 지움', '실제 입력 전에 반드시 지우기'], imgs: [{ id: 'u_set2', cap: '⚙ 사업장·설정 › 연동 · 공유 서버 / 백업 · 예시 자료',
         marks: ['이 기기 자료 올리기 — 로그인 전에 이 기기에 넣은 자료를 회사 공유 서버로 올립니다.', '서버 자료 받기(올해) — 다른 기기 · 동료가 올린 올해 자료를 이 기기로 받습니다.', '백업 파일 받기 — 이 기기 자료 전체를 파일(.json)로 저장합니다.', '백업 파일 복원 — 저장해 둔 백업 파일을 불러옵니다.', '예시 자료 넣기 — 「예시 가람공장 · 나래빌딩 · 다온병원 · 라온물류」 12개월 자료를 넣습니다.', '예시 자료 지우기 — 예시 자료만 지웁니다(실제 입력한 자료는 그대로).'] }], blocks: [
         { ol: ['「⚙ 사업장·설정」을 누르고 아래로 내려 「💾 백업 · 예시 자료」에서 ⑤ 「예시 자료 넣기」를 누릅니다.', '「📊 통합 손익」 → 「🏢 사업장 손익」 → 「⚠ 적자·손실」 순서로 눌러 보며 이 매뉴얼의 사진과 같은지 확인합니다. 이 매뉴얼의 사진도 모두 예시 자료로 찍었습니다.', '연습이 끝나면 ⑥ 「예시 자료 지우기」를 누른 뒤 실제 사업장을 입력합니다.'] },
-        { tip: '처음 쓰는 분은 예시 자료를 넣고 「예시 나래빌딩」(이익률 4%대 · 개선관리)을 골라 아래 「사업장 손익 입력」 장을 그대로 따라 해 보세요.' }] },
+        { tip: '처음 쓰는 분은 예시 자료를 넣고 「예시 나래빌딩」(이익률 4%대 · C등급)을 골라 아래 「사업장 손익 입력」 장을 그대로 따라 해 보세요.' }] },
       { h: '한 달 업무 순서 (월 마감)', key: ['1일: 근태 · 급여 확정 → 인건비 입력', '3일: 운영비 · 청구 · 차감 · 인력지표 입력', '4일: 지사 · 본사 간접비 입력 → 배부', '5일: 검토 → 마감 → 원인 확인 → 개선과제 · 보고'], blocks: [
         { table: { head: ['시기', '할 일', '메뉴'], rows: [
           ['계약 · 재계약 때 (한 번)', '사업장 계약금액 · 기간 · 견적 원가 · 인상 조항 등록', '📑 계약·매출'],
@@ -5633,7 +6134,9 @@ const MANUAL = {
           ['매월 3일', '매출(추가 청구 · 차감) · 현장 운영비 · 리스크 비용 · 인력 지표(실투입 · 결원 · 대근 · 입퇴사 · 미수금) 입력 → 「💾 저장」', '🏢 사업장 손익'],
           ['매월 4일', '지사 · 본사 간접비 입력 → 「💾 저장 · 배부」', '🧾 비용·간접비'],
           ['매월 5일', '사업장별 숫자 검토 → 「🔒 저장 후 마감」', '🏢 사업장 손익'],
-          ['매월 5~7일', '적자 · 집중관리 사업장 원인 확인 → 개선과제 등록 → 경영 손익보고서', '⚠ 적자·손실 → 🎯 손익개선 → 🖨 보고서'],
+          ['매월 5~7일', '적자 · D · C등급 사업장 원인 · 처방 확인 → 개선과제 등록(방안 라이브러리에서) → 경영 손익보고서 · 손익개선 실행계획', '⚠ 적자·손실 → 🧭 개선 방안 → 🎯 손익개선 → 🖨 보고서'],
+          ['매월 마감 때', '사업장마다 해약 조기경보 5가지 신호 체크 — 2개 이상이면 지사장 직접 방문 · 계획 외 연장 · 연체 미수(30 · 60일) 확인', '📑 계약·매출 · 📊 통합 손익'],
+          ['분기 1회', '고객사 정례 면담 · 레버 목표 대비 실현 점검 · 방안 진행 상태 갱신 · 부가수익 실적', '📑 계약·매출 · 🧭 개선 방안 · 💼 영업 수익화'],
           ['계약 만료 120일 전', '재계약 인상률 역산 → 재계약 협상 자료', '🧮 계약 시뮬레이션 → 🖨 보고서'],
           ['매년 8월 · 12월', '최저임금 고시 · 4대보험 요율 확인 → 내년 손익예측', '⚙ 요율 마스터(관리자) → 🔮 손익예측']] } },
         { tip: '날짜는 권장 일정입니다. 지사 사정에 맞게 바꾸되 「입력 → 마감 → 원인 → 과제」 순서는 지켜야 숫자가 의미를 가집니다.' }] },
@@ -5646,7 +6149,10 @@ const MANUAL = {
         { table: { head: ['구분 · 칸', '넣을 금액'], rows: PL_GROUPS.flatMap(g => g.items.map(([k, n, d], i) => [`${i ? '' : g.ic + ' ' + g.n + ' — '}${n}`, d])) } },
         { table: { head: ['인력 · 미수 지표', '단위 · 쓰이는 곳'], rows: [
           ['실투입 인원(평균)', '명 — 충원율(실투입 ÷ 계약인원) · 1인당 공헌이익'], ['결원 일수', '일 — 충원율 경보 · 매출 차감 원인'], ['대근 시간', '시간 — 대체근무 비용률'], ['연장근로 시간(합계)', '시간 — 법정수당 비율 · 근무조 개선'],
-          ['입사 · 퇴사 · 입사 3개월 내 퇴사', '명 — 조기퇴사율(채용 · 교육 비용 누수)'], ['월말 미수금 잔액', '원 — 평균 회수기간(DSO) · 현금흐름']] } },
+          ['입사 · 퇴사 · 입사 3개월 내 퇴사', '명 — 조기퇴사율(채용 · 교육 비용 누수)'], ['월말 미수금 잔액', '원 — 평균 회수기간(DSO) · 현금흐름'],
+          ['계획 외 연장·휴일(사전승인 없음)', '시간 — 연장 · 휴일근로 사전승인제(4-1) 초과근로 리포트, 월 10시간 넘으면 경보'], ['입사 1년 미만 퇴사', '명 — 1년 미만 이직률(연 환산, 목표 18%) · 퇴직충당 환입 대상'],
+          ['30일 · 60일 이상 연체 미수금', '원 — 30일 연체 알림 · 60일 경과 시 지사장 회수(5-9)']] } },
+        { tip: '법정부담의 「1년 미만 퇴사자 퇴직충당 환입(−)」과 「고용지원금 · 세액공제 귀속(−)」은 양수로 넣으면 부담에서 뺍니다. 퇴직금은 1년 이상 근속해야 생기므로, 1년 미만 퇴사자에게 쌓아 둔 충당금은 사업장 손익으로 돌려받습니다(4-9).' },
         { tip: '페널티 · 차감은 양수(예: 300,000)로 넣습니다. 프로그램이 매출에서 뺍니다. 인원변동 정산은 증원이면 +, 감원 · 결원 차감이면 −를 붙입니다.' },
         { tip: '퇴직급여 충당은 월 급여의 1/12(약 8.33%)입니다. 급여대장에 없으면 「🧮 인원·시간으로 인건비 계산」이 요율 마스터 기준으로 계산해 줍니다.' }] },
       { h: '사업장 손익 입력 ③ — 인력 지표 · 저장 · 마감', key: ['「💾 저장」 = 작성 중(언제든 고침)', '「🔒 저장 후 마감」 = 그 달 확정', '마감한 달은 제작자 · 관리자만 재오픈', '오른쪽 「최근 12개월」 행을 누르면 그 달로 이동'], imgs: [{ id: 'u_site2', cap: '입력 화면 아래쪽 — 인력 지표 · 메모 · 저장 단추',
@@ -5661,46 +6167,68 @@ const MANUAL = {
         { warn: '감시적 근로자 승인은 실제로 승인받은 사업장만 체크하세요. 승인 없이 체크하면 인건비가 적게 계산되어 손익이 실제보다 좋게 보입니다.' }] },
       { h: '계약 · 매출 등록', key: ['사업장마다 계약 1건(기간 · 인원 · 월 도급비)', '견적 월 직접원가를 넣어야 「견적 대비」 분석이 됨', '인상 반영 조항 · 최근 인상률 → 재계약 · 예측에 사용', '계약 목록은 종료일 빠른 순 · 120일 이내 D-표시'], imgs: [{ id: 'u_ct', cap: '📑 계약 · 매출 — 왼쪽: 계약 정보 입력, 오른쪽: 계약 목록',
         marks: ['계약 상태 — 운영 중 · 입찰·재계약 협상 · 해약 위험 · 종료·해약.', '계약인원(명) — 충원율 계산의 기준입니다.', '계약 시작일 · 종료일 — 종료 120일 전부터 「📊 통합 손익」에 재계약 알림이 나옵니다.', '월 도급비(부가세 제외) — 필수. 「계약(견적) 기준 채우기」의 기본 도급비가 됩니다.', '견적(계약 반영) 월 직접원가 — 인건비 · 법정부담·충당 · 운영비 · 관리비율 · 이윤율. 견적시스템에서 계산한 값을 그대로 옮깁니다.', '인상 반영 조항 — 자동 반영(물가 · 최저임금 연동) · 협의 반영(재계약 시) · 조항 없음. 옆 칸에 최근 계약 인상률과 적용연도.', '견적 이익률 — 월 도급비와 견적 원가로 자동 계산됩니다.', '💾 계약 저장.', '계약 목록 — 행을 누르면 그 사업장 계약이 왼쪽에 열립니다. 최근 3개월 실적 이익률 · 인상 반영률을 함께 봅니다.'] }], blocks: [
-        { ol: ['「📑 계약·매출」에서 위쪽 사업장을 고릅니다.', '①~⑥을 넣습니다. 고객사 계약 담당 · 견적 근거(견적시스템 번호) · 메모(재계약 쟁점)도 적어 두면 협상 때 편합니다.', '⑦ 견적 이익률을 확인하고 ⑧ 「💾 계약 저장」.'] },
+        { ol: ['「📑 계약·매출」에서 위쪽 사업장을 고릅니다.', '①~⑥을 넣습니다. 고객사 계약 담당 · 견적 근거(견적시스템 번호) · 메모(재계약 쟁점)도 적어 두면 협상 때 편합니다.', '⑦ 견적 이익률을 확인하고, 아래 「표준 계약 조항 · 해약 조기경보」(다음 장)까지 체크한 뒤 ⑧ 「💾 계약 저장」.'] },
         { tip: '인상 반영률 = 계약 인상률 ÷ 그해 최저임금 인상률. 100% 미만이면 최저임금이 오른 만큼 단가를 못 올렸다는 뜻이라 경보가 나옵니다.' }] },
+      { h: '계약 점검 — 표준 조항 · 해약 조기경보 · 수주 심사', key: ['단가는 협상력보다 계약서 조항에서 결정됨 — 한 번 넣으면 매년 자동 작동', '표준 조항 8가지 중 몇 개가 들어갔는지 사업장마다 체크', '조기경보 신호 2개 이상 → 지사장 직접 방문 · 분기 1회 정례 면담', '관리손익 3% 미만 수주는 본사 승인(Go/No-Go)'], imgs: [{ id: 'u_ct2', cap: '📑 계약 · 매출 — 계약 정보 아래쪽: 표준 조항 · 조기경보 · 수주 심사',
+        marks: ['표준 계약 조항 8가지 — 3-1 법정비용 연동 · 3-2 인원 변경 단가 재산정 · 3-3 업무 범위표 · 추가업무 유상화 · 3-4 결원 공제 기준 · 3-5 다년 계약 · 3-6 원가 내역서 · 3-8 공휴일 비용 · 5-7 손해배상 한도. 들어간 조항을 체크합니다(초록).', '업무 범위표(3-3) — 계약 업무와 범위 밖 업무를 적습니다. 범위 밖 업무(행사 지원 · 추가 순찰 · 제설 등)는 건별 견적으로 청구합니다.', '해약 조기경보 신호 5가지 — Complaint 2회 이상 · 담당자 교체 · 입찰 공고 · 감원 · 단가 인하 요청 · 연락 감소. 해당하면 체크(빨강).', '조기경보 점검일 — 매월 마감 때 점검한 날.', '고객사 정례 면담일 — 분기 1회 이상. 92일이 지나면 「📊 통합 손익」에 면담 알림.', '감시적 근로자 승인 사업장과 승인 요건 점검일 — 연 1회 휴게 · 수면 · 업무 강도 요건을 점검(4-5). 1년이 지나면 경보.', '수주 심사(3-7) · 재계약 목표 인상률 — 관리손익이 기준(3%) 미만이면 「조건부 — 본사 승인」, 적자면 「No-Go」. 재계약 목표는 최저임금 인상률 + 0.5%p(B등급 기준).'] }], blocks: [
+        { table: { head: ['표준 조항', '왜 필요한가'], rows: CLAUSES.map(x => [`${x.no} ${x.n}`, x.d]) } },
+        { ol: ['계약 정보 아래 ①에서 이미 계약서에 들어 있는 조항을 체크합니다. 빠진 조항은 다음 재계약 때 표준 조항으로 제안합니다.', '②에 업무 범위표를 적어 두면 범위 밖 업무를 청구할 근거가 됩니다.', '매월 마감 때 ③ 신호를 체크하고 ④에 날짜를 넣습니다. 2개 이상이면 저장할 때 계약 상태가 「해약 위험」으로 바뀌고 「📊 통합 손익」에 「방문」으로 표시됩니다.', '고객사와 면담한 날을 ⑤에 넣습니다.', '⑦에서 수주 심사 결과와 재계약 목표 인상률을 확인하고 「💾 계약 저장」.'] },
+        { tip: '저마진으로 수주한 신규 사업장은 개시 전에 3-3(추가업무 유상화)과 3-4(결원 공제 기준)를 고객사와 합의해 두는 것이 적자를 막는 가장 빠른 방법입니다.' },
+        { warn: '해약 1건은 그 계약의 연간 이익 전체를 없앱니다. 신호가 2개 이상이면 미루지 말고 지사장이 직접 방문하세요.' }] },
       { h: '비용 · 간접비 입력과 배부', key: ['지사 비용은 그 조직 아래 사업장에만', '본사 공통비는 그 달 손익을 넣은 모든 사업장에', '배부 기준: 매출액 비율 또는 인원 비율', '입력하지 않은 달은 매출의 3%로 추정 배부'], imgs: [{ id: 'u_cost', cap: '🧾 비용 · 간접비 — 왼쪽: 간접비 입력, 오른쪽: 사업장별 배부 결과',
         marks: ['월 고르기 — 간접비를 넣을 달.', '구분 — 지사(그 조직 아래 사업장만) / 본사 공통(모든 사업장).', '조직 — 지사 비용이면 어느 지사인지 고릅니다.', '항목 — 예: 지사 관리인력 인건비, 사무실 임차료, 차량 · 출장비.', '금액(원, 부가세 제외).', '＋ 항목 추가 — 한 줄 더.', '📋 표준 항목 넣기 — 자주 쓰는 항목 이름을 한 번에 넣습니다.', '⎘ 지난달 복사 — 지난달 간접비를 가져옵니다.', '배부 기준 — 매출액 비율 / 인원 비율.', '💾 저장 · 배부 — 저장하면 오른쪽 결과와 모든 사업장 영업이익이 다시 계산됩니다.', '배부 결과 — 사업장마다 받은 간접비와 매출 대비 %.'] }], blocks: [
         { ol: ['「🧾 비용·간접비」에서 ① 달을 고릅니다.', '⑥ 또는 ⑦로 줄을 만들고 ②~⑤를 넣습니다. 지난달과 비슷하면 ⑧.', '⑨ 배부 기준을 고르고 ⑩ 「💾 저장 · 배부」.', '⑪에서 사업장별 배부액을 확인합니다.'] },
         { tip: '특정 사업장에만 쓴 비용(그 고객사 영업비 등)은 간접비가 아니라 그 사업장 「🏢 사업장 손익 › 현장 운영비」에 넣습니다.' },
         { p: '간접비를 넣지 않은 달은 매출의 3%(설정값)로 추정해 나누고 「추정」이라고 표시합니다. 추정이 많으면 영업이익이 실제와 다를 수 있으니 매달 넣는 것이 좋습니다.' }] },
-      { h: '통합 손익 보기 (대시보드)', key: ['기간 · 조직 · 업종으로 거르기', '사업장별 손익은 이익률 낮은 순', '위험 사업장 4단계: 적자 · 집중관리 · 개선관리 · 정상', '행을 누르면 그 사업장 손익 입력 화면으로'], imgs: [{ id: 'u_dash', cap: '📊 통합 손익 — 위쪽',
-        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 — ◀ ▶로 앞뒤 기간 이동, 「최근 마감월」로 돌아오기.', '회사 · 조직 — 에스텍 그룹 전체 · 회사 · 지사를 고릅니다.', '업종 — 보안 · 미화 · 시설 · 주차 등.', '핵심 지표 — 영업이익률 · 총매출 · 공헌이익 · 인건비율 · 적자/집중관리 수 · 손익개선 실현액.', '사업장별 손익 — 이익률 낮은 순. 행을 누르면 그 사업장 「🏢 사업장 손익」으로 갑니다. 「경보」 칸에 주의 사항이 나옵니다.', '위험 사업장 분류 — 4단계별 사업장 수와 해야 할 조치.'] },
-        { id: 'u_dash2', cap: '📊 통합 손익 — 아래쪽',
-          marks: ['최근 12개월 — 매출(파랑) · 직접원가(회색) 막대와 영업이익률(주황 선).', '원가 구성 — 매출 대비 인건비 · 법정부담 · 운영비 · 리스크 · 간접비 · 영업이익 비율.', '계약 만료 · 재계약 — 120일 안에 끝나는 계약과 최근 3개월 이익률. 「🧮 인상률」로 바로 계산.', '바로가기 — 개선과제 · 적자 원인 · 내년 예측.'] }], blocks: [
-        { table: { head: ['분류(기본 기준)', '뜻', '할 일'], rows: ['loss', 'focus', 'improve', 'normal'].map(k => [CLASS[k].n, k === 'loss' ? '영업이익 0 미만' : k === 'focus' ? '이익률 3% 미만' : k === 'improve' ? '이익률 3~5%' : '이익률 5% 이상', CLASS[k].act]) } },
-        { tip: '기준값(3% · 5%)은 초기 예시입니다. 실제 자료가 3개월쯤 쌓이면 관리자가 「⚙ 사업장·설정 › 경보 기준」에서 조정합니다.' }] },
-      { h: '인건비 · 인력 분석', key: ['인건비율 높은 사업장부터', '충원율 · 대근 비용률 · 법정수당 비율 · 조기퇴사율', '주황 = 주의, 빨강 = 경보', '「인건비 구조 개선 체크」로 대책 찾기'], imgs: [{ id: 'u_labor', cap: '👷 인건비 · 인력',
-        marks: ['핵심 지표 — 인건비 + 법정부담, 계약인원 충족률, 대체근무 비용률, 법정수당 비율, 3개월 내 퇴사율, 채용 중복 · 교육기간 인건비.', '사업장별 표 — 인건비율(아래 작은 글씨 = 견적보다 몇 %p 높은지). 행을 누르면 그 사업장 손익으로.', '인건비 구조 개선 체크 — 근무조 재설계 · 감시적 근로자 승인 · 연차 사용촉진 · 대근 · 비과세 · 조기퇴사 점검.'] }], blocks: [
-        { table: { head: ['지표', '계산', '기본 경보'], rows: [['충원율', '실투입 평균 인원 ÷ 계약인원', '98% 미만 주의 · 95% 미만 경보'], ['대근 비용률', '대근 · 대체근무 ÷ 직접인건비', '5% 초과 주의 · 10% 초과 경보'], ['인건비율', '(직접인건비 + 법정부담) ÷ 매출, 견적 인건비율과 비교', '견적 +2%p 주의 · +5%p 경보'], ['조기퇴사율', '입사 3개월 내 퇴사 ÷ 입사', '20% 주의 · 30% 경보']] } },
+      { h: '통합 손익 보기 (대시보드)', key: ['기간 · 조직 · 업종으로 거르기', '사업장별 손익은 이익률 낮은 순', '사업장 등급 A~D · 적자와 등급별 처방', '해약 조기경보 · 연체 미수 · 부가수익까지 한 화면'], imgs: [{ id: 'u_dash', cap: '📊 통합 손익 — 위쪽',
+        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 — ◀ ▶로 앞뒤 기간 이동, 「최근 마감월」로 돌아오기.', '회사 · 조직 — 에스텍 그룹 전체 · 회사 · 지사를 고릅니다.', '업종 — 보안 · 미화 · 시설 · 주차 등.', '핵심 지표 — 영업이익률 · 총매출 · 공헌이익 · 인건비율 · 적자 · D등급 수(아래에 C · B · A) · 손익개선 실현액.', '사업장별 손익 — 이익률 낮은 순. 행을 누르면 그 사업장 「🏢 사업장 손익」으로 갑니다. 「경보」 칸에 주의 사항이 나옵니다.', '사업장 등급 A~D · 적자 — 등급마다 사업장 수와 처방.'] },
+        { id: 'u_dash2', cap: '📊 통합 손익 — 오른쪽 아래',
+          marks: ['계약 만료 · 재계약 — 120일 안에 끝나는 계약과 최근 3개월 이익률. 「🧮 인상률」로 바로 계산.', '해약 조기경보 · 정례 면담 — 신호 2개 이상(방문) · 신호 있음 · 면담 92일 경과 사업장. 「📑 점검」을 누르면 그 사업장 계약 화면으로 갑니다.', '현금흐름 · 개선 · 부가수익 — 미수금 · 회수기간 · 30/60일 연체 · 부가수익 목표 대비 · 개선과제 실현 · 인상 반영률.', '바로가기 — 개선과제 · 적자 원인 · 내년 예측 · 개선 방안 · 영업 수익화.'] }], blocks: [
+        { table: { head: ['등급(기본 기준)', '이익률', '처방'], rows: ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, CLASS[k].g, GRADE_RX[k].join(' → ')]) } },
+        { tip: '등급 기준(3% · 6% · 10%)은 관리자가 「⚙ 사업장·설정 › 경보 기준」에서 조정합니다. 이익률은 지사 · 본사 간접비를 나눈 뒤의 영업이익률입니다.' }] },      { h: '인건비 · 인력 분석', key: ['인건비율 높은 사업장부터', '충원율 · 대근 비용률 · 법정수당 비율 · 조기퇴사율', '주황 = 주의, 빨강 = 경보', '「인건비 구조 개선 체크」로 대책 찾기'], imgs: [{ id: 'u_labor', cap: '👷 인건비 · 인력',
+        marks: ['핵심 지표 — 인건비 + 법정부담, 계약인원 충족률, 대체근무 비용률, 법정수당 비율, 3개월 내 퇴사율, 채용 중복 · 교육기간 인건비, 1년 미만 이직률, 계획 외 연장 · 휴일.', '사업장별 표 — 인건비율(아래 작은 글씨 = 견적보다 몇 %p 높은지). 행을 누르면 그 사업장 손익으로.', '인건비 구조 개선 체크 — 연장 · 휴일 사전승인제 · 대체인력 풀 · 근무형태 재설계 · 감시단속 승인 유효성 · 이직률 · 연차 사용촉진 · 지원금 · 퇴직충당 환입(4-1~4-9).'] }], blocks: [
+        { table: { head: ['지표', '계산', '기본 경보'], rows: [['1년 미만 이직률(4-6)', '입사 1년 미만 퇴사 ÷ 평균 인원, 연 환산', '목표 18% · 24% 넘으면 경보'], ['계획 외 연장 · 휴일(4-1)', '사전승인 없이 한 연장 · 휴일근로 시간', '사업장 월 10시간 초과 주의'], ['충원율', '실투입 평균 인원 ÷ 계약인원', '98% 미만 주의 · 95% 미만 경보'], ['대근 비용률', '대근 · 대체근무 ÷ 직접인건비', '5% 초과 주의 · 10% 초과 경보'], ['인건비율', '(직접인건비 + 법정부담) ÷ 매출, 견적 인건비율과 비교', '견적 +2%p 주의 · +5%p 경보'], ['조기퇴사율', '입사 3개월 내 퇴사 ÷ 입사', '20% 주의 · 30% 경보']] } },
         { p: '실투입 · 결원 · 대근 시간은 「🏢 사업장 손익」의 인력 지표에서 들어옵니다. 근태관리 연동이 켜지면 자동으로 들어옵니다.' }] },
-      { h: '적자 · 손실 — 원인 찾기와 누수 기록', key: ['적자 · 기준 미달 사업장마다 원인을 큰 순서로', '원인 = 계약(견적) 대비 항목별 차이', '카드에서 바로 개선과제 등록 · 인상률 역산', '매출 · 비용 누수는 발견 → 조치 → 회수'], imgs: [{ id: 'u_loss', cap: '⚠ 적자 · 손실 — 원인 분석 카드',
-        marks: ['사업장 카드 — 분류(적자 · 집중관리 · 개선관리)와 매출 · 영업이익 · 견적 대비 원가, 아래로 원인(큰 순서)과 해야 할 조치.', '🎯 개선과제 등록 — 이 사업장 · 원인으로 과제 등록 창을 엽니다.', '🧮 인상률 역산 — 재계약 때 필요한 인상률을 계산합니다.', '🏢 손익 보기 — 이 사업장 월 손익 입력 화면으로 갑니다.'] },
+      { h: '적자 · 손실 — 원인 찾기 · 처방 · 누수 기록', key: ['적자 · D · C등급 사업장마다 원인을 큰 순서로 · 등급별 처방', '원인 = 계약(견적) 대비 항목별 차이', '카드에서 바로 개선과제 등록 · 인상률 역산', '매출 · 비용 누수는 발견 → 조치 → 회수'], imgs: [{ id: 'u_loss', cap: '⚠ 적자 · 손실 — 원인 분석 카드',
+        marks: ['사업장 카드 — 등급(적자 · D · C)과 매출 · 영업이익 · 견적 대비 원가, 아래로 원인(큰 순서), 등급별 처방, 해약 조기경보 · 빠진 표준 조항.', '🎯 개선과제 등록 — 이 사업장 · 원인으로 과제 등록 창을 엽니다.', '🧮 인상률 역산 — 재계약 때 필요한 인상률을 계산합니다.', '🏢 손익 보기 — 이 사업장 월 손익 입력 화면으로 갑니다.'] },
         { id: 'u_loss2', cap: '⚠ 적자 · 손실 — 매출 · 비용 누수 기록',
           marks: ['사업장 — 누수가 생긴 사업장.', '유형 — 매출 누수(미청구 · 무상 제공) · 인건비 누수(근태 ↔ 급여 불일치) · 운영비 누수 · 관리 누수 · 금융 누수(장기 미수).', '발견일.', '내용 — 예: 11월 행사 지원 2명 × 8시간 청구 누락. 옆 칸에 금액(추정 포함).', '＋ 누수 기록 — 아래 목록에 추가. 목록에서 상태를 발견 → 조치 → 회수·청구로 바꿉니다.', '누수 유형별 합계 — 유형마다 찾는 방법과 금액.'] }], blocks: [
         { table: { head: ['원인 이름', '뜻 · 확인할 것'], rows: Object.entries(CAUSE_N).map(([k, n]) => [n, k === 'lab' ? '견적 인건비보다 많이 씀 — 법정수당 · 대근 · 인원 초과' : k === 'leg' ? '4대보험 · 퇴직충당이 견적보다 많음 — 요율 인상 · 급여 증가' : k === 'opx' ? '피복 · 소모품 · 장비 · 차량이 견적보다 많음' : k === 'risk' ? '클레임 배상 · 사고 · 노무분쟁 · 대손' : k === 'rev' ? '결원 차감 · 페널티 · 추가업무 미청구로 매출이 계약보다 적음' : '지사 · 본사 간접비 부담이 큼']) } },
-        { p: '개선이 어려운 사업장은 계약조건 재협상 · 운영방식 재검토(업무범위 · 근무형태 · 인원)로 넘어갑니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.' }] },
+        { table: { head: ['등급', '처방 순서'], rows: ['D', 'C', 'loss'].map(k => [CLASS[k].n, GRADE_RX[k].join(' → ')]) } },
+        { p: 'D등급은 업무량 기준 재산정 → 단가 재협상 → 인원 재배치 순서로 개선하고, 개선할 수 없으면 대체 수주를 확보한 뒤 단계적으로 정리합니다. 개선이 어려운 사업장은 계약조건 재협상 · 운영방식 재검토(업무범위 · 근무형태 · 인원)로 넘어갑니다. 해약 · 이탈 사업장은 계약 메모에 원인(단가 · 품질 · 관계)을 남겨 다음 영업에 반영하세요.' }] },
       { h: '손익개선 과제 관리', key: ['과제 = 원인 · 목표 개선액 · 담당 · 기한', '계획 → 진행 → 완료 → 효과 검증', '효과 검증은 실제 개선액 + 증빙이 있어야 함', '연간 환산 · 분류별 실적 자동 집계'], imgs: [{ id: 'u_improve', cap: '🎯 손익개선 — 과제 목록 · 실적',
         marks: ['상태 거르기 — 전체 · 계획 · 진행 · 완료 · 효과 검증 · 중단.', '＋ 개선과제 등록.', '실적 카드 — 손익개선 실현액(월) · 과제 수 · 추가매출 효과 · 비용 감소 효과 · 연간 환산.', '과제 행 — 누르면 고치기 창이 열립니다. 진행률 막대와 상태 표시.', '분류별 실적 — 계약단가 인상 · 추가매출 · 연장근무 · 대근 · 구매 절감 등 목표 대비 실현.'] },
         { id: 'u_task', cap: '🎯 손익개선 과제 등록 창',
           marks: ['사업장 — 비우면 「전사 · 공통」 과제.', '분류 — 계약단가 인상 · 추가매출 · 연장근무 · 대체근무 · 구매 · 채용·이직 · 근무조 · 누수 · 클레임 · 수금 · 관리조직 · 기타.', '과제명 — 무엇을 어떻게(예: 정문 야간 연장근무 월 60시간 → 20시간).', '목표 개선액(월) — 한 달에 얼마나 좋아지게 할지.', '실제 개선액(월, 증빙) — 실행 후 확인한 금액.', '상태 — 계획 · 진행 · 완료 · 효과 검증 · 중단.', '증빙 — 계약서 · 급여자료 · 근태자료 · 구매내역 등 근거.', '저장.'] }], blocks: [
         { ol: ['「⚠ 적자·손실」 카드의 「🎯 개선과제 등록」 또는 여기 ② 「＋ 개선과제 등록」을 누릅니다.', '사업장 · 분류 · 과제명 · 원인 · 개선 전 월 영업이익 · 목표 개선액 · 담당자 · 시작일 · 완료 예정일을 넣고 「저장」.', '진행되면 과제 행을 눌러 진행률 · 상태를 바꿉니다. 늦어지면 「지연 사유」를 적습니다.', '끝나면 실제 개선액과 증빙을 넣고 상태를 「효과 검증」으로 바꿉니다.'] },
         { tip: '일회성 효과(한 번 회수한 미청구 금액 등)는 「일회성 효과」를 체크해야 연간 환산에서 12배가 되지 않습니다. 같은 효과를 여러 과제에 중복으로 넣지 마세요.' }] },
+      { h: '개선 방안 — 5대 레버 목표 · 실행 우선순위 · 방안 40가지', key: ['레버 ① 단가 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 — 1·2·3차 월 목표', '과제 분류가 레버로 모여 목표 대비 실현이 자동 집계', '실행 우선순위: 1분기 → 상반기 → 하반기 → 다음 해 · 상시', '방안마다 상태 · 담당 · 기한, 「🎯 과제로」 한 번에 과제 등록'], imgs: [{ id: 'u_plan', cap: '🧭 개선 방안 — 위쪽: 레버 목표 · 실현, 실행 우선순위',
+        marks: ['요약 — 현재 단계 목표(월) · 레버 실현액 · 방안 진행(완료 · 진행) · 방안과 연결된 과제 수.', '현재 단계 — 1차 · 2차 · 3차 중 지금 단계를 고르면 진척 막대가 그 단계 목표와 비교됩니다.', '레버별 1 · 2 · 3차 목표(월, 원) — 지사 전략자료의 목표를 넣습니다.', '과제 · 과제 목표 · 실현(월) — 「🎯 손익개선」 과제가 분류에 따라 레버로 모입니다.', '진척 — 현재 단계 목표 대비 실현 비율.', '💾 레버 목표 저장.', '실행 우선순위 — 시기별(1분기 · 상반기 · 하반기 · 다음 해 이후 · 상시) 과제와 상태. ★는 지사 공통 과제.'] },
+        { id: 'u_plan2', cap: '🧭 개선 방안 — 아래쪽: 방안 라이브러리 40가지',
+          marks: ['영역 — 매출 · 단가 · 인건비 · 법정비용 · 경비 · 관리비 · 손실 예방 · 영업(기존 고객 · 새 시장 · 그룹 기반).', '시기 · 상태 · 찾기로 거르기.', '번호 · 방안 · 내용 — 문서 번호(3-1 ~ 6-12) 그대로.', '기대효과(월, 추정) — 지사 월 계약고 기준 추정치. 사업장별 산정 항목은 글로 표시.', '상태 · 담당 · 기한 — 미착수 · 진행 · 완료 · 해당 없음.', '✏ 상태 — 상태 · 담당 · 기한 · 메모(본사 건의 결과 등)를 바꿉니다.', '🎯 과제로 — 방안 이름 · 분류 · 기대효과가 채워진 개선과제 창을 엽니다. 사업장 · 원인 · 기한을 넣고 저장.'] }], blocks: [
+        { table: { head: ['레버', '실행 내용', '들어가는 과제 분류'], rows: LEVERS.map(l => [l.n, l.d, l.cats.map(c => TASK_CAT[c][0]).join(' · ')]).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '추가매출 · 누수 · 클레임 · 수금 · 법정비용 · 관리조직 · 기타']]) } },
+        { table: { head: ['시기', '주관', '목표', '과제'], rows: Object.entries(WHEN).map(([w, v]) => [v[0], v[2], v[3], PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => p.no + ' ' + p.n)).join(', ')]) } },
+        { ol: ['처음 한 번: 레버 표에 1 · 2 · 3차 월 목표를 넣고 「💾 레버 목표 저장」, 현재 단계를 고릅니다.', '방안 라이브러리에서 지사에 맞는 방안을 골라 「✏ 상태」로 진행 · 담당 · 기한을 정합니다. 맞지 않는 방안은 「해당 없음」.', '실행할 방안은 「🎯 과제로」를 눌러 사업장별 개선과제로 등록합니다(과제명 앞에 번호가 붙음).', '매월 과제의 실제 개선액을 넣으면 레버 실현과 진척이 자동으로 바뀝니다. 분기마다 방안 상태를 갱신합니다.', '보고는 「🖨 보고서 › 손익개선 실행계획」(Word · PDF · PPT)과 「방안 · 영업 수익화(엑셀)」.'] },
+        { tip: '비용이 들지 않고 지사가 바로 할 수 있는 1분기 과제(연장 사전승인제 · 추가업무 유상화 · 결원 공제 기준 · 지원금 확인)부터 시작하고, 본사 결재가 필요한 조항 · 제도는 상반기 안에 건의합니다.' },
+        { warn: '기대효과 금액은 추정치입니다. 사업장별 손익을 집계한 뒤 실제 금액으로 과제 목표를 바꾸세요. 근로자의 법적 권리는 그대로 두고 운영 방식으로 줄이는 방안만 실행합니다.' }] },
+      { h: '영업 수익화 — 부가수익 · 교차 판매 · 영업 기회', key: ['기존 고객에 서비스를 더하는 것이 신규 고객보다 비용이 훨씬 적음', '부가수익 상품 6가지 월 목표 · 실적', '교차 판매 빈칸: 사업장 × 직종 표에서 「＋」를 누르면 영업 기회', '영업 기회 파이프라인: 발굴 → 제안 → 협상 → 수주'], imgs: [{ id: 'u_sales', cap: '💼 영업 수익화 — 왼쪽: 부가수익, 오른쪽: 영업 기회 · 교차 판매',
+        marks: ['요약 — 부가수익(기간) · 영업 기회(진행) · 수주 · 교차 판매 빈칸 수.', '부가수익 상품 — 단기인력 · 특수 미화 · 방역 · 장비 · 장구 대여 · 관리 서비스 · 안전보건 대행 · 기타. 월 목표를 넣고 「💾 상품 목표 저장」.', '부가수익 기록 — 사업장 · 월 · 상품 · 금액 · 내용을 넣고 「＋ 기록」.', '영업 기회 파이프라인 — 단계별 건수 · 금액, 「＋ 영업 기회」로 등록, 행을 누르면 고치기.', '교차 판매 빈칸 — ● 계약 중인 직종, ＋ 아직 계약하지 않은 직종. ＋를 누르면 그 사업장 · 직종으로 영업 기회 창이 열립니다.'] },
+        { id: 'u_opp', cap: '🧭 영업 기회 등록 창',
+          marks: ['고객 · 기회 이름.', '기존 고객 사업장(교차 판매면 자동 선택) · 유형(6-1 교차 판매 ~ 6-9 해외사업부 연계).', '직종 — 제안할 직종.', '예상 월매출 · 단계 · 담당 · 다음 조치일.', '소개한 지사 · 계열사 — 수주하면 성과 배분(6-10) 대상으로 집계.', '저장.'] }], blocks: [
+        { table: { head: ['유형', '내용 · 수익 구조'], rows: PLAN_LIB.filter(p => /^6-/.test(p.no)).map(p => [`${p.no} ${p.n}`, `${p.d} — ${p.effT}`]) } },
+        { ol: ['「💼 영업 수익화」에서 부가수익 상품별 월 목표를 넣고 저장합니다.', '부가수익이 생기면 「부가수익 기록」에 넣습니다. 사업장 매출로도 잡으려면 「🏢 사업장 손익」의 추가인력 · 장비 · 부가서비스 칸에도 같은 금액을 넣습니다.', '교차 판매 빈칸 표에서 ＋를 눌러 제안할 기회를 만들고, 빈칸이 여러 개인 사업장은 통합도급(FM) 패키지로 묶어 제안합니다.', '영업 기회는 단계와 다음 조치일을 계속 고쳐 나갑니다. 다음 조치일이 지나면 빨간 글씨로 표시됩니다.', 'A등급 사업장은 「레퍼런스 후보」에 나옵니다 — 운영 사례집 · 고객 추천서로 입찰 · 제안서에 활용합니다(6-12).'] },
+        { warn: '파견과 도급을 함께 제안할 때는 고객사의 직접 지휘 여부에 따라 불법파견 판단이 달라집니다. 계약 형태별 업무 지시 체계를 분리하세요.' }] },
       { h: '계약 시뮬레이션 — 적정 계약금액 · 재계약 인상률', key: ['적정 계약금액 = 총예상원가 ÷ (1 − 목표이익률)', '원가에 %를 더하는 방식보다 정확', '재계약: 최근 3개월 실적 + 최저임금 · 요율 · 물가', '필요 인상률 · 최소 인상률을 함께 보여 줌'], imgs: [{ id: 'u_sim', cap: '🧮 계약 시뮬레이션 — 왼쪽: 신규계약, 오른쪽: 재계약',
-        marks: ['적용 연도 — 그해 최저임금 · 요율로 계산합니다.', '근무형태 — 고르면 유급 · 연장 · 야간 · 휴일시간이 채워집니다(인원 · 시급 칸도 확인).', '감시적 근로자 승인 여부.', '계산 결과 — 1인 급여 · 법정부담 → 총예상원가 → 적정 계약금액(월)과 1인당 · 시간당 단가. 「제시(입찰) 금액」을 넣으면 그 금액의 이익률도 나옵니다.', '재계약 사업장 — 손익을 입력한 사업장을 고르고 재계약 적용 연도 · 최저임금 인상률 · 연동 비율 · 물가 · 목표 이익률을 확인.', '재계약 결과 — 현재(3개월 평균)와 내년 예상, 목표이익률 확보에 필요한 인상률, 지금 이익 금액을 지키는 최소 인상률.'] }], blocks: [
+        marks: ['적용 연도 — 그해 최저임금 · 요율로 계산합니다.', '근무형태 — 고르면 유급 · 연장 · 야간 · 휴일시간이 채워집니다(인원 · 시급 칸도 확인).', '감시적 근로자 승인 여부.', '계산 결과 — 1인 급여 · 법정부담 → 총예상원가 → 적정 계약금액(월)과 1인당 · 시간당 단가. 「제시(입찰) 금액」을 넣으면 그 금액의 이익률과 수주 심사(Go/No-Go) 결과도 나옵니다.', '재계약 사업장 — 손익을 입력한 사업장을 고르고 재계약 적용 연도 · 최저임금 인상률 · 연동 비율 · 물가 · 목표 이익률을 확인.', '재계약 결과 — 현재(3개월 평균)와 내년 예상, 목표이익률 확보에 필요한 인상률, 지금 이익 금액을 지키는 최소 인상률.'] }], blocks: [
         { p: '예: 월 예상원가 4,500만원 · 목표 8% → 4,500만원 ÷ 0.92 = 약 4,891만원 이상. 원가에 8%를 더하는 방식(4,500만원 × 1.08 = 4,860만원)은 실제 이익률이 약 7.4%에 그칩니다.' },
         { ol: ['신규 견적: 왼쪽에서 인원 · 근무형태 · 시급 · 수당 · 운영비 · 간접비율 · 목표 이익률을 넣고 「적정 계약금액」을 봅니다.', '재계약: 오른쪽에서 사업장을 고르면 최근 3개월 실적으로 필요 인상률이 바로 계산됩니다.', '고객사에 낼 자료는 「🖨 보고서 › 재계약 협상 자료」(내부 이익률 숨김)로 만듭니다.'] }] },
       { h: '손익예측 — 내년 손익 미리 보기', key: ['최저임금 인상률 · 연동 비율 · 물가 · 단가 반영을 넣음', '사업장별 내년 예상 월 이익 · 이익률', '빨간 행 = 적자로 바뀌는 사업장', '필요 인상률 → 재계약 · 개선과제로 연결'], imgs: [{ id: 'u_fc', cap: '🔮 손익예측',
         marks: ['예측 연도와 가정 — 최저임금 인상률 · 인건비 연동 비율 · 운영비 물가 · 계약단가 반영 방식 · 단가 인상률 · 이직률 증가.', '예측 요약 — 내년 예상 영업이익률 · 월 매출 · 월 영업이익 · 적자 전환 사업장 · 법정부담 요율.', '현재 vs 예상 월 영업이익 차트.', '사업장별 표 — 인상조항 · 현재/예상 이익 · 목표 이익률에 필요한 인상률.'] }], blocks: [
         { p: '기준은 최근 3개월 월 평균입니다. 인건비는 최저임금 인상률 × 연동 비율만큼, 법정부담은 인건비 증가 + 요율 변화만큼, 운영비는 물가만큼 오른다고 보고 계산합니다. 적자로 바뀌는 사업장은 「🧮 계약 시뮬레이션 › 재계약 인상률 역산」과 「🎯 손익개선」으로 넘깁니다.' }] },
-      { h: '보고서 만들기', key: ['경영 손익보고서 Word · PDF · PPT', '사업장 손익 명세서 · 재계약 협상 자료 Word · PDF', '엑셀 3종: 손익표 · 개선 실적 · 위험/누수', '에스텍 표준 머리글 · 바닥글 · 제작자 서명'], imgs: [{ id: 'u_report', cap: '🖨 보고서',
-        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 기간 — ◀ ▶ · 최근 마감월. 위쪽 회사 · 조직 · 업종으로 범위도 정합니다.', '사업장 — 사업장별 출력물(명세서 · 협상 자료)에 쓸 사업장.', '경영 손익보고서 — 대표이사 · 지사장 보고용(Word · PDF · PPT).', '사업장 손익 명세서 — 고른 사업장의 기간 손익 · 견적 대비 · 월별 추이 · 원인.', '내부 이익률 숨김 — 고객사에 주는 협상 자료에서 우리 이익률을 숨깁니다(기본 체크).', '엑셀 — 사업장별 손익표(+ 월별 추이 · 계약 시트).'] }], blocks: [
+      { h: '보고서 만들기', key: ['경영 손익보고서 · 손익개선 실행계획 Word · PDF · PPT', '사업장 손익 명세서 · 재계약 협상 자료 Word · PDF', '엑셀 4종: 손익표 · 개선 실적 · 방안 · 영업 수익화 · 위험/누수/조기경보', '에스텍 표준 머리글 · 바닥글 · 제작자 서명'], imgs: [{ id: 'u_report', cap: '🖨 보고서',
+        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 기간 — ◀ ▶ · 최근 마감월. 위쪽 회사 · 조직 · 업종으로 범위도 정합니다.', '사업장 — 사업장별 출력물(명세서 · 협상 자료)에 쓸 사업장.', '경영 손익보고서 — 대표이사 · 지사장 보고용(Word · PDF · PPT).', '손익개선 실행계획 — 등급 · 처방 · 5대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회(Word · PDF · PPT).', '사업장 손익 명세서 — 고른 사업장의 기간 손익 · 견적 대비 · 월별 추이 · 원인.', '내부 이익률 숨김 — 고객사에 주는 재계약 협상 자료에서 우리 이익률을 숨깁니다(기본 체크).', '사업장별 손익표(엑셀) — 월별 추이 · 계약 시트 포함.', '방안 · 영업 수익화(엑셀) — 방안 40가지 진행 · 레버 목표 · 부가수익 기록 · 영업 기회.'] }], blocks: [
         { ol: ['①②와 위쪽 조직 · 업종으로 기간 · 범위를 정합니다.', '사업장별 자료는 ③에서 사업장을 고릅니다.', '원하는 보고서의 Word · PDF · PPT · 엑셀 단추를 누르면 파일이 내려받아집니다(휴대폰은 공유 창).'] },
-        { warn: '재계약 협상 자료를 고객사에 줄 때는 ⑥ 「내부 이익률 숨김」이 켜져 있는지 꼭 확인하세요. 경영 손익보고서 · 엑셀은 내부 자료입니다 — 외부로 보내지 마세요.' }] },
+        { warn: '재계약 협상 자료를 고객사에 줄 때는 ⑦ 「내부 이익률 숨김」이 켜져 있는지 꼭 확인하세요. 경영 손익보고서 · 엑셀은 내부 자료입니다 — 외부로 보내지 마세요.' }] },
       { h: '사업장 · 설정', key: ['사업장 업종 · 소속 조직 · 총 인원 · 고객사', '목록에 없는 사업장 추가', '요율 마스터 · 경보 기준은 관리자가 관리', '공유 서버 · 백업 · 예시 자료'], imgs: [{ id: 'u_set', cap: '⚙ 사업장 · 설정 — 사업장 설정 · 사업장 추가',
         marks: ['업종(여러 개 선택) — 보안 · 미화 · 시설 · 주차 · 안내 · 조리.', '소속 회사 · 조직 — 통합관리 시스템 「회사 · 조직」 표 기준.', '총 인원 — 목록 값과 다르면 직접 넣습니다.', '손익 자료가 없어도 관리 대상 사업장으로 표시(● 표시).', '💾 설정 저장.', '목록에 없는 사업장 추가 — 사업장명 · 업종 · 소속 조직.', '추가.'] }], blocks: [
         { p: '이 화면 오른쪽의 「📜 요율 마스터」(최저임금 · 4대보험 · 산재 · 퇴직충당)와 아래 「🚦 경보 기준 · 간접비 추정」은 회사 전체 계산 기준이라 제작자 · 관리자가 관리합니다. 고쳐야 할 값이 보이면 관리자에게 알려 주세요.' },
@@ -5716,7 +6244,10 @@ const MANUAL = {
           ['「견적 대비」가 「-」로 나와요', '「📑 계약·매출」에 견적 월 직접원가(인건비 · 법정부담 · 운영비)를 넣어야 계산됩니다.'],
           ['예시 자료와 실제 자료가 섞였어요', '「💾 백업 · 예시 자료 › 예시 자료 지우기」는 예시만 지웁니다. 실제 자료는 그대로 남습니다.'],
           ['기기를 바꿔요', '로그인했다면 새 기기에서 로그인 → 「서버 자료 받기」. 로그인하지 않았다면 「백업 파일 받기」 → 새 기기에서 「백업 파일 복원」.'],
-          ['화면 글자가 너무 작아요', '위쪽 막대의 ＋ 단추 또는 Ctrl + 마우스 휠.']] } },
+          ['화면 글자가 너무 작아요', '위쪽 막대의 ＋ 단추 또는 Ctrl + 마우스 휠.'],
+          ['예전 「집중관리 · 개선관리」 분류는 어디 갔나요?', 'v1.1.0부터 등급 A~D로 바뀌었습니다. 집중관리(3% 미만)는 D등급, 개선관리는 C등급(3~6%)에 해당하고, 정상은 B(6~10%) · A(10% 이상)로 나뉩니다.'],
+          ['레버 실현액이 0이에요', '「🎯 손익개선」 과제의 상태가 완료 · 효과 검증이거나 진행 중에 실제 개선액이 들어가야 집계됩니다. 과제 분류가 레버와 맞는지도 확인하세요.'],
+          ['조기경보가 계속 떠요', '「📑 계약·매출」에서 해소된 신호의 체크를 끄고, 고객사 정례 면담일을 넣으면 사라집니다.']] } },
         { p: '더 궁금한 점은 손익 담당 지사장 또는 제작자에게 문의하세요.' }] }
     ]
   },

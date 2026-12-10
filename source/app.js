@@ -11,7 +11,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.0.2',
+  version: 'v1.1.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -80,8 +80,8 @@ async function sha256(obj) {
  * 저장소 — 사업장×월 손익(m) · 계약(ct) · 간접비(oh) · 개선과제(task) · 누수 기록(leak) · 사업장 설정(cfg)
  * ===================================================================== */
 const PF_KEY = 'stec_pf_data';
-const KINDS = ['m', 'ct', 'oh', 'task', 'leak'];
-let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
+const KINDS = ['m', 'ct', 'oh', 'task', 'leak', 'plan', 'sale', 'opp', 'goal'];
+let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, plan: {}, sale: {}, opp: {}, goal: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
 try { PF = Object.assign(PF, JSON.parse(localStorage.getItem(PF_KEY) || '{}')); } catch (e) { }
 KINDS.concat(['cfg', 'rate', 'th', 'set']).forEach(k => { if (!PF[k] || typeof PF[k] !== 'object' || Array.isArray(PF[k])) PF[k] = {}; });
 if (!Array.isArray(PF.usites)) PF.usites = [];
@@ -94,7 +94,7 @@ function savePF() {                                             // 로그인 시
 function storeBytes() { try { return (localStorage.getItem(PF_KEY) || '').length * 2; } catch (e) { return 0; } }
 const whoAmI = () => (UI.manager && [UI.manager.title, UI.manager.name].filter(Boolean).join(' ')) || '';
 const SETV = () => Object.assign({ ohRate: 3, ohBasis: 'rev', hours: 209 }, PF.set);
-const TH = () => Object.assign({}, TH_BASE, PF.th);
+const TH = () => { const t = Object.assign({}, TH_BASE, PF.th); delete t.focus; delete t.improve; return t; };
 
 /* ---------- 월 ---------- */
 const ymOf = d => (typeof d === 'string' ? d : isoD(d)).slice(0, 7);
@@ -249,7 +249,7 @@ const ctOf = key => PF.ct['ct_' + key] || null;
 /* =====================================================================
  * 손익 계산
  * ===================================================================== */
-const gsum = (rec, g) => { const o = (rec && rec[g]) || {}; return PL_GROUPS.find(x => x.k === g).items.reduce((a, [k]) => a + (+o[k] || 0), 0); };
+const gsum = (rec, g) => { const o = (rec && rec[g]) || {}; return PL_GROUPS.find(x => x.k === g).items.reduce((a, [k, , , neg]) => a + (neg ? -1 : 1) * (+o[k] || 0), 0); };
 const revOf = rec => { const o = (rec && rec.rev) || {}; return (+o.base || 0) + (+o.adj || 0) + (+o.extra || 0) + (+o.otb || 0) + (+o.equip || 0) - (+o.pen || 0); };
 const directOf = rec => gsum(rec, 'lab') + gsum(rec, 'leg') + gsum(rec, 'opx') + gsum(rec, 'risk');
 /* 간접비 배부 — 그 달 입력한 지사·본사 간접비를 배부 기준(매출 · 인원)으로 나눔. 입력이 없는 달은 매출의 N%(설정)로 추정 */
@@ -271,7 +271,7 @@ function ohAlloc(ym) {
   });
   CALC.set(ck, out); return out;
 }
-function blankPL(key) { return { key, site: SITE[key], months: 0, rev: 0, base: 0, pen: 0, extra: 0, otb: 0, lab: 0, leg: 0, opx: 0, risk: 0, direct: 0, cm: 0, oh: 0, ohEst: false, op: 0, G: { rev: {}, lab: {}, leg: {}, opx: {}, risk: {} }, hr: { heads: 0, vac: 0, subH: 0, otH: 0, join: 0, quit: 0, quit3: 0, ar: 0 }, closed: 0, estC: 0, estLab: 0, fee: 0, ctHeads: 0 }; }
+function blankPL(key) { return { key, site: SITE[key], months: 0, rev: 0, base: 0, pen: 0, extra: 0, otb: 0, lab: 0, leg: 0, opx: 0, risk: 0, direct: 0, cm: 0, oh: 0, ohEst: false, op: 0, G: { rev: {}, lab: {}, leg: {}, opx: {}, risk: {} }, hr: { heads: 0, vac: 0, subH: 0, otH: 0, join: 0, quit: 0, quit3: 0, ar: 0, otNo: 0, quit12: 0, ar30: 0, ar60: 0 }, closed: 0, estC: 0, estLab: 0, fee: 0, ctHeads: 0 }; }
 /* 한 사업장의 기간 손익(그 기간 안에 입력한 달만 합산) */
 function plRange(key, r) {
   const ck = 'pl|' + key + '|' + r.from + '|' + r.to; if (CALC.has(ck)) return CALC.get(ck);
@@ -282,10 +282,10 @@ function plRange(key, r) {
     PL_GROUPS.forEach(g => g.items.forEach(([k]) => { const v = +((rec[g.k] || {})[k]) || 0; P.G[g.k][k] = (P.G[g.k][k] || 0) + v; }));
     P.rev += revOf(rec); P.lab += gsum(rec, 'lab'); P.leg += gsum(rec, 'leg'); P.opx += gsum(rec, 'opx'); P.risk += gsum(rec, 'risk');
     const a = ohAlloc(ym)[key]; if (a) { P.oh += a.amt; if (a.est) P.ohEst = true; }
-    const h = rec.hr || {}; hSum += +h.heads || 0; ['vac', 'subH', 'otH', 'join', 'quit', 'quit3'].forEach(k => P.hr[k] += +h[k] || 0);
+    const h = rec.hr || {}; hSum += +h.heads || 0; ['vac', 'subH', 'otH', 'join', 'quit', 'quit3', 'otNo', 'quit12'].forEach(k => P.hr[k] += +h[k] || 0);
     if (ct) { P.estC += ctEstCost(ct); P.estLab += +ct.estLab || 0; P.fee += +ct.fee || 0; }
   });
-  if (lastYm) { const lr = PF.m[mid(key, lastYm)]; P.hr.ar = +((lr.hr || {}).ar) || 0; P.lastYm = lastYm; }
+  if (lastYm) { const lr = PF.m[mid(key, lastYm)], lh = lr.hr || {}; P.hr.ar = +lh.ar || 0; P.hr.ar30 = +lh.ar30 || 0; P.hr.ar60 = +lh.ar60 || 0; P.lastYm = lastYm; }
   P.hr.heads = P.months ? hSum / P.months : 0; P.ctHeads = ct ? +ct.heads || 0 : 0;
   P.base = P.G.rev.base || 0; P.pen = P.G.rev.pen || 0; P.extra = P.G.rev.extra || 0; P.otb = P.G.rev.otb || 0;
   P.direct = P.lab + P.leg + P.opx + P.risk; P.cm = P.rev - P.direct; P.op = P.cm - P.oh;
@@ -294,7 +294,7 @@ function plRange(key, r) {
   P.estDiff = P.estC ? (P.direct - P.estC) / P.estC * 100 : null;
   P.fill = P.ctHeads && P.months ? P.hr.heads / P.ctHeads * 100 : null;
   P.subR = P.lab ? (P.G.lab.sub || 0) / P.lab * 100 : null; P.otR = P.lab ? (P.G.lab.legal || 0) / P.lab * 100 : null;
-  P.q3R = P.hr.join ? P.hr.quit3 / P.hr.join * 100 : null; P.turn = P.hr.heads ? P.hr.quit / P.hr.heads * 100 : null;
+  P.q3R = P.hr.join ? P.hr.quit3 / P.hr.join * 100 : null; P.turn12 = P.hr.heads && P.months ? P.hr.quit12 / P.hr.heads * 12 / P.months * 100 : null; P.otNoM = P.months ? P.hr.otNo / P.months : 0; P.turn = P.hr.heads ? P.hr.quit / P.hr.heads * 100 : null;
   P.claimR = P.rev ? ((P.G.rev.pen || 0) + (P.G.risk.claim || 0)) / P.rev * 100 : null;
   P.perHead = P.hr.heads && P.months ? P.cm / P.months / P.hr.heads : null;
   P.revPerHead = P.hr.heads && P.months ? P.rev / P.months / P.hr.heads : null;
@@ -308,7 +308,7 @@ function ctEstCost(ct) { const s = (+ct.estLab || 0) + (+ct.estLeg || 0) + (+ct.
 function raiseRatio(ct) { if (!ct || ct.raise == null || ct.raise === '') return null; const y = ct.raiseYear || kstNow().getFullYear(), up = minUp(+y); return up > 0 ? (+ct.raise || 0) / up * 100 : null; }
 function classOf(P) {
   if (!P.months || !P.rev) return 'none'; const t = TH();
-  if (P.op < 0) return 'loss'; if (P.opR < t.focus) return 'focus'; if (P.opR < t.improve) return 'improve'; return 'normal';
+  if (P.op < 0) return 'loss'; if (P.opR < t.gD) return 'D'; if (P.opR < t.gC) return 'C'; if (P.opR < t.gB) return 'B'; return 'A';
 }
 /* 원인 분석 — 계약(견적) 대비 항목별 차이 */
 function causes(P) {
@@ -336,7 +336,7 @@ function groupPL(r, F = {}) {
   T.subR = T.lab ? (T.G.lab.sub || 0) / T.lab * 100 : null; T.otR = T.lab ? (T.G.lab.legal || 0) / T.lab * 100 : null; T.q3R = T.hr.join ? T.hr.quit3 / T.hr.join * 100 : null;
   T.claimR = T.rev ? ((T.G.rev.pen || 0) + (T.G.risk.claim || 0)) / T.rev * 100 : null;
   const live = rows.filter(P => P.months); T.n = rows.length; T.live = live.length;
-  T.cnt = { loss: 0, focus: 0, improve: 0, normal: 0, none: 0 }; rows.forEach(P => T.cnt[P.cls]++);
+  T.cnt = { loss: 0, D: 0, C: 0, B: 0, A: 0, none: 0 }; rows.forEach(P => T.cnt[P.cls]++);
   T.lossR = live.length ? T.cnt.loss / live.length * 100 : null;
   T.raiseR = (() => { const v = rows.map(P => P.raiseR).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
   T.dso = (() => { const v = rows.map(P => P.dso).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
@@ -353,7 +353,16 @@ function trend(F, n, endYm) {
 function kpiFlags(P) {
   const t = TH(), f = [];
   const add = (lv, n, v) => f.push({ lv, n, v });
-  if (P.cls === 'loss') add(2, '적자', won(P.op)); else if (P.cls === 'focus') add(1, '이익률 기준 미달', pct(P.opR));
+  if (P.cls === 'loss') add(2, '적자', won(P.op)); else if (P.cls === 'D') add(1, 'D등급(이익률 ' + t.gD + '% 미만)', pct(P.opR));
+  const ct = ctOf(P.key);
+  if (P.otNoM > t.otNo) add(1, '계획 외 연장·휴일', nf(P.otNoM) + '시간/월');
+  if (P.turn12 != null && P.hr.quit12) { if (P.turn12 > t.turn12Crit) add(2, '1년 미만 이직률', pct(P.turn12)); else if (P.turn12 > t.turn12) add(1, '1년 미만 이직률', pct(P.turn12)); }
+  if (P.hr.ar60 > 0) add(2, '60일 연체 미수 — 지사장 회수', won(P.hr.ar60)); else if (P.hr.ar30 > 0) add(1, '30일 연체 미수', won(P.hr.ar30));
+  if (ct && ct.st !== 'end') {
+    const ew = ewCount(ct); if (ew >= t.ew) add(2, '해약 조기경보 — 지사장 방문', ew + '개 신호');
+    if (ct.mgmt != null && ct.mgmt !== '' && +ct.mgmt < t.mgmtMin) add(1, '견적 관리비율 최소 미만', pct(+ct.mgmt));
+    if (ct.watchOk && ct.watchChk && dayDiff(ct.watchChk, today()) > 365) add(1, '감시단속 승인 요건 점검 1년 경과', fmtDs(ct.watchChk));
+  }
   if (P.estDiff != null) { if (P.estDiff > t.estCrit) add(2, '견적 대비 원가 초과', '+' + pct(P.estDiff)); else if (P.estDiff > t.estUp) add(1, '견적 대비 원가 초과', '+' + pct(P.estDiff)); }
   if (P.laborR != null && P.estLaborR != null) { const d = P.laborR - P.estLaborR; if (d > t.laborCrit) add(2, '인건비율 상승', `+${nf(d, 1)}%p`); else if (d > t.laborUp) add(1, '인건비율 상승', `+${nf(d, 1)}%p`); }
   if (P.fill != null) { if (P.fill < t.fillCrit) add(2, '충원율 부족', pct(P.fill)); else if (P.fill < t.fill) add(1, '충원율 부족', pct(P.fill)); }
@@ -364,6 +373,37 @@ function kpiFlags(P) {
   if (P.raiseR != null) { if (P.raiseR < t.raiseCrit) add(2, '인상 반영률', pct(P.raiseR)); else if (P.raiseR < t.raise) add(1, '인상 반영률', pct(P.raiseR)); }
   return f.sort((a, b) => b.lv - a.lv);
 }
+/* ---------- 계약 표준 조항 · 해약 조기경보 · 정례 면담 ---------- */
+const ewCount = ct => ct && ct.ew ? EW_SIGNALS.filter(([k]) => ct.ew[k]).length : 0;
+const clauseCov = ct => { const c = (ct && ct.cl) || {}; const n = CLAUSES.filter(x => c[x.k]).length; return { n, of: CLAUSES.length, r: n / CLAUSES.length * 100, miss: CLAUSES.filter(x => !c[x.k]) }; };
+function ewAlerts(F = {}) {
+  const t = TH(), td = today(), out = [];
+  Object.values(PF.ct).forEach(c => {
+    const s = SITE[c.site]; if (!s || !siteOk(s, F) || c.st === 'end') return;
+    const n = ewCount(c), meet = c.meet ? dayDiff(c.meet, td) : null;
+    if (n >= t.ew || (n && c.st === 'risk') || meet == null || meet > t.meetDays) out.push({ c, s, n, meet, visit: n >= t.ew, sig: EW_SIGNALS.filter(([k]) => (c.ew || {})[k]).map(x => x[1]) });
+  });
+  return out.sort((a, b) => b.n - a.n || (b.meet ?? 9999) - (a.meet ?? 9999));
+}
+/* 수주 심사(Go/No-Go) — 관리손익(간접비 배부 후) 기준 */
+function goVerdict(opR) {
+  const t = TH(); if (opR == null || isNaN(opR)) return { k: 'na', n: '-', c: '#9AA3B2', d: '' };
+  if (opR < 0) return { k: 'no', n: 'No-Go', c: '#B3261E', d: '적자 수주 — 원칙적으로 수주하지 않음(전략적 수주는 본사 승인 + 개선 계획)' };
+  if (opR < t.goMin) return { k: 'cond', n: '조건부 — 본사 승인', c: '#E8590C', d: `관리손익 ${t.goMin}% 미만 — 본사 승인 필수, 개선 계획(추가업무 유상화 · 결원 공제 기준 · 인상 조항)과 함께 결재` };
+  return { k: 'go', n: 'Go', c: '#1B7A34', d: `관리손익 ${t.goMin}% 이상 — 지사 판단으로 진행` };
+}
+/* 부가수익 · 레버 실적 */
+function addonSum(r, F = {}) {
+  const ms = new Set(monthsIn(r)), out = { tot: 0, by: {}, n: 0 }; ADDON.forEach(a => out.by[a.k] = 0);
+  Object.values(PF.sale || {}).forEach(x => { if (!ms.has(x.ym)) return; const s = SITE[x.site]; if (x.site && (!s || !siteOk(s, F))) return; const v = +x.amt || 0; out.tot += v; out.by[x.prod] = (out.by[x.prod] || 0) + v; out.n++; });
+  out.months = ms.size; return out;
+}
+function leverActual() {
+  const o = {}; LEVERS.concat([LEVER_OTHER]).forEach(l => o[l.k] = { target: 0, real: 0, n: 0 });
+  Object.values(PF.task).forEach(t => { if (t.st === 'drop') return; const k = leverOf(t.cat); o[k].n++; o[k].target += +t.target || 0; if (['done', 'verified'].includes(t.st) && !t.once) o[k].real += +t.actual || 0; else if (t.st === 'doing' && !t.once) o[k].real += (+t.actual || 0); });
+  return o;
+}
+const GOAL = () => Object.assign({ lever: {}, addon: {}, addonTotal: 0, phase: 'p1' }, (((PF.goal || {}).goal_main) || {}).main || {});
 /* 계약 만료 · 갱신 알림 */
 function ctAlerts(F = {}, days = 120) {
   const td = today(), out = [];
