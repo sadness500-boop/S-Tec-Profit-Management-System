@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.1.0 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.1.1 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.1.0.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.1.1.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -63,6 +63,12 @@
 - **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
 
 ## 변경 이력
+
+#### v1.1.1 — 7대 레버 · 전략 KPI 목표
+- 손익 레버 7개로 확대: ⑥ 퇴직충당금 환입(과제 분류 「퇴직충당금 환입」), ⑦ 정기보수 · 추가근무 청구(과제 분류 「정기보수 · 추가근무 청구」, 이익분)
+- 🧭 개선 방안에 「📈 전략 KPI 목표」 카드: 인건비율 · 영업이익률 1~3차 목표와 현재 실적 비교, 신규 영업 월 계약고 · M/S 확대 · 계열사 연계 · 공동 응찰 연간 건수 목표와 수주 실적
+- 실행계획 보고서에 전략 KPI 표 추가
+- 목표 값은 프로그램에 넣지 않고 공유 서버(goal_main)에만 저장
 
 #### v1.1.0 — 손익 개선 방안 · 영업 수익화
 - 사업장 등급 A(10% 이상) · B(6~10%) · C(3~6%) · D(3% 미만) · 적자와 등급별 처방(기존 집중관리 · 개선관리 4단계 대체)

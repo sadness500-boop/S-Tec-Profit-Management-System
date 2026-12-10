@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.1.0">
-<link rel="icon" href="icons/favicon-48.png?v=1.1.0">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.1.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.1">
+<link rel="icon" href="icons/favicon-48.png?v=1.1.1">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.1.1">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3641,7 +3641,8 @@ const TASK_CAT = {
   price: ['계약단가 인상', 'rev', '💹'], extra: ['추가매출 확보', 'rev', '➕'], ot: ['연장근무 비용 개선', 'cost', '⏱'], sub: ['대체근무 비용 개선', 'cost', '🔁'],
   buy: ['구매·소모품 절감', 'cost', '🧺'], turn: ['채용·이직비용 개선', 'cost', '🚪'], shift: ['근무조·인력배치 최적화', 'cost', '🗓'], leak: ['매출·비용 누수 차단', 'rev', '🩹'],
   risk: ['클레임·사고 예방', 'cost', '🛡'], cash: ['수금·현금흐름 개선', 'cash', '🏦'], mgmt: ['관리조직 생산성', 'cost', '📈'],
-  struct: ['계약구조 · 적정인원 재산정', 'rev', '📐'], route: ['점검 동선 · 교통비 절감', 'cost', '🚗'], legal: ['법정비용 · 지원금', 'cost', '📜'], etc: ['기타', 'cost', '📌']
+  struct: ['계약구조 · 적정인원 재산정', 'rev', '📐'], route: ['점검 동선 · 교통비 절감', 'cost', '🚗'], legal: ['법정비용 · 지원금', 'cost', '📜'],
+  retback: ['퇴직충당금 환입', 'cost', '↩'], bill: ['정기보수 · 추가근무 청구', 'rev', '🧾'], etc: ['기타', 'cost', '📌']
 };
 const TASK_ST = { plan: ['계획', '#2F6FD0'], doing: ['진행', '#D98E04'], done: ['완료', '#1B7A34'], verified: ['효과 검증', '#0B1F8A'], drop: ['중단', '#9AA3B2'] };
 const LEAK_K = {
@@ -3663,17 +3664,22 @@ const CAUSE_N = { lab: '인건비 초과', leg: '법정부담 초과', opx: '운
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
 
-/* ---------- 5대 손익 레버 — 과제 분류가 어느 레버에 들어가는지 ---------- */
+/* ---------- 7대 손익 레버 — 과제 분류가 어느 레버에 들어가는지(2027 지사 전략자료 v5 기준) ---------- */
 const LEVERS = [
   { k: 'price', n: '① 단가 정상화', ic: '💹', c: '#0B1F8A', d: '인상률 낮은 계약 재협상 · 최저임금 · 법정비용 연동 조항', cats: ['price'] },
   { k: 'labor', n: '② 인력 운영', ic: '👷', c: '#1B7A34', d: '근무형태 재설계 · 연장·휴일·대체근무 관리 · 감시단속 승인', cats: ['ot', 'sub', 'shift', 'turn'] },
   { k: 'struct', n: '③ 계약 구조', ic: '📐', c: '#7A2E8E', d: 'D등급 사업장 업무량 기준 재산정 · 적정 인원 재제안', cats: ['struct'] },
   { k: 'cost', n: '④ 비용 효율화', ic: '🧺', c: '#E8750A', d: '소모품 · 장비 공동구매 · 재고 관리', cats: ['buy'] },
-  { k: 'route', n: '⑤ 교통비 절감', ic: '🚗', c: '#0E8A9A', d: '점검 동선 최적화 · 사진 · 영상 보고로 방문 일부 대체', cats: ['route'] }
+  { k: 'route', n: '⑤ 교통비 절감', ic: '🚗', c: '#0E8A9A', d: '점검 동선 최적화 · 사진 · 영상 보고로 방문 일부 대체', cats: ['route'] },
+  { k: 'ret', n: '⑥ 퇴직충당금 환입', ic: '↩', c: '#5B5BD6', d: '1년 미만 퇴사자 퇴직충당금을 사업장 손익에 환입(회계처리는 경영지원팀 확인)', cats: ['retback'] },
+  { k: 'bill', n: '⑦ 정기보수 · 추가근무 청구', ic: '🧾', c: '#B45309', d: '정기보수 · 셧다운 · 추가근무를 청구해 이익분 확보(청구 매출 × 마진)', cats: ['bill'] }
 ];
 const LEVER_OTHER = { k: 'etc', n: '부가 · 기타', ic: '➕', c: '#6B7280', d: '추가매출 · 누수 차단 · 사고 예방 · 수금 · 법정비용 · 관리조직' };
 const leverOf = cat => (LEVERS.find(l => l.cats.includes(cat)) || LEVER_OTHER).k;
 const PHASES = [['p1', '1차'], ['p2', '2차'], ['p3', '3차']];
+/* 전략 KPI 목표 · 연간 영업 건수 목표 — 값은 프로그램에 넣지 않고 화면에서 입력(공유 서버 goal_main) */
+const KPI_GOAL = [['laborR', '인건비율(%)', '단계별 — 낮을수록 좋음', true], ['opR', '영업이익률(%)', '단계별 — 높을수록 좋음', false]];
+const CNT_GOAL = [['ms', 'M/S 확대(기존 고객 추가 수주)', '건'], ['link', '계열사 연계(소개 · 교차 판매)', '건'], ['joint', '계열사 공동 응찰', '건']];
 
 /* ---------- 사업장 등급 A~D와 처방 ---------- */
 const GRADE_RX = {
@@ -3739,7 +3745,7 @@ const PLAN_AREA = {
 const PLAN_LIB = [
   ['3-1', 'price', '법정비용 연동 조항', '최저임금 · 4대보험 요율 · 법정수당이 바뀌면 그만큼 단가를 자동 조정', 0, '인상률 교섭 손실 방지(4% 미만 계약 재발 방지)', '중', 'h1', 'price'],
   ['3-2', 'price', '인원 변경 시 단가 재산정', '감원 · 근무형태 변경 때 남는 인원의 1인당 관리비 · 교육비 상승분을 단가에 반영(예: 7명 → 6명)', 0, '감원 사업장 이익률 방어', '중', 'h1', 'price'],
-  ['3-3', 'price', '추가업무 유상화', '계약서에 업무 범위표를 붙이고 범위 밖 업무(행사 지원 · 추가 순찰 · 제설 · 이사 지원)는 건별 견적', 500000, '', '하', 'q1', 'extra'],
+  ['3-3', 'price', '추가업무 유상화', '계약서에 업무 범위표를 붙이고 범위 밖 업무(행사 지원 · 추가 순찰 · 제설 · 이사 지원)는 건별 견적', 500000, '', '하', 'q1', 'bill'],
   ['3-4', 'price', '결원 공제 기준 명확화', '결원 시 일할 공제 대신 대체투입 인정 · 공제 상한 설정', 300000, '용역료 공제 감소', '하', 'q1', 'price'],
   ['3-5', 'price', '다년 계약 + 연차별 인상', '2~3년 계약에 해마다 인상률을 미리 정함', 0, '재계약 리스크 · 입찰 비용 감소', '중', 'h1', 'price'],
   ['3-6', 'price', '원가 내역서 제시', '견적에 인건비 · 법정비용 · 관리비를 나눠 보여주고 관리비는 최소 비율 아래로 내리지 않음', 0, '저가 요구 방어', '중', 'any', 'price'],
@@ -3753,7 +3759,7 @@ const PLAN_LIB = [
   ['4-6', 'labor', '이직률 낮추기', '1년 미만 이직 24% → 18% · 입사 3개월 내 면담 · 현장 반장 멘토 · 근속 인센티브', 300000, '채용 · 교육 · 공백 비용', '중', 'any', 'turn'],
   ['4-7', 'labor', '고령자 고용 지원금', '60세 이상 근로자 수가 늘어난 사업주에게 인건비 일부 지원 · 분기별 신청(계속고용장려금은 60세 이상 비율 요건 확인)', 0, '본사 확인 후 산정', '하', 'q1', 'legal'],
   ['4-8', 'labor', '통합고용세액공제', '고용을 오래 유지할수록 공제가 커지는 구조 · 회사 규모별 적용 여부는 재무팀 확인', 0, '본사 확인 후 산정', '하', 'q1', 'legal'],
-  ['4-9', 'labor', '퇴직충당금 정산 정확화', '1년 미만 퇴사자의 퇴직충당금을 사업장 손익에 환입 반영', 0, '손익 정확도 개선', '하', 'any', 'legal'],
+  ['4-9', 'labor', '퇴직충당금 정산 정확화', '1년 미만 퇴사자의 퇴직충당금을 사업장 손익에 환입 반영', 0, '손익 정확도 개선', '하', 'any', 'retback'],
   ['5-1', 'cost', '복장 · 장비 표준화와 그룹 공동구매', '사업장별 개별 구매를 그룹 단위 연간 단가 계약으로 묶음', 200000, '', '중', 'h1', 'buy'],
   ['5-2', 'cost', '지급품 회수 · 재사용', '퇴사 시 복장 · 장구 반납 절차 표준화 · 상태 좋은 품목 재지급', 100000, '', '하', 'any', 'buy'],
   ['5-3', 'cost', '점검 방식 보완', '안정 사업장은 사진 · 영상 보고로 방문 일부 대체 · 방문은 위험 · 저수익 사업장에 집중', 200000, '교통비 절감', '하', 'any', 'route'],
@@ -3799,7 +3805,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.1.0',
+  version: 'v1.1.1',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -5159,7 +5165,7 @@ RENDER.report = function renderReport() {
   host.innerHTML = filterBar(r) + `<div class="sitebar"><label class="wide">사업장(사업장별 출력물)<select id="rpS"><option value="">사업장을 고르세요</option>${[...activeSiteKeys()].map(k => SITE[k]).filter(x => x && siteOk(x, F)).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(x => `<option value="${x.key}" ${s && s.key === x.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
   <div class="rgrid">
     ${card('📘', '경영 손익보고서', `${esc(r.label)} · ${esc(F.ou ? ouLabel(F.ou) : '에스텍 그룹 전체')} — 핵심 손익지표 · 사업장별 손익 · 위험 사업장 · 원인 · 개선 현황 · 계약 만료 · 차기 과제 (대표이사 · 지사장 보고용)`, '<button class="btn bw" data-o="mon:docx">Word</button><button class="btn bf" data-o="mon:pdf">PDF</button><button class="btn bp" data-o="mon:pptx">PPT</button>')}
-    ${card('🧭', '손익개선 실행계획', `${esc(r.label)} — 사업장 등급 · 처방 · 5대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회`, '<button class="btn bw" data-o="plan:docx">Word</button><button class="btn bf" data-o="plan:pdf">PDF</button><button class="btn bp" data-o="plan:pptx">PPT</button>')}
+    ${card('🧭', '손익개선 실행계획', `${esc(r.label)} — 사업장 등급 · 처방 · 7대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회`, '<button class="btn bw" data-o="plan:docx">Word</button><button class="btn bf" data-o="plan:pdf">PDF</button><button class="btn bp" data-o="plan:pptx">PPT</button>')}
     ${card('🏢', '사업장 손익 명세서', '선택한 사업장의 기간 손익 · 견적 대비 · 항목별 내역 · 월별 추이 · 경보 · 원인', '<button class="btn bw" data-o="site:docx">Word</button><button class="btn bf" data-o="site:pdf">PDF</button>')}
     ${card('🤝', '재계약 협상 자료', '선택한 사업장의 원가 변동(최저임금 · 4대보험 요율) · 필요 인상률 · 근거 — 고객사 협의용(내부 이익률은 숨김 선택)', '<button class="btn bw" data-o="neg:docx">Word</button><button class="btn bf" data-o="neg:pdf">PDF</button><label class="row" style="font-size:12.5px"><input type="checkbox" id="rpHide" checked> 내부 이익률 숨김</label>')}
     ${card('📊', '사업장별 손익표 (엑셀)', `${esc(r.label)} 사업장별 매출 · 원가 항목 · 공헌이익 · 간접비 · 영업이익 · KPI · 분류 + 월별 추이 시트`, '<button class="btn bx" data-o="xl:pl">엑셀</button>')}
@@ -5256,7 +5262,7 @@ RENDER.set = function renderSet() {
 function renderShareStateText() { const sb = sbClient(); return !sb ? '로그인 전 — 자료는 이 기기에 저장됩니다. 통합관리 시스템과 같은 아이디로 로그인하면 여러 기기 · 회사 공유 서버에 저장됩니다.' : SHARE.ok === false ? '로그인됨 — 공유 서버 SQL(server/supabase_stpf.sql)이 아직 실행되지 않아 이 기기 + 계정 동기화로 저장합니다.' : '로그인됨 — 손익 자료가 회사 공유 서버(pf_records)에 함께 저장됩니다.'; }
 
 /* =====================================================================
- * 🧭 개선 방안 — 5대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 라이브러리 40가지
+ * 🧭 개선 방안 — 7대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 라이브러리 40가지
  * 💼 영업 수익화 — 부가수익 · 교차 판매 빈칸 · 영업 기회 파이프라인 · 레퍼런스
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
@@ -5266,6 +5272,27 @@ const tasksOfPlan = no => Object.values(PF.task).filter(t => t.plan === no && t.
 /* 목표(레버 1~3차 · 부가수익 상품) — PF.goal.goal_main.main 하나로 공유 서버에 함께 올라감 */
 function saveGoal(patch) { putRec('goal', Object.assign({}, PF.goal.goal_main || {}, { id: 'goal_main', sample: false, main: Object.assign({}, GOAL(), patch) })); }
 
+/* 전략 KPI 목표 — 인건비율 · 영업이익률 단계별 + 연간 영업 건수 · 신규 영업 월 목표 (값은 공유 서버 goal_main) */
+const CNT_TYPES = { ms: ['addon'], link: ['cross'], joint: ['fm', 'public'] };
+function kpiGoalCard(gl, ph, phN) {
+  const T = groupPL(curRange(), UI.F || {}).T, kp = gl.kpi || {}, cg = gl.cnt || {}, y = String(new Date().getFullYear());
+  const cur = { laborR: T.laborR, opR: T.opR };
+  const wonN = k => Object.values(PF.opp).filter(o => o.st === 'won' && CNT_TYPES[k].includes(o.type) && String(o.won || o.at || '').slice(0, 4) >= y).length;
+  const kin = (id, v) => `<input type="text" inputmode="decimal" id="${id}" value="${v == null || v === '' ? '' : v}" placeholder="%" style="text-align:right;width:80px">`;
+  return `<div class="card" style="--c:#B45309"><h2>📈 전략 KPI 목표 <span class="r">지사 전략자료의 단계별 인건비율 · 이익률 · 영업 건수 목표 — 실적은 위쪽 기간 · 범위 기준</span></h2><div class="body">
+    <div class="tblw"><table class="t" style="min-width:760px"><thead><tr><th>지표</th>${PHASES.map(([, n]) => `<th>${n} 목표</th>`).join('')}<th>현재 실적</th><th>${phN} 대비</th></tr></thead><tbody>
+    ${KPI_GOAL.map(([k, n, d, low]) => { const t = (kp[k] || {})[ph], c = cur[k], ok = t == null || c == null ? null : (low ? c <= t : c >= t);
+      return `<tr><td><b>${esc(n)}</b><span class="mini">${esc(d)}</span></td>${PHASES.map(([pk]) => `<td>${kin(`kg_${k}_${pk}`, (kp[k] || {})[pk])}</td>`).join('')}<td class="n"><b>${c == null ? '-' : pct(c)}</b></td><td class="c">${ok == null ? '<span class="mini">목표 없음</span>' : ok ? '<span class="pill" style="--c:#1B7A34">달성</span>' : `<span class="pill" style="--c:#B3261E">${(Math.abs(c - t)).toFixed(2)}%p ${low ? '초과' : '부족'}</span>`}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="tblw" style="margin-top:10px"><table class="t" style="min-width:760px"><thead><tr><th>영업 목표</th><th>목표</th><th>올해 수주(영업 기회 「수주」)</th><th>달성률</th></tr></thead><tbody>
+    <tr><td><b>신규 영업(월 계약고)</b><span class="mini">신규 · 추가 수주로 늘릴 월 계약고</span></td><td>${numIn('cg_sales', gl.salesMonth)}</td><td class="n">${man(Object.values(PF.opp).filter(o => o.st === 'won' && String(o.won || o.at || '').slice(0, 4) >= y).reduce((a, o) => a + (+o.amt || 0), 0))}</td><td class="c">-</td></tr>
+    ${CNT_GOAL.map(([k, n, u]) => { const t = +cg[k] || 0, w = wonN(k); return `<tr><td><b>${esc(n)}</b><span class="mini">연간 ${u} · 영업 기회 유형 ${CNT_TYPES[k].map(x => OPP_T[x][0]).join(' · ')}</span></td><td>${numIn('cg_' + k, cg[k])}</td><td class="c"><b>${nf(w)}${u}</b></td><td class="c">${t ? pct(w / t * 100) : '-'}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="mrow"><button class="btn pri" id="kgSave">💾 전략 KPI 목표 저장</button></div>
+    <p class="hint">인건비율은 낮을수록, 이익률은 높을수록 달성입니다. 목표 값은 프로그램에 넣어 두지 않고 지사장이 입력해 공유 서버에 저장합니다.</p>
+  </div></div>`;
+}
+
 RENDER.plan = function renderPlan() {
   const host = $('#p-plan'), gl = GOAL(), act = leverActual(), V4 = V.plan || (V.plan = { area: '', when: '', st: '', q: '' });
   const ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
@@ -5273,12 +5300,12 @@ RENDER.plan = function renderPlan() {
   const cnt = { todo: 0, doing: 0, done: 0, na: 0 }; PLAN_LIB.forEach(p => cnt[planOf(p.no).st || 'todo']++);
   const list = PLAN_LIB.filter(p => (!V4.area || p.area === V4.area) && (!V4.when || p.when === V4.when) && (!V4.st || (planOf(p.no).st || 'todo') === V4.st) && (!V4.q || (p.no + p.n + p.d).includes(V4.q)));
   host.innerHTML = `<div class="kpis">
-    <div class="kpi spi"><small>손익개선 ${phN} 목표(월)</small><b>${sumT ? man(sumT) : '목표 입력'}</b><span>5대 레버 합계 · 현재 단계 ${phN}</span></div>
+    <div class="kpi spi"><small>손익개선 ${phN} 목표(월)</small><b>${sumT ? man(sumT) : '목표 입력'}</b><span>7대 레버 합계 · 현재 단계 ${phN}</span></div>
     <div class="kpi" style="--c:#1B7A34"><small>레버 실현액(월)</small><b>${man(sumR)}</b><span>달성률 ${pct(sumT ? sumR / sumT * 100 : null)} · 완료 · 검증 과제 기준</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>방안 진행(40가지)</small><b>${nf(cnt.done)} · ${nf(cnt.doing)}</b><span>완료 · 진행 / 미착수 ${nf(cnt.todo)} · 해당 없음 ${nf(cnt.na)}</span></div>
     <div class="kpi" style="--c:#E8750A"><small>방안 연결 과제</small><b>${nf(Object.values(PF.task).filter(t => t.plan && t.st !== 'drop').length)}건</b><span>「🎯 과제로」로 만든 개선과제</span></div>
   </div>
-  <div class="card" style="--c:#0B1F8A"><h2>🎛 5대 손익 레버 — 단계별 목표 · 실현 <span class="r">목표는 월 금액(원) · 실현은 「🎯 손익개선」 과제(완료 · 효과 검증 + 진행 중 실제 개선액)</span></h2><div class="body">
+  <div class="card" style="--c:#0B1F8A"><h2>🎛 7대 손익 레버 — 단계별 목표 · 실현 <span class="r">목표는 월 금액(원) · 실현은 「🎯 손익개선」 과제(완료 · 효과 검증 + 진행 중 실제 개선액)</span></h2><div class="body">
     <div class="row" style="margin-bottom:8px;gap:6px"><span class="mini">현재 단계</span>${PHASES.map(([k, n]) => `<button class="chip${ph === k ? ' on' : ''}" data-ph="${k}">${n}</button>`).join('')}</div>
     <div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>레버</th><th>실행 내용</th>${PHASES.map(([, n]) => `<th>${n} 목표</th>`).join('')}<th>과제</th><th>과제 목표</th><th>실현(월)</th><th style="min-width:150px">${phN} 진척</th></tr></thead><tbody>
     ${LEVERS.concat([LEVER_OTHER]).map(l => { const a = act[l.k], t = l.k === 'etc' ? 0 : tgt(l.k), r = t ? Math.min(100, a.real / t * 100) : 0;
@@ -5287,8 +5314,9 @@ RENDER.plan = function renderPlan() {
     <tr class="tot"><td>합계</td><td></td>${PHASES.map(([pk]) => `<td class="n">${man(LEVERS.reduce((a, l) => a + (+((gl.lever[l.k] || {})[pk]) || 0), 0))}</td>`).join('')}<td class="c">${nf(Object.values(act).reduce((a, x) => a + x.n, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.target, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.real, 0))}</td><td></td></tr>
     </tbody></table></div>
     <div class="mrow"><button class="btn pri" id="lvSave">💾 레버 목표 저장</button></div>
-    <p class="hint">과제 분류 → 레버: 계약단가 인상 → ①, 연장 · 대체근무 · 근무조 · 채용·이직 → ②, 계약구조 · 적정인원 → ③, 구매·소모품 → ④, 점검 동선 · 교통비 → ⑤. 그 밖의 분류는 「부가 · 기타」로 모읍니다. 목표 금액은 지사 전략자료의 1~3차 목표를 넣으세요(공개 프로그램에는 기본값을 넣지 않음).</p>
+    <p class="hint">과제 분류 → 레버: 계약단가 인상 → ①, 연장 · 대체근무 · 근무조 · 채용·이직 → ②, 계약구조 · 적정인원 → ③, 구매·소모품 → ④, 점검 동선 · 교통비 → ⑤, 퇴직충당금 환입 → ⑥, 정기보수 · 추가근무 청구 → ⑦(이익분만 넣기). 그 밖의 분류는 「부가 · 기타」로 모읍니다. 목표 금액은 지사 전략자료의 1~3차 목표를 넣으세요(공개 프로그램에는 기본값을 넣지 않음).</p>
   </div></div>
+  ${kpiGoalCard(gl, ph, phN)}
   <div class="card" style="--c:#2F6FD0"><h2>🗓 실행 우선순위 <span class="r">비용이 들지 않고 지사가 바로 할 수 있는 것부터 · 본사 결정 과제는 상반기 안에 건의</span></h2><div class="body">
     <div class="whencol">${Object.entries(WHEN).map(([w, v]) => { const items = PLAN_CORE.filter(c => c.when === w).map(c => ({ no: c.no, n: c.n, core: true })).concat(PLAN_LIB.filter(p => p.when === w)); const done = items.filter(i => !i.core && ['done', 'na'].includes(planOf(i.no).st)).length, real = items.filter(i => !i.core).length;
       return `<div><h4>${esc(v[0])} <span class="mini">${esc(v[2])} · ${esc(v[3])}</span></h4><div class="lvbar" style="--c:#2F6FD0;margin-bottom:6px"><i style="width:${real ? done / real * 100 : 0}%"></i></div><ul style="padding-left:16px;margin:0">${items.map(i => `<li>${i.core ? '<b>★</b> ' : `${planPill(planOf(i.no).st)} `}<b>${esc(i.no)}</b> ${esc(i.n)}</li>`).join('')}</ul></div>`; }).join('')}</div>
@@ -5313,6 +5341,7 @@ RENDER.plan = function renderPlan() {
   bindNums(host);
   host.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { saveGoal({ phase: b.dataset.ph }); RENDER.plan(); });
   $('#lvSave').onclick = () => { const lever = {}; LEVERS.forEach(l => { lever[l.k] = {}; PHASES.forEach(([pk]) => lever[l.k][pk] = numV($(`#lv_${l.k}_${pk}`).value)); }); saveGoal({ lever }); toast('레버 목표를 저장했습니다'); RENDER.plan(); };
+  $('#kgSave').onclick = () => { const kpi = {}, cnt = {}; KPI_GOAL.forEach(([k]) => { kpi[k] = {}; PHASES.forEach(([pk]) => { const v = $(`#kg_${k}_${pk}`).value.trim(); kpi[k][pk] = v === '' ? null : numV(v); }); }); CNT_GOAL.forEach(([k]) => cnt[k] = numV($('#cg_' + k).value)); const sales = numV($('#cg_sales').value); saveGoal({ kpi, cnt, salesMonth: sales }); toast('전략 KPI 목표를 저장했습니다'); RENDER.plan(); };
   host.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => { V4.area = b.dataset.ar; RENDER.plan(); });
   $('#plW').onchange = e => { V4.when = e.target.value; RENDER.plan(); }; $('#plS').onchange = e => { V4.st = e.target.value; RENDER.plan(); };
   $('#plQ').oninput = e => { V4.q = e.target.value.trim(); clearTimeout(V4.t); V4.t = setTimeout(() => { RENDER.plan(); const i = $('#plQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); };
@@ -5976,7 +6005,7 @@ async function outRiskXlsx(r, F) {
 }
 
 /* =====================================================================
- * 4) 손익개선 실행계획 보고서 — 등급 분포 · 5대 레버 목표/실적 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회
+ * 4) 손익개선 실행계획 보고서 — 등급 분포 · 7대 레버 목표/실적 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회
  * ===================================================================== */
 function planData(r, F) {
   const G = groupPL(r, F), T = G.T, gl = GOAL(), act = leverActual(), ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
@@ -5987,14 +6016,15 @@ function planData(r, F) {
 }
 function planBlocks(r, F) {
   const D = planData(r, F), T = D.T, mon = Math.max(1, D.ad.months);
-  const B = [{ k: 'title', t: `${r.label} 손익개선 실행계획`, approval: APPROVAL, sub: `${scopeName(F)} · 사업장 등급 · 5대 손익 레버 · 실행 우선순위 · 손실 예방 · 영업 수익화` },
+  const B = [{ k: 'title', t: `${r.label} 손익개선 실행계획`, approval: APPROVAL, sub: `${scopeName(F)} · 사업장 등급 · 7대 손익 레버 · 실행 우선순위 · 손실 예방 · 영업 수익화` },
     { k: 'info', rows: [['보고 범위', scopeName(F), '기간', `${fmtDs(r.from)} ~ ${fmtDs(r.to)}`], ['현재 단계', `손익 개선 ${D.phN}`, '작성', `${whoAmI() || '-'} · ${fmtDs(kstNow())}`]] },
-    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 인건비율 ${pct(T.laborR)} · 손익 입력 ${nf(T.live)}곳`, `등급 — A ${T.cnt.A} · B ${T.cnt.B} · C ${T.cnt.C} · D ${T.cnt.D} · 적자 ${T.cnt.loss}곳`, `5대 레버 ${D.phN} 목표 월 ${won(D.sumT)} · 실현 월 ${won(D.sumR)} (${pct(D.sumT ? D.sumR / D.sumT * 100 : null)})`, `방안 40가지 — 완료 ${D.cnt.done} · 진행 ${D.cnt.doing} · 미착수 ${D.cnt.todo}`, `해약 조기경보 방문 대상 ${D.ew.filter(a => a.visit).length}곳 · 부가수익 월 평균 ${won(D.ad.tot / mon)}${D.gl.addonTotal ? ` (목표 ${won(D.gl.addonTotal)})` : ''}`] },
+    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 인건비율 ${pct(T.laborR)} · 손익 입력 ${nf(T.live)}곳`, `등급 — A ${T.cnt.A} · B ${T.cnt.B} · C ${T.cnt.C} · D ${T.cnt.D} · 적자 ${T.cnt.loss}곳`, `7대 레버 ${D.phN} 목표 월 ${won(D.sumT)} · 실현 월 ${won(D.sumR)} (${pct(D.sumT ? D.sumR / D.sumT * 100 : null)})`, `방안 40가지 — 완료 ${D.cnt.done} · 진행 ${D.cnt.doing} · 미착수 ${D.cnt.todo}`, `해약 조기경보 방문 대상 ${D.ew.filter(a => a.visit).length}곳 · 부가수익 월 평균 ${won(D.ad.tot / mon)}${D.gl.addonTotal ? ` (목표 ${won(D.gl.addonTotal)})` : ''}`] },
     { k: 'h', t: '1. 사업장 등급과 처방' },
     { k: 'table', head: ['등급', '기준', '사업장 수', '처방'], rows: ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${T.cnt[k]}곳`, GRADE_RX[k].join(' → ')]), w: [.8, 1.2, .8, 4] },
     { k: 'h', t: '2. 적자 · D · C등급 사업장' },
     D.bad.length ? { k: 'table', head: ['사업장', '등급', '이익률', '주요 원인', '조기경보 · 조항'], rows: D.bad.slice(0, 20).map(P => { const ct = ctOf(P.key), cv = ct ? clauseCov(ct) : null; return [P.site.name, CLASS[P.cls].n, pct(P.opR), causes(P).slice(0, 2).map(c => CAUSE_N[c.k]).join(' · ') || '-', ct ? `신호 ${ewCount(ct)} · 조항 ${cv.n}/${cv.of}` : '계약 미등록']; }), w: [1.7, .7, .7, 2.2, 1.4] } : { k: 'p', t: '해당 사업장이 없습니다.' },
-    { k: 'h', t: `3. 5대 손익 레버 — 목표 · 실현 (현재 ${D.phN})` },
+    { k: 'h', t: `3. 7대 손익 레버 — 목표 · 실현 (현재 ${D.phN})` },
+    ...((D.gl.kpi && Object.keys(D.gl.kpi).length) ? [{ k: 'table', head: ['전략 KPI', '1차', '2차', '3차', '현재 실적'], rows: KPI_GOAL.map(([k, n]) => [n].concat(PHASES.map(([pk]) => { const v = (D.gl.kpi[k] || {})[pk]; return v == null ? '-' : v + '%'; }), [pct(D.T[k])])), w: [1.4, .8, .8, .8, .9] }] : []),
     { k: 'table', head: ['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], rows: LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => won(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, won(D.act[l.k].real)])).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '-', '-', '-', `${D.act.etc.n}건`, won(D.act.etc.real)]]), w: [1.1, 2.2, .7, .7, .7, .5, .8] },
     { k: 'h', t: '4. 실행 우선순위' },
     { k: 'table', head: ['시기', '주관', '목표', '과제(상태)'], rows: Object.entries(WHEN).map(([w, v]) => [v[0], v[2], v[3], PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(', ')]), w: [.8, 1.1, 1.1, 4] },
@@ -6013,12 +6043,12 @@ function planSlides(r, F) {
   S.push([Rc(0, 0, SLW, SLH, '0C2350'), Im(SLW * .5, .4, SLW * .47, SLH - .8, ASSET.hero, { contain: true }), Rc(.7, 1.3, .14, 1.5, C.green), T(1.0, 1.15, 6.4, .5, `${APP.org} · ${scopeName(F)}`, { size: 15, color: 'B9C3EC' }),
     T(1.0, 1.65, 6.0, 1.5, `${r.label}\n손익개선 실행계획`, { size: 28, bold: true, color: 'FFFFFF' }), T(1.0, 3.35, 6.2, .5, `현재 단계: 손익 개선 ${D.phN}`, { size: 14, color: 'D7DEFF' }),
     Im(1.0, 5.4, 1.15, 1.15, ASSET.icon), T(2.3, 5.5, 5, .5, APP.name, { size: 14, bold: true, color: 'FFFFFF' }), T(2.3, 5.9, 5.2, .5, '등급 · 레버 · 우선순위 · 손실 예방 · 영업 수익화', { size: 12, color: 'B9C3EC' })]);
-  const kp = [['영업이익률', pct(TT.opR), `인건비율 ${pct(TT.laborR)}`, C.navy], [`${D.phN} 목표(월)`, mn(D.sumT), '5대 레버 합계', '2A44D4'], ['실현(월)', mn(D.sumR), `달성 ${pct(D.sumT ? D.sumR / D.sumT * 100 : null)}`, C.green], ['방안 완료 · 진행', `${D.cnt.done} · ${D.cnt.doing}`, `40가지 중`, '7A2E8E'], ['조기경보 방문', `${D.ew.filter(a => a.visit).length}곳`, `부가수익 월 ${mn(D.ad.tot / mon)}`, 'B3261E']];
+  const kp = [['영업이익률', pct(TT.opR), `인건비율 ${pct(TT.laborR)}`, C.navy], [`${D.phN} 목표(월)`, mn(D.sumT), '7대 레버 합계', '2A44D4'], ['실현(월)', mn(D.sumR), `달성 ${pct(D.sumT ? D.sumR / D.sumT * 100 : null)}`, C.green], ['방안 완료 · 진행', `${D.cnt.done} · ${D.cnt.doing}`, `40가지 중`, '7A2E8E'], ['조기경보 방문', `${D.ew.filter(a => a.visit).length}곳`, `부가수익 월 ${mn(D.ad.tot / mon)}`, 'B3261E']];
   const s2 = slideBase('1. 요약 · 사업장 등급', ++no, r.label);
   kp.forEach((k, i) => { const x = .45 + i * 2.5; s2.push(Rc(x, 1.15, 2.35, 1.35, i ? 'FFFFFF' : k[3], { line: i ? 'DCE3F3' : undefined, r: .12 }), T(x + .15, 1.2, 2.1, .35, k[0], { size: 11, color: i ? C.gray : 'D7DEFF', bold: true }), T(x + .15, 1.55, 2.1, .5, k[1], { size: 20, bold: true, color: i ? (k[3].length === 6 ? k[3] : C.navy) : 'FFFFFF' }), T(x + .15, 2.05, 2.1, .35, k[2], { size: 10, color: i ? C.gray : 'D7DEFF' })); });
   s2.push(Tb(.45, 2.75, 12.45, tblRows(['등급', '기준', '사업장', '처방'], ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${TT.cnt[k]}곳`, GRADE_RX[k].join(' → ')])), [1.2, 1.8, 1, 8.45], { size: 10.5 }));
   S.push(s2);
-  S.push(slideBase(`2. 5대 손익 레버 — 목표 · 실현 (${D.phN})`, ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => mn(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, mn(D.act[l.k].real)]))), [2, 5.05, 1, 1, 1, .9, 1.5], { size: 11 })]));
+  S.push(slideBase(`2. 7대 손익 레버 — 목표 · 실현 (${D.phN})`, ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => mn(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, mn(D.act[l.k].real)]))), [2, 5.05, 1, 1, 1, .9, 1.5], { size: 11 })]));
   S.push(slideBase('3. 실행 우선순위', ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['시기', '주관 · 목표', '과제(상태)'], Object.entries(WHEN).map(([w, v]) => [v[0], `${v[2]}\n${v[3]}`, PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(' · ')])), [1.2, 2.4, 8.85], { size: 9.5 })]));
   const bad = D.bad.slice(0, 10);
   S.push(slideBase('4. 적자 · D · C등급 사업장과 해약 조기경보', ++no, r.label).concat([
@@ -6038,7 +6068,7 @@ async function outPlanXlsx(r, F) {
     xlTitle(ws, '손익개선 방안 40가지 — 진행 현황', `${scopeName(F)} · ${fmtDs(kstNow())}`, head.length); xlHead(ws, 4, head);
     PLAN_LIB.forEach((p, i) => { const o = planOf(p.no), tk = tasksOfPlan(p.no); xlRow(ws, 5 + i, [p.no, PLAN_AREA[p.area][0], p.n, p.d, p.eff || '', p.effT || '', p.lv, WHEN[p.when][0], PLAN_ST[o.st || 'todo'][0], o.owner || '', o.due || '', tk.length, tk.reduce((a, t) => a + (['done', 'verified'].includes(t.st) ? +t.actual || 0 : 0), 0), o.note || '']); });
     ws.columns.forEach((c, i) => c.width = [7, 16, 26, 60, 12, 26, 7, 10, 9, 14, 11, 9, 12, 30][i]);
-    const w2 = wb.addWorksheet('레버 목표'); xlTitle(w2, '5대 손익 레버 — 단계별 목표 · 실현', scopeName(F), 7); xlHead(w2, 4, ['레버', '실행 내용', '1차 목표', '2차 목표', '3차 목표', '과제 수', '실현(월)']);
+    const w2 = wb.addWorksheet('레버 목표'); xlTitle(w2, '7대 손익 레버 — 단계별 목표 · 실현', scopeName(F), 7); xlHead(w2, 4, ['레버', '실행 내용', '1차 목표', '2차 목표', '3차 목표', '과제 수', '실현(월)']);
     const gl = GOAL(), act = leverActual(); LEVERS.concat([LEVER_OTHER]).forEach((l, i) => xlRow(w2, 5 + i, [l.n, l.d].concat(PHASES.map(([pk]) => +((gl.lever[l.k] || {})[pk]) || 0), [act[l.k].n, act[l.k].real])));
     w2.columns.forEach((c, i) => c.width = [18, 50, 13, 13, 13, 9, 13][i]);
     const w3 = wb.addWorksheet('부가수익'); xlTitle(w3, `${r.label} 부가수익 기록`, scopeName(F), 5); xlHead(w3, 4, ['월', '사업장', '상품', '내용', '금액']);
@@ -6076,7 +6106,7 @@ const MANUAL = {
           ['견적 대비', '계약할 때 견적한 월 직접원가보다 실제 원가가 몇 % 더 들었는지'],
           ['마감', '그 달 숫자를 확정하는 것. 마감한 달은 제작자 · 관리자만 다시 열 수 있습니다'],
           ['등급 A~D', '사업장 이익률(간접비 배부 후)로 나눈 등급 — A 10% 이상 · B 6~10% · C 3~6% · D 3% 미만 · 적자. 등급마다 처방이 정해져 있습니다'],
-          ['5대 손익 레버', '① 단가 정상화 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 절감 — 손익개선 과제를 이 다섯 갈래로 모아 1~3차 목표와 비교합니다']] } },
+          ['7대 손익 레버', '① 단가 정상화 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 절감 ⑥ 퇴직충당금 환입 ⑦ 정기보수 · 추가근무 청구 — 손익개선 과제를 이 일곱 갈래로 모아 1~3차 목표와 비교합니다']] } },
         { tip: '모든 금액은 원 단위 · 부가세 제외로 넣습니다. 표에서 「만」은 만원 단위입니다(예: 3,077만 = 30,770,000원).' },
         { p: '화면 왼쪽 아래 「메인」 단추를 누르면 언제든 통합관리 시스템 메인화면으로 돌아갑니다.' }] },
       { h: '손익 개선의 원리 — 이 프로그램이 따르는 방법', key: ['사업장 이익 = 단가 × 인원 − (인건비 + 법정비용 + 현장경비 + 관리비 + 손실)', '인건비율 1%p 상승 = 이익의 약 6분의 1이 사라지는 구조', '4개 영역: 단가 · 인건비 · 경비 · 손실 예방 + 영업 수익화', '가장 먼저: 사업장별 손익 집계 → 계약서 표준 조항 → 저마진 사업장 월별 관리'], blocks: [
@@ -6117,7 +6147,7 @@ const MANUAL = {
           ['⑤ 🧾 비용·간접비', '지사 · 본사 비용 입력 → 사업장별 배부', '지사 관리 담당 — 매월'],
           ['⑥ ⚠ 적자·손실', '적자 · D · C등급 사업장 원인과 등급별 처방, 매출 · 비용 누수 기록', '지사장 — 매월 마감 후'],
           ['⑦ 🎯 손익개선', '개선과제 등록 · 진행 · 실제 개선액 · 효과 검증', '과제 담당 — 수시'],
-          ['⑧ 🧭 개선 방안', '5대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 40가지 진행 · 등급별 처방', '지사장 — 분기 · 월 점검'],
+          ['⑧ 🧭 개선 방안', '7대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 40가지 진행 · 등급별 처방', '지사장 — 분기 · 월 점검'],
           ['⑨ 💼 영업 수익화', '부가수익 상품 목표 · 실적 · 교차 판매 빈칸 · 영업 기회 파이프라인 · 레퍼런스', '지사장 · 영업 — 수시'],
           ['⑩ 🧮 계약 시뮬레이션', '신규계약 적정 계약금액 · 수주 심사(Go/No-Go) · 재계약 인상률 역산', '영업 — 견적 · 재계약 전'],
           ['⑪ 🔮 손익예측', '최저임금 인상 등 내년 손익 · 적자 전환 사업장 예측', '지사장 — 하반기'],
@@ -6202,11 +6232,11 @@ const MANUAL = {
           marks: ['사업장 — 비우면 「전사 · 공통」 과제.', '분류 — 계약단가 인상 · 추가매출 · 연장근무 · 대체근무 · 구매 · 채용·이직 · 근무조 · 누수 · 클레임 · 수금 · 관리조직 · 기타.', '과제명 — 무엇을 어떻게(예: 정문 야간 연장근무 월 60시간 → 20시간).', '목표 개선액(월) — 한 달에 얼마나 좋아지게 할지.', '실제 개선액(월, 증빙) — 실행 후 확인한 금액.', '상태 — 계획 · 진행 · 완료 · 효과 검증 · 중단.', '증빙 — 계약서 · 급여자료 · 근태자료 · 구매내역 등 근거.', '저장.'] }], blocks: [
         { ol: ['「⚠ 적자·손실」 카드의 「🎯 개선과제 등록」 또는 여기 ② 「＋ 개선과제 등록」을 누릅니다.', '사업장 · 분류 · 과제명 · 원인 · 개선 전 월 영업이익 · 목표 개선액 · 담당자 · 시작일 · 완료 예정일을 넣고 「저장」.', '진행되면 과제 행을 눌러 진행률 · 상태를 바꿉니다. 늦어지면 「지연 사유」를 적습니다.', '끝나면 실제 개선액과 증빙을 넣고 상태를 「효과 검증」으로 바꿉니다.'] },
         { tip: '일회성 효과(한 번 회수한 미청구 금액 등)는 「일회성 효과」를 체크해야 연간 환산에서 12배가 되지 않습니다. 같은 효과를 여러 과제에 중복으로 넣지 마세요.' }] },
-      { h: '개선 방안 — 5대 레버 목표 · 실행 우선순위 · 방안 40가지', key: ['레버 ① 단가 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 — 1·2·3차 월 목표', '과제 분류가 레버로 모여 목표 대비 실현이 자동 집계', '실행 우선순위: 1분기 → 상반기 → 하반기 → 다음 해 · 상시', '방안마다 상태 · 담당 · 기한, 「🎯 과제로」 한 번에 과제 등록'], imgs: [{ id: 'u_plan', cap: '🧭 개선 방안 — 위쪽: 레버 목표 · 실현, 실행 우선순위',
+      { h: '개선 방안 — 7대 레버 목표 · 실행 우선순위 · 방안 40가지', key: ['레버 ① 단가 ② 인력 운영 ③ 계약 구조 ④ 비용 효율화 ⑤ 교통비 ⑥ 퇴직충당금 환입 ⑦ 정기보수 · 추가근무 청구 — 1·2·3차 월 목표', '전략 KPI 목표(인건비율 · 영업이익률 단계별) · 연간 영업 건수 목표(M/S · 계열사 연계 · 공동 응찰)', '과제 분류가 레버로 모여 목표 대비 실현이 자동 집계', '실행 우선순위: 1분기 → 상반기 → 하반기 → 다음 해 · 상시', '방안마다 상태 · 담당 · 기한, 「🎯 과제로」 한 번에 과제 등록'], imgs: [{ id: 'u_plan', cap: '🧭 개선 방안 — 위쪽: 레버 목표 · 실현, 실행 우선순위',
         marks: ['요약 — 현재 단계 목표(월) · 레버 실현액 · 방안 진행(완료 · 진행) · 방안과 연결된 과제 수.', '현재 단계 — 1차 · 2차 · 3차 중 지금 단계를 고르면 진척 막대가 그 단계 목표와 비교됩니다.', '레버별 1 · 2 · 3차 목표(월, 원) — 지사 전략자료의 목표를 넣습니다.', '과제 · 과제 목표 · 실현(월) — 「🎯 손익개선」 과제가 분류에 따라 레버로 모입니다.', '진척 — 현재 단계 목표 대비 실현 비율.', '💾 레버 목표 저장.', '실행 우선순위 — 시기별(1분기 · 상반기 · 하반기 · 다음 해 이후 · 상시) 과제와 상태. ★는 지사 공통 과제.'] },
         { id: 'u_plan2', cap: '🧭 개선 방안 — 아래쪽: 방안 라이브러리 40가지',
           marks: ['영역 — 매출 · 단가 · 인건비 · 법정비용 · 경비 · 관리비 · 손실 예방 · 영업(기존 고객 · 새 시장 · 그룹 기반).', '시기 · 상태 · 찾기로 거르기.', '번호 · 방안 · 내용 — 문서 번호(3-1 ~ 6-12) 그대로.', '기대효과(월, 추정) — 지사 월 계약고 기준 추정치. 사업장별 산정 항목은 글로 표시.', '상태 · 담당 · 기한 — 미착수 · 진행 · 완료 · 해당 없음.', '✏ 상태 — 상태 · 담당 · 기한 · 메모(본사 건의 결과 등)를 바꿉니다.', '🎯 과제로 — 방안 이름 · 분류 · 기대효과가 채워진 개선과제 창을 엽니다. 사업장 · 원인 · 기한을 넣고 저장.'] }], blocks: [
-        { table: { head: ['레버', '실행 내용', '들어가는 과제 분류'], rows: LEVERS.map(l => [l.n, l.d, l.cats.map(c => TASK_CAT[c][0]).join(' · ')]).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '추가매출 · 누수 · 클레임 · 수금 · 법정비용 · 관리조직 · 기타']]) } },
+        { table: { head: ['레버', '실행 내용', '들어가는 과제 분류'], rows: LEVERS.map(l => [l.n, l.d, l.cats.map(c => TASK_CAT[c][0]).join(' · ')]).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '누수 · 클레임 · 수금 · 법정비용 · 관리조직 · 기타']]) } },
         { table: { head: ['시기', '주관', '목표', '과제'], rows: Object.entries(WHEN).map(([w, v]) => [v[0], v[2], v[3], PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => p.no + ' ' + p.n)).join(', ')]) } },
         { ol: ['처음 한 번: 레버 표에 1 · 2 · 3차 월 목표를 넣고 「💾 레버 목표 저장」, 현재 단계를 고릅니다.', '방안 라이브러리에서 지사에 맞는 방안을 골라 「✏ 상태」로 진행 · 담당 · 기한을 정합니다. 맞지 않는 방안은 「해당 없음」.', '실행할 방안은 「🎯 과제로」를 눌러 사업장별 개선과제로 등록합니다(과제명 앞에 번호가 붙음).', '매월 과제의 실제 개선액을 넣으면 레버 실현과 진척이 자동으로 바뀝니다. 분기마다 방안 상태를 갱신합니다.', '보고는 「🖨 보고서 › 손익개선 실행계획」(Word · PDF · PPT)과 「방안 · 영업 수익화(엑셀)」.'] },
         { tip: '비용이 들지 않고 지사가 바로 할 수 있는 1분기 과제(연장 사전승인제 · 추가업무 유상화 · 결원 공제 기준 · 지원금 확인)부터 시작하고, 본사 결재가 필요한 조항 · 제도는 상반기 안에 건의합니다.' },
@@ -6226,7 +6256,7 @@ const MANUAL = {
         marks: ['예측 연도와 가정 — 최저임금 인상률 · 인건비 연동 비율 · 운영비 물가 · 계약단가 반영 방식 · 단가 인상률 · 이직률 증가.', '예측 요약 — 내년 예상 영업이익률 · 월 매출 · 월 영업이익 · 적자 전환 사업장 · 법정부담 요율.', '현재 vs 예상 월 영업이익 차트.', '사업장별 표 — 인상조항 · 현재/예상 이익 · 목표 이익률에 필요한 인상률.'] }], blocks: [
         { p: '기준은 최근 3개월 월 평균입니다. 인건비는 최저임금 인상률 × 연동 비율만큼, 법정부담은 인건비 증가 + 요율 변화만큼, 운영비는 물가만큼 오른다고 보고 계산합니다. 적자로 바뀌는 사업장은 「🧮 계약 시뮬레이션 › 재계약 인상률 역산」과 「🎯 손익개선」으로 넘깁니다.' }] },
       { h: '보고서 만들기', key: ['경영 손익보고서 · 손익개선 실행계획 Word · PDF · PPT', '사업장 손익 명세서 · 재계약 협상 자료 Word · PDF', '엑셀 4종: 손익표 · 개선 실적 · 방안 · 영업 수익화 · 위험/누수/조기경보', '에스텍 표준 머리글 · 바닥글 · 제작자 서명'], imgs: [{ id: 'u_report', cap: '🖨 보고서',
-        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 기간 — ◀ ▶ · 최근 마감월. 위쪽 회사 · 조직 · 업종으로 범위도 정합니다.', '사업장 — 사업장별 출력물(명세서 · 협상 자료)에 쓸 사업장.', '경영 손익보고서 — 대표이사 · 지사장 보고용(Word · PDF · PPT).', '손익개선 실행계획 — 등급 · 처방 · 5대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회(Word · PDF · PPT).', '사업장 손익 명세서 — 고른 사업장의 기간 손익 · 견적 대비 · 월별 추이 · 원인.', '내부 이익률 숨김 — 고객사에 주는 재계약 협상 자료에서 우리 이익률을 숨깁니다(기본 체크).', '사업장별 손익표(엑셀) — 월별 추이 · 계약 시트 포함.', '방안 · 영업 수익화(엑셀) — 방안 40가지 진행 · 레버 목표 · 부가수익 기록 · 영업 기회.'] }], blocks: [
+        marks: ['기간 단위 — 월간 · 분기 · 반기 · 연간.', '기준 기간 — ◀ ▶ · 최근 마감월. 위쪽 회사 · 조직 · 업종으로 범위도 정합니다.', '사업장 — 사업장별 출력물(명세서 · 협상 자료)에 쓸 사업장.', '경영 손익보고서 — 대표이사 · 지사장 보고용(Word · PDF · PPT).', '손익개선 실행계획 — 등급 · 처방 · 7대 레버 목표/실현 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회(Word · PDF · PPT).', '사업장 손익 명세서 — 고른 사업장의 기간 손익 · 견적 대비 · 월별 추이 · 원인.', '내부 이익률 숨김 — 고객사에 주는 재계약 협상 자료에서 우리 이익률을 숨깁니다(기본 체크).', '사업장별 손익표(엑셀) — 월별 추이 · 계약 시트 포함.', '방안 · 영업 수익화(엑셀) — 방안 40가지 진행 · 레버 목표 · 부가수익 기록 · 영업 기회.'] }], blocks: [
         { ol: ['①②와 위쪽 조직 · 업종으로 기간 · 범위를 정합니다.', '사업장별 자료는 ③에서 사업장을 고릅니다.', '원하는 보고서의 Word · PDF · PPT · 엑셀 단추를 누르면 파일이 내려받아집니다(휴대폰은 공유 창).'] },
         { warn: '재계약 협상 자료를 고객사에 줄 때는 ⑦ 「내부 이익률 숨김」이 켜져 있는지 꼭 확인하세요. 경영 손익보고서 · 엑셀은 내부 자료입니다 — 외부로 보내지 마세요.' }] },
       { h: '사업장 · 설정', key: ['사업장 업종 · 소속 조직 · 총 인원 · 고객사', '목록에 없는 사업장 추가', '요율 마스터 · 경보 기준은 관리자가 관리', '공유 서버 · 백업 · 예시 자료'], imgs: [{ id: 'u_set', cap: '⚙ 사업장 · 설정 — 사업장 설정 · 사업장 추가',

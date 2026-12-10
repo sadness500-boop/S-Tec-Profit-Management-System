@@ -191,7 +191,7 @@ async function outRiskXlsx(r, F) {
 }
 
 /* =====================================================================
- * 4) 손익개선 실행계획 보고서 — 등급 분포 · 5대 레버 목표/실적 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회
+ * 4) 손익개선 실행계획 보고서 — 등급 분포 · 7대 레버 목표/실적 · 실행 우선순위 · 방안 진행 · 해약 조기경보 · 부가수익 · 영업 기회
  * ===================================================================== */
 function planData(r, F) {
   const G = groupPL(r, F), T = G.T, gl = GOAL(), act = leverActual(), ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
@@ -202,14 +202,15 @@ function planData(r, F) {
 }
 function planBlocks(r, F) {
   const D = planData(r, F), T = D.T, mon = Math.max(1, D.ad.months);
-  const B = [{ k: 'title', t: `${r.label} 손익개선 실행계획`, approval: APPROVAL, sub: `${scopeName(F)} · 사업장 등급 · 5대 손익 레버 · 실행 우선순위 · 손실 예방 · 영업 수익화` },
+  const B = [{ k: 'title', t: `${r.label} 손익개선 실행계획`, approval: APPROVAL, sub: `${scopeName(F)} · 사업장 등급 · 7대 손익 레버 · 실행 우선순위 · 손실 예방 · 영업 수익화` },
     { k: 'info', rows: [['보고 범위', scopeName(F), '기간', `${fmtDs(r.from)} ~ ${fmtDs(r.to)}`], ['현재 단계', `손익 개선 ${D.phN}`, '작성', `${whoAmI() || '-'} · ${fmtDs(kstNow())}`]] },
-    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 인건비율 ${pct(T.laborR)} · 손익 입력 ${nf(T.live)}곳`, `등급 — A ${T.cnt.A} · B ${T.cnt.B} · C ${T.cnt.C} · D ${T.cnt.D} · 적자 ${T.cnt.loss}곳`, `5대 레버 ${D.phN} 목표 월 ${won(D.sumT)} · 실현 월 ${won(D.sumR)} (${pct(D.sumT ? D.sumR / D.sumT * 100 : null)})`, `방안 40가지 — 완료 ${D.cnt.done} · 진행 ${D.cnt.doing} · 미착수 ${D.cnt.todo}`, `해약 조기경보 방문 대상 ${D.ew.filter(a => a.visit).length}곳 · 부가수익 월 평균 ${won(D.ad.tot / mon)}${D.gl.addonTotal ? ` (목표 ${won(D.gl.addonTotal)})` : ''}`] },
+    { k: 'box', title: '요약', items: [`영업이익률 ${pct(T.opR)} · 인건비율 ${pct(T.laborR)} · 손익 입력 ${nf(T.live)}곳`, `등급 — A ${T.cnt.A} · B ${T.cnt.B} · C ${T.cnt.C} · D ${T.cnt.D} · 적자 ${T.cnt.loss}곳`, `7대 레버 ${D.phN} 목표 월 ${won(D.sumT)} · 실현 월 ${won(D.sumR)} (${pct(D.sumT ? D.sumR / D.sumT * 100 : null)})`, `방안 40가지 — 완료 ${D.cnt.done} · 진행 ${D.cnt.doing} · 미착수 ${D.cnt.todo}`, `해약 조기경보 방문 대상 ${D.ew.filter(a => a.visit).length}곳 · 부가수익 월 평균 ${won(D.ad.tot / mon)}${D.gl.addonTotal ? ` (목표 ${won(D.gl.addonTotal)})` : ''}`] },
     { k: 'h', t: '1. 사업장 등급과 처방' },
     { k: 'table', head: ['등급', '기준', '사업장 수', '처방'], rows: ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${T.cnt[k]}곳`, GRADE_RX[k].join(' → ')]), w: [.8, 1.2, .8, 4] },
     { k: 'h', t: '2. 적자 · D · C등급 사업장' },
     D.bad.length ? { k: 'table', head: ['사업장', '등급', '이익률', '주요 원인', '조기경보 · 조항'], rows: D.bad.slice(0, 20).map(P => { const ct = ctOf(P.key), cv = ct ? clauseCov(ct) : null; return [P.site.name, CLASS[P.cls].n, pct(P.opR), causes(P).slice(0, 2).map(c => CAUSE_N[c.k]).join(' · ') || '-', ct ? `신호 ${ewCount(ct)} · 조항 ${cv.n}/${cv.of}` : '계약 미등록']; }), w: [1.7, .7, .7, 2.2, 1.4] } : { k: 'p', t: '해당 사업장이 없습니다.' },
-    { k: 'h', t: `3. 5대 손익 레버 — 목표 · 실현 (현재 ${D.phN})` },
+    { k: 'h', t: `3. 7대 손익 레버 — 목표 · 실현 (현재 ${D.phN})` },
+    ...((D.gl.kpi && Object.keys(D.gl.kpi).length) ? [{ k: 'table', head: ['전략 KPI', '1차', '2차', '3차', '현재 실적'], rows: KPI_GOAL.map(([k, n]) => [n].concat(PHASES.map(([pk]) => { const v = (D.gl.kpi[k] || {})[pk]; return v == null ? '-' : v + '%'; }), [pct(D.T[k])])), w: [1.4, .8, .8, .8, .9] }] : []),
     { k: 'table', head: ['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], rows: LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => won(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, won(D.act[l.k].real)])).concat([[LEVER_OTHER.n, LEVER_OTHER.d, '-', '-', '-', `${D.act.etc.n}건`, won(D.act.etc.real)]]), w: [1.1, 2.2, .7, .7, .7, .5, .8] },
     { k: 'h', t: '4. 실행 우선순위' },
     { k: 'table', head: ['시기', '주관', '목표', '과제(상태)'], rows: Object.entries(WHEN).map(([w, v]) => [v[0], v[2], v[3], PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(', ')]), w: [.8, 1.1, 1.1, 4] },
@@ -228,12 +229,12 @@ function planSlides(r, F) {
   S.push([Rc(0, 0, SLW, SLH, '0C2350'), Im(SLW * .5, .4, SLW * .47, SLH - .8, ASSET.hero, { contain: true }), Rc(.7, 1.3, .14, 1.5, C.green), T(1.0, 1.15, 6.4, .5, `${APP.org} · ${scopeName(F)}`, { size: 15, color: 'B9C3EC' }),
     T(1.0, 1.65, 6.0, 1.5, `${r.label}\n손익개선 실행계획`, { size: 28, bold: true, color: 'FFFFFF' }), T(1.0, 3.35, 6.2, .5, `현재 단계: 손익 개선 ${D.phN}`, { size: 14, color: 'D7DEFF' }),
     Im(1.0, 5.4, 1.15, 1.15, ASSET.icon), T(2.3, 5.5, 5, .5, APP.name, { size: 14, bold: true, color: 'FFFFFF' }), T(2.3, 5.9, 5.2, .5, '등급 · 레버 · 우선순위 · 손실 예방 · 영업 수익화', { size: 12, color: 'B9C3EC' })]);
-  const kp = [['영업이익률', pct(TT.opR), `인건비율 ${pct(TT.laborR)}`, C.navy], [`${D.phN} 목표(월)`, mn(D.sumT), '5대 레버 합계', '2A44D4'], ['실현(월)', mn(D.sumR), `달성 ${pct(D.sumT ? D.sumR / D.sumT * 100 : null)}`, C.green], ['방안 완료 · 진행', `${D.cnt.done} · ${D.cnt.doing}`, `40가지 중`, '7A2E8E'], ['조기경보 방문', `${D.ew.filter(a => a.visit).length}곳`, `부가수익 월 ${mn(D.ad.tot / mon)}`, 'B3261E']];
+  const kp = [['영업이익률', pct(TT.opR), `인건비율 ${pct(TT.laborR)}`, C.navy], [`${D.phN} 목표(월)`, mn(D.sumT), '7대 레버 합계', '2A44D4'], ['실현(월)', mn(D.sumR), `달성 ${pct(D.sumT ? D.sumR / D.sumT * 100 : null)}`, C.green], ['방안 완료 · 진행', `${D.cnt.done} · ${D.cnt.doing}`, `40가지 중`, '7A2E8E'], ['조기경보 방문', `${D.ew.filter(a => a.visit).length}곳`, `부가수익 월 ${mn(D.ad.tot / mon)}`, 'B3261E']];
   const s2 = slideBase('1. 요약 · 사업장 등급', ++no, r.label);
   kp.forEach((k, i) => { const x = .45 + i * 2.5; s2.push(Rc(x, 1.15, 2.35, 1.35, i ? 'FFFFFF' : k[3], { line: i ? 'DCE3F3' : undefined, r: .12 }), T(x + .15, 1.2, 2.1, .35, k[0], { size: 11, color: i ? C.gray : 'D7DEFF', bold: true }), T(x + .15, 1.55, 2.1, .5, k[1], { size: 20, bold: true, color: i ? (k[3].length === 6 ? k[3] : C.navy) : 'FFFFFF' }), T(x + .15, 2.05, 2.1, .35, k[2], { size: 10, color: i ? C.gray : 'D7DEFF' })); });
   s2.push(Tb(.45, 2.75, 12.45, tblRows(['등급', '기준', '사업장', '처방'], ['A', 'B', 'C', 'D', 'loss'].map(k => [CLASS[k].n, gradeRange(k), `${TT.cnt[k]}곳`, GRADE_RX[k].join(' → ')])), [1.2, 1.8, 1, 8.45], { size: 10.5 }));
   S.push(s2);
-  S.push(slideBase(`2. 5대 손익 레버 — 목표 · 실현 (${D.phN})`, ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => mn(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, mn(D.act[l.k].real)]))), [2, 5.05, 1, 1, 1, .9, 1.5], { size: 11 })]));
+  S.push(slideBase(`2. 7대 손익 레버 — 목표 · 실현 (${D.phN})`, ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['레버', '실행 내용', '1차', '2차', '3차', '과제', '실현(월)'], LEVERS.map(l => [l.n, l.d].concat(PHASES.map(([pk]) => mn(+((D.gl.lever[l.k] || {})[pk]) || 0)), [`${D.act[l.k].n}건`, mn(D.act[l.k].real)]))), [2, 5.05, 1, 1, 1, .9, 1.5], { size: 11 })]));
   S.push(slideBase('3. 실행 우선순위', ++no, r.label).concat([Tb(.45, 1.15, 12.45, tblRows(['시기', '주관 · 목표', '과제(상태)'], Object.entries(WHEN).map(([w, v]) => [v[0], `${v[2]}\n${v[3]}`, PLAN_CORE.filter(c => c.when === w).map(c => '★ ' + c.n).concat(PLAN_LIB.filter(p => p.when === w).map(p => `${p.no} ${p.n}(${PLAN_ST[planOf(p.no).st || 'todo'][0]})`)).join(' · ')])), [1.2, 2.4, 8.85], { size: 9.5 })]));
   const bad = D.bad.slice(0, 10);
   S.push(slideBase('4. 적자 · D · C등급 사업장과 해약 조기경보', ++no, r.label).concat([
@@ -253,7 +254,7 @@ async function outPlanXlsx(r, F) {
     xlTitle(ws, '손익개선 방안 40가지 — 진행 현황', `${scopeName(F)} · ${fmtDs(kstNow())}`, head.length); xlHead(ws, 4, head);
     PLAN_LIB.forEach((p, i) => { const o = planOf(p.no), tk = tasksOfPlan(p.no); xlRow(ws, 5 + i, [p.no, PLAN_AREA[p.area][0], p.n, p.d, p.eff || '', p.effT || '', p.lv, WHEN[p.when][0], PLAN_ST[o.st || 'todo'][0], o.owner || '', o.due || '', tk.length, tk.reduce((a, t) => a + (['done', 'verified'].includes(t.st) ? +t.actual || 0 : 0), 0), o.note || '']); });
     ws.columns.forEach((c, i) => c.width = [7, 16, 26, 60, 12, 26, 7, 10, 9, 14, 11, 9, 12, 30][i]);
-    const w2 = wb.addWorksheet('레버 목표'); xlTitle(w2, '5대 손익 레버 — 단계별 목표 · 실현', scopeName(F), 7); xlHead(w2, 4, ['레버', '실행 내용', '1차 목표', '2차 목표', '3차 목표', '과제 수', '실현(월)']);
+    const w2 = wb.addWorksheet('레버 목표'); xlTitle(w2, '7대 손익 레버 — 단계별 목표 · 실현', scopeName(F), 7); xlHead(w2, 4, ['레버', '실행 내용', '1차 목표', '2차 목표', '3차 목표', '과제 수', '실현(월)']);
     const gl = GOAL(), act = leverActual(); LEVERS.concat([LEVER_OTHER]).forEach((l, i) => xlRow(w2, 5 + i, [l.n, l.d].concat(PHASES.map(([pk]) => +((gl.lever[l.k] || {})[pk]) || 0), [act[l.k].n, act[l.k].real])));
     w2.columns.forEach((c, i) => c.width = [18, 50, 13, 13, 13, 9, 13][i]);
     const w3 = wb.addWorksheet('부가수익'); xlTitle(w3, `${r.label} 부가수익 기록`, scopeName(F), 5); xlHead(w3, 4, ['월', '사업장', '상품', '내용', '금액']);

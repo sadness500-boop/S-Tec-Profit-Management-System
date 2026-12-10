@@ -99,7 +99,8 @@ const TASK_CAT = {
   price: ['계약단가 인상', 'rev', '💹'], extra: ['추가매출 확보', 'rev', '➕'], ot: ['연장근무 비용 개선', 'cost', '⏱'], sub: ['대체근무 비용 개선', 'cost', '🔁'],
   buy: ['구매·소모품 절감', 'cost', '🧺'], turn: ['채용·이직비용 개선', 'cost', '🚪'], shift: ['근무조·인력배치 최적화', 'cost', '🗓'], leak: ['매출·비용 누수 차단', 'rev', '🩹'],
   risk: ['클레임·사고 예방', 'cost', '🛡'], cash: ['수금·현금흐름 개선', 'cash', '🏦'], mgmt: ['관리조직 생산성', 'cost', '📈'],
-  struct: ['계약구조 · 적정인원 재산정', 'rev', '📐'], route: ['점검 동선 · 교통비 절감', 'cost', '🚗'], legal: ['법정비용 · 지원금', 'cost', '📜'], etc: ['기타', 'cost', '📌']
+  struct: ['계약구조 · 적정인원 재산정', 'rev', '📐'], route: ['점검 동선 · 교통비 절감', 'cost', '🚗'], legal: ['법정비용 · 지원금', 'cost', '📜'],
+  retback: ['퇴직충당금 환입', 'cost', '↩'], bill: ['정기보수 · 추가근무 청구', 'rev', '🧾'], etc: ['기타', 'cost', '📌']
 };
 const TASK_ST = { plan: ['계획', '#2F6FD0'], doing: ['진행', '#D98E04'], done: ['완료', '#1B7A34'], verified: ['효과 검증', '#0B1F8A'], drop: ['중단', '#9AA3B2'] };
 const LEAK_K = {

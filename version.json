@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "date": "2026-12-10",
-  "note": "손익 개선 방안 · 영업 수익화 반영 — 사업장 등급 A~D와 처방, 5대 손익 레버 1~3차 목표, 방안 40가지 · 실행 우선순위(🧭 개선 방안), 부가수익 · 교차 판매 · 영업 기회(💼 영업 수익화), 표준 계약 조항 · 해약 조기경보 · 수주 심사, 계획 외 연장 · 1년 미만 이직 · 연체 미수 · 퇴직충당 환입 · 지원금, 손익개선 실행계획 보고서",
-  "html": "releases/S-Tec-Profit-Management-System_v1.1.0.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v1.1.0.apk",
+  "note": "손익 개선 방안 · 영업 수익화 반영 — 사업장 등급 A~D와 처방, 7대 손익 레버 1~3차 목표 · 전략 KPI 목표, 방안 40가지 · 실행 우선순위(🧭 개선 방안), 부가수익 · 교차 판매 · 영업 기회(💼 영업 수익화), 표준 계약 조항 · 해약 조기경보 · 수주 심사, 계획 외 연장 · 1년 미만 이직 · 연체 미수 · 퇴직충당 환입 · 지원금, 손익개선 실행계획 보고서",
+  "html": "releases/S-Tec-Profit-Management-System_v1.1.1.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v1.1.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }

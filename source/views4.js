@@ -1,5 +1,5 @@
 /* =====================================================================
- * 🧭 개선 방안 — 5대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 라이브러리 40가지
+ * 🧭 개선 방안 — 7대 손익 레버 1~3차 목표 · 실행 우선순위 · 방안 라이브러리 40가지
  * 💼 영업 수익화 — 부가수익 · 교차 판매 빈칸 · 영업 기회 파이프라인 · 레퍼런스
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
@@ -9,6 +9,27 @@ const tasksOfPlan = no => Object.values(PF.task).filter(t => t.plan === no && t.
 /* 목표(레버 1~3차 · 부가수익 상품) — PF.goal.goal_main.main 하나로 공유 서버에 함께 올라감 */
 function saveGoal(patch) { putRec('goal', Object.assign({}, PF.goal.goal_main || {}, { id: 'goal_main', sample: false, main: Object.assign({}, GOAL(), patch) })); }
 
+/* 전략 KPI 목표 — 인건비율 · 영업이익률 단계별 + 연간 영업 건수 · 신규 영업 월 목표 (값은 공유 서버 goal_main) */
+const CNT_TYPES = { ms: ['addon'], link: ['cross'], joint: ['fm', 'public'] };
+function kpiGoalCard(gl, ph, phN) {
+  const T = groupPL(curRange(), UI.F || {}).T, kp = gl.kpi || {}, cg = gl.cnt || {}, y = String(new Date().getFullYear());
+  const cur = { laborR: T.laborR, opR: T.opR };
+  const wonN = k => Object.values(PF.opp).filter(o => o.st === 'won' && CNT_TYPES[k].includes(o.type) && String(o.won || o.at || '').slice(0, 4) >= y).length;
+  const kin = (id, v) => `<input type="text" inputmode="decimal" id="${id}" value="${v == null || v === '' ? '' : v}" placeholder="%" style="text-align:right;width:80px">`;
+  return `<div class="card" style="--c:#B45309"><h2>📈 전략 KPI 목표 <span class="r">지사 전략자료의 단계별 인건비율 · 이익률 · 영업 건수 목표 — 실적은 위쪽 기간 · 범위 기준</span></h2><div class="body">
+    <div class="tblw"><table class="t" style="min-width:760px"><thead><tr><th>지표</th>${PHASES.map(([, n]) => `<th>${n} 목표</th>`).join('')}<th>현재 실적</th><th>${phN} 대비</th></tr></thead><tbody>
+    ${KPI_GOAL.map(([k, n, d, low]) => { const t = (kp[k] || {})[ph], c = cur[k], ok = t == null || c == null ? null : (low ? c <= t : c >= t);
+      return `<tr><td><b>${esc(n)}</b><span class="mini">${esc(d)}</span></td>${PHASES.map(([pk]) => `<td>${kin(`kg_${k}_${pk}`, (kp[k] || {})[pk])}</td>`).join('')}<td class="n"><b>${c == null ? '-' : pct(c)}</b></td><td class="c">${ok == null ? '<span class="mini">목표 없음</span>' : ok ? '<span class="pill" style="--c:#1B7A34">달성</span>' : `<span class="pill" style="--c:#B3261E">${(Math.abs(c - t)).toFixed(2)}%p ${low ? '초과' : '부족'}</span>`}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="tblw" style="margin-top:10px"><table class="t" style="min-width:760px"><thead><tr><th>영업 목표</th><th>목표</th><th>올해 수주(영업 기회 「수주」)</th><th>달성률</th></tr></thead><tbody>
+    <tr><td><b>신규 영업(월 계약고)</b><span class="mini">신규 · 추가 수주로 늘릴 월 계약고</span></td><td>${numIn('cg_sales', gl.salesMonth)}</td><td class="n">${man(Object.values(PF.opp).filter(o => o.st === 'won' && String(o.won || o.at || '').slice(0, 4) >= y).reduce((a, o) => a + (+o.amt || 0), 0))}</td><td class="c">-</td></tr>
+    ${CNT_GOAL.map(([k, n, u]) => { const t = +cg[k] || 0, w = wonN(k); return `<tr><td><b>${esc(n)}</b><span class="mini">연간 ${u} · 영업 기회 유형 ${CNT_TYPES[k].map(x => OPP_T[x][0]).join(' · ')}</span></td><td>${numIn('cg_' + k, cg[k])}</td><td class="c"><b>${nf(w)}${u}</b></td><td class="c">${t ? pct(w / t * 100) : '-'}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="mrow"><button class="btn pri" id="kgSave">💾 전략 KPI 목표 저장</button></div>
+    <p class="hint">인건비율은 낮을수록, 이익률은 높을수록 달성입니다. 목표 값은 프로그램에 넣어 두지 않고 지사장이 입력해 공유 서버에 저장합니다.</p>
+  </div></div>`;
+}
+
 RENDER.plan = function renderPlan() {
   const host = $('#p-plan'), gl = GOAL(), act = leverActual(), V4 = V.plan || (V.plan = { area: '', when: '', st: '', q: '' });
   const ph = gl.phase || 'p1', phN = (PHASES.find(p => p[0] === ph) || PHASES[0])[1];
@@ -16,12 +37,12 @@ RENDER.plan = function renderPlan() {
   const cnt = { todo: 0, doing: 0, done: 0, na: 0 }; PLAN_LIB.forEach(p => cnt[planOf(p.no).st || 'todo']++);
   const list = PLAN_LIB.filter(p => (!V4.area || p.area === V4.area) && (!V4.when || p.when === V4.when) && (!V4.st || (planOf(p.no).st || 'todo') === V4.st) && (!V4.q || (p.no + p.n + p.d).includes(V4.q)));
   host.innerHTML = `<div class="kpis">
-    <div class="kpi spi"><small>손익개선 ${phN} 목표(월)</small><b>${sumT ? man(sumT) : '목표 입력'}</b><span>5대 레버 합계 · 현재 단계 ${phN}</span></div>
+    <div class="kpi spi"><small>손익개선 ${phN} 목표(월)</small><b>${sumT ? man(sumT) : '목표 입력'}</b><span>7대 레버 합계 · 현재 단계 ${phN}</span></div>
     <div class="kpi" style="--c:#1B7A34"><small>레버 실현액(월)</small><b>${man(sumR)}</b><span>달성률 ${pct(sumT ? sumR / sumT * 100 : null)} · 완료 · 검증 과제 기준</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>방안 진행(40가지)</small><b>${nf(cnt.done)} · ${nf(cnt.doing)}</b><span>완료 · 진행 / 미착수 ${nf(cnt.todo)} · 해당 없음 ${nf(cnt.na)}</span></div>
     <div class="kpi" style="--c:#E8750A"><small>방안 연결 과제</small><b>${nf(Object.values(PF.task).filter(t => t.plan && t.st !== 'drop').length)}건</b><span>「🎯 과제로」로 만든 개선과제</span></div>
   </div>
-  <div class="card" style="--c:#0B1F8A"><h2>🎛 5대 손익 레버 — 단계별 목표 · 실현 <span class="r">목표는 월 금액(원) · 실현은 「🎯 손익개선」 과제(완료 · 효과 검증 + 진행 중 실제 개선액)</span></h2><div class="body">
+  <div class="card" style="--c:#0B1F8A"><h2>🎛 7대 손익 레버 — 단계별 목표 · 실현 <span class="r">목표는 월 금액(원) · 실현은 「🎯 손익개선」 과제(완료 · 효과 검증 + 진행 중 실제 개선액)</span></h2><div class="body">
     <div class="row" style="margin-bottom:8px;gap:6px"><span class="mini">현재 단계</span>${PHASES.map(([k, n]) => `<button class="chip${ph === k ? ' on' : ''}" data-ph="${k}">${n}</button>`).join('')}</div>
     <div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>레버</th><th>실행 내용</th>${PHASES.map(([, n]) => `<th>${n} 목표</th>`).join('')}<th>과제</th><th>과제 목표</th><th>실현(월)</th><th style="min-width:150px">${phN} 진척</th></tr></thead><tbody>
     ${LEVERS.concat([LEVER_OTHER]).map(l => { const a = act[l.k], t = l.k === 'etc' ? 0 : tgt(l.k), r = t ? Math.min(100, a.real / t * 100) : 0;
@@ -30,8 +51,9 @@ RENDER.plan = function renderPlan() {
     <tr class="tot"><td>합계</td><td></td>${PHASES.map(([pk]) => `<td class="n">${man(LEVERS.reduce((a, l) => a + (+((gl.lever[l.k] || {})[pk]) || 0), 0))}</td>`).join('')}<td class="c">${nf(Object.values(act).reduce((a, x) => a + x.n, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.target, 0))}</td><td class="n">${man(Object.values(act).reduce((a, x) => a + x.real, 0))}</td><td></td></tr>
     </tbody></table></div>
     <div class="mrow"><button class="btn pri" id="lvSave">💾 레버 목표 저장</button></div>
-    <p class="hint">과제 분류 → 레버: 계약단가 인상 → ①, 연장 · 대체근무 · 근무조 · 채용·이직 → ②, 계약구조 · 적정인원 → ③, 구매·소모품 → ④, 점검 동선 · 교통비 → ⑤. 그 밖의 분류는 「부가 · 기타」로 모읍니다. 목표 금액은 지사 전략자료의 1~3차 목표를 넣으세요(공개 프로그램에는 기본값을 넣지 않음).</p>
+    <p class="hint">과제 분류 → 레버: 계약단가 인상 → ①, 연장 · 대체근무 · 근무조 · 채용·이직 → ②, 계약구조 · 적정인원 → ③, 구매·소모품 → ④, 점검 동선 · 교통비 → ⑤, 퇴직충당금 환입 → ⑥, 정기보수 · 추가근무 청구 → ⑦(이익분만 넣기). 그 밖의 분류는 「부가 · 기타」로 모읍니다. 목표 금액은 지사 전략자료의 1~3차 목표를 넣으세요(공개 프로그램에는 기본값을 넣지 않음).</p>
   </div></div>
+  ${kpiGoalCard(gl, ph, phN)}
   <div class="card" style="--c:#2F6FD0"><h2>🗓 실행 우선순위 <span class="r">비용이 들지 않고 지사가 바로 할 수 있는 것부터 · 본사 결정 과제는 상반기 안에 건의</span></h2><div class="body">
     <div class="whencol">${Object.entries(WHEN).map(([w, v]) => { const items = PLAN_CORE.filter(c => c.when === w).map(c => ({ no: c.no, n: c.n, core: true })).concat(PLAN_LIB.filter(p => p.when === w)); const done = items.filter(i => !i.core && ['done', 'na'].includes(planOf(i.no).st)).length, real = items.filter(i => !i.core).length;
       return `<div><h4>${esc(v[0])} <span class="mini">${esc(v[2])} · ${esc(v[3])}</span></h4><div class="lvbar" style="--c:#2F6FD0;margin-bottom:6px"><i style="width:${real ? done / real * 100 : 0}%"></i></div><ul style="padding-left:16px;margin:0">${items.map(i => `<li>${i.core ? '<b>★</b> ' : `${planPill(planOf(i.no).st)} `}<b>${esc(i.no)}</b> ${esc(i.n)}</li>`).join('')}</ul></div>`; }).join('')}</div>
@@ -56,6 +78,7 @@ RENDER.plan = function renderPlan() {
   bindNums(host);
   host.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { saveGoal({ phase: b.dataset.ph }); RENDER.plan(); });
   $('#lvSave').onclick = () => { const lever = {}; LEVERS.forEach(l => { lever[l.k] = {}; PHASES.forEach(([pk]) => lever[l.k][pk] = numV($(`#lv_${l.k}_${pk}`).value)); }); saveGoal({ lever }); toast('레버 목표를 저장했습니다'); RENDER.plan(); };
+  $('#kgSave').onclick = () => { const kpi = {}, cnt = {}; KPI_GOAL.forEach(([k]) => { kpi[k] = {}; PHASES.forEach(([pk]) => { const v = $(`#kg_${k}_${pk}`).value.trim(); kpi[k][pk] = v === '' ? null : numV(v); }); }); CNT_GOAL.forEach(([k]) => cnt[k] = numV($('#cg_' + k).value)); const sales = numV($('#cg_sales').value); saveGoal({ kpi, cnt, salesMonth: sales }); toast('전략 KPI 목표를 저장했습니다'); RENDER.plan(); };
   host.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => { V4.area = b.dataset.ar; RENDER.plan(); });
   $('#plW').onchange = e => { V4.when = e.target.value; RENDER.plan(); }; $('#plS').onchange = e => { V4.st = e.target.value; RENDER.plan(); };
   $('#plQ').oninput = e => { V4.q = e.target.value.trim(); clearTimeout(V4.t); V4.t = setTimeout(() => { RENDER.plan(); const i = $('#plQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); };
