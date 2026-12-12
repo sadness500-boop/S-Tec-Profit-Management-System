@@ -14,7 +14,7 @@ asset['hero'] = uri(V + 'hero.jpg', 'image/jpeg')           # 출력물(PPT · W
 asset['heroAnim'] = uri(V + 'hero-anim.gif', 'image/gif')  # 메인화면 히어로 — 손익관리·손익개선 디오라마 애니메이션(업로드 사진 2 GIF 원본 그대로)
 html = rd(S + 'index.html')
 VIEWS = rd(S + 'views.js').replace('/*VIEWS_COMMON*/', rd(S + 'views_common.js'))
-APPJS = '\n'.join([rd(S + 'app.js'), rd(S + 'ui.js'), VIEWS] + [rd(S + f) for f in ['views2.js', 'views3.js', 'views4.js', 'cost.js', 'views5.js', 'demo.js', 'media.js', 'out_base.js', 'out.js', 'guide.js']])
+APPJS = '\n'.join([rd(S + 'app.js'), rd(S + 'ui.js'), VIEWS] + [rd(S + f) for f in ['views2.js', 'views3.js', 'views4.js', 'cost.js', 'views5.js', 'org.js', 'demo.js', 'media.js', 'out_base.js', 'out.js', 'guide.js']])
 LIBS = rd(V + 'libs.html') + '\n<script>/* ExcelJS (MIT) */\n' + scr(rd(V + 'exceljs.min.js')) + '\n</script>' \
   + '\n<script>/* SheetJS Community Edition 0.18.5 (Apache-2.0) — 단가표 · 명부 엑셀(xlsx · xls · csv) 읽기 */\n' + scr(rd(V + 'xlsx.core.min.js')) + '\n</script>' \
   + '\n<script>/* PDF.js 3.11.174 (Apache-2.0) — 단가표 PDF 읽기 */\n' + scr(rd(V + 'pdf.min.js')) + '\nwindow.PDFJS_WORKER_B64="' + base64.b64encode(open(V + 'pdf.worker.min.js', 'rb').read()).decode() + '";\n</script>'

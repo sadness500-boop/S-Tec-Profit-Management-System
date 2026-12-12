@@ -11,10 +11,10 @@ function blankRec(key, ym) { const r = { site: key, ym, st: 'draft', hr: {} }; P
 RENDER.site = function renderSite() {
   const host = $('#p-site'), s = curSite();
   if (!V.ym) V.ym = defaultYm();
-  if (!s) { host.innerHTML = siteBarHtml() + needSite('사업장을 고르면 월별 매출 · 인건비 · 법정부담 · 운영비를 입력하고 손익을 바로 봅니다.'); bindSiteBar(host, RENDER.site); return; }
+  if (!s) { host.innerHTML = ucSeg('site') + siteBarHtml() + needSite('사업장을 고르면 월별 매출 · 인건비 · 법정부담 · 운영비를 입력하고 손익을 바로 봅니다.'); bindUCSeg(host); bindSiteBar(host, RENDER.site); return; }
   const ym = V.ym, cur = PF.m[mid(s.key, ym)], rec = cur ? JSON.parse(JSON.stringify(cur)) : blankRec(s.key, ym), ct = ctOf(s.key), closed = rec.st === 'closed', ro = siteRO(s.key) || (closed && !isAdminUser());
   const months = []; for (let i = 11; i >= 0; i--) months.push(addYm(ym, -i));
-  host.innerHTML = siteBarHtml() + `
+  host.innerHTML = ucSeg('site') + siteBarHtml() + `
   <div class="savebar"><div class="st"><b>${esc(s.name)} · ${ymLabel(ym)}</b> ${cur ? (closed ? '<span class="pill" style="--c:#0B1F8A">🔒 마감</span>' : '<span class="pill" style="--c:#D98E04">작성 중</span>') : '<span class="pill" style="--c:#9AA3B2">새로 입력</span>'}${cur ? `<span class="mini"> · ${esc(cur.by || '')} ${cur.at ? cur.at.slice(0, 10) : ''}</span>` : ''}</div>
     <div class="row"><button class="btn sm" data-ym="-1">◀ 전월</button><input type="month" id="sYm" value="${ym}" style="width:150px"><button class="btn sm" data-ym="1">다음 달 ▶</button></div></div>
   <div class="entry rev">
@@ -39,7 +39,7 @@ RENDER.site = function renderSite() {
       ${ct ? `<div class="card" style="--c:#7A2E8E"><h2>📑 계약 정보</h2><div class="body"><ul class="hl"><li>계약 ${fmtDs(ct.start)} ~ ${fmtDs(ct.end)} · ${esc((CT_ST[ct.st] || CT_ST.active)[0])}</li><li>계약인원 ${nf(ct.heads)}명 · 월 도급비 ${won(ct.fee)}</li><li>견적 직접원가 ${won(ctEstCost(ct))} · 견적 이익률 ${pct(ct.fee ? (ct.fee - ctEstCost(ct)) / ct.fee * 100 : null)}</li><li>인상조항: ${esc(ESC_K[ct.esc] || '-')}</li></ul></div></div>` : `<div class="card"><div class="body empty">이 사업장 계약 정보가 없습니다 — 「📑 계약·매출」에서 넣으면 견적 대비 분석이 됩니다.</div></div>`}
     </div>
   </div>`;
-  bindSiteBar(host, RENDER.site); bindNums(host);
+  bindUCSeg(host); bindSiteBar(host, RENDER.site); bindNums(host);
   const read = () => {
     const r = JSON.parse(JSON.stringify(rec)); PL_GROUPS.forEach(g => { r[g.k] = {}; g.items.forEach(([k]) => { const v = numV($(`#v_${g.k}_${k}`).value); if (v) r[g.k][k] = v; }); });
     r.hr = {}; HR_ITEMS.forEach(([k]) => { const v = numV($('#h_' + k).value); if (v) r.hr[k] = v; }); r.memo = $('#sMemo').value.trim(); return r;

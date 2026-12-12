@@ -11,7 +11,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.2.1',
+  version: 'v1.3.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -80,8 +80,8 @@ async function sha256(obj) {
  * 저장소 — 사업장×월 손익(m) · 계약(ct) · 간접비(oh) · 개선과제(task) · 누수 기록(leak) · 사업장 설정(cfg)
  * ===================================================================== */
 const PF_KEY = 'stec_pf_data';
-const KINDS = ['m', 'ct', 'oh', 'task', 'leak', 'plan', 'sale', 'opp', 'goal', 'up', 'wk', 'ua', 'co'];
-let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, plan: {}, sale: {}, opp: {}, goal: {}, up: {}, wk: {}, ua: {}, co: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
+const KINDS = ['m', 'ct', 'oh', 'task', 'leak', 'plan', 'sale', 'opp', 'goal', 'up', 'wk', 'ua', 'co', 'grp'];
+let PF = { m: {}, ct: {}, oh: {}, task: {}, leak: {}, cfg: {}, plan: {}, sale: {}, opp: {}, goal: {}, up: {}, wk: {}, ua: {}, co: {}, grp: {}, usites: [], rate: {}, th: {}, set: {}, ver: 1 };
 try { PF = Object.assign(PF, JSON.parse(localStorage.getItem(PF_KEY) || '{}')); } catch (e) { }
 KINDS.concat(['cfg', 'rate', 'th', 'set']).forEach(k => { if (!PF[k] || typeof PF[k] !== 'object' || Array.isArray(PF[k])) PF[k] = {}; });
 if (!Array.isArray(PF.usites)) PF.usites = [];

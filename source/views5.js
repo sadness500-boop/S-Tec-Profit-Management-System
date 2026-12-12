@@ -17,9 +17,7 @@ const syncTxt = (key, ym) => { const m = PF.m[mid(key, ym)]; return !m ? '<span 
 
 RENDER.uc = function renderUC() {
   const host = $('#p-uc');
-  const seg = `<div class="subtabs">${[['site', '🏢 사업장 단가표 · 원가'], ['all', '📊 전체 사업장 손익개선 현황'], ['rate', '🏦 회사별 4대보험 요율']].map(([k, n]) => `<button data-um="${k}" aria-pressed="${UCV.mode === k}">${n}</button>`).join('')}</div>`;
-  if (UCV.mode === 'all') { host.innerHTML = seg + ucAllHtml(); bindUCSeg(host); bindUCAll(host); return; }
-  if (UCV.mode === 'rate') { host.innerHTML = seg + ucRateHtml(); bindUCSeg(host); bindUCRate(host); return; }
+  const seg = ucSeg('uc');
   const s = curSite();
   if (!s) { host.innerHTML = seg + siteBarHtml() + needSite('사업장을 고르면 단가표(계약 원가)를 불러오고, 근무자 명부 · 이 달 변동만 넣어 실제 적용원가와 손익개선을 자동으로 계산합니다.'); bindUCSeg(host); bindSiteBar(host, RENDER.uc); return; }
   const ym = ucYm(), up = upFor(s.key, ym), L = upList(s.key), R = up ? siteCost(s.key, ym) : null, ro = siteRO(s.key);
@@ -37,7 +35,9 @@ RENDER.uc = function renderUC() {
   ${up ? ucTrendHtml(s.key, ym) : ''}`;
   bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R);
 };
-function bindUCSeg(host) { host.querySelectorAll('[data-um]').forEach(b => b.onclick = () => { UCV.mode = b.dataset.um; RENDER.uc(); }); }
+/* 사업장 손익 — 단가표 · 원가(기본) / 월 손익 직접 입력(단가표 없는 사업장) */
+function ucSeg(on) { return `<div class="subtabs">${[['uc', '📋 단가표 · 원가 (기본)'], ['site', '✍ 월 손익 직접 입력 (단가표 없는 사업장)']].map(([k, n]) => `<button data-um="${k}" aria-pressed="${on === k}">${n}</button>`).join('')}<button data-um="org">📊 소속 조직 합계 보기</button></div>`; }
+function bindUCSeg(host) { host.querySelectorAll('[data-um]').forEach(b => b.onclick = () => { const k = b.dataset.um; if (k === 'org') { const s = curSite(); if (s) { const z = grpList('zone').find(g => (g.sites || []).includes(s.key)); OGV.u = z ? { t: 'grp', id: z.id } : { t: 'ou', id: siteOu(s) }; OGV.lv = 'site'; } setTab('org'); return; } setTab(k); }); }
 
 function ucKpis(R) {
   const C = cumTo(R.key, R.ym) || {};
@@ -243,7 +243,7 @@ function upOpenEditor(s, P, meta) {
     if (ed && ed.id !== r.id) delRec('up', ed.id);
     putRec('up', r); CALC.clear();
     const n = ucSyncSite(s.key); closeModal(); if (!UCV.ym || UCV.ym.slice(0, 4) != year) { const cur = ymOf(today()); UCV.ym = cur.slice(0, 4) == year ? cur : `${year}-12` < cur ? `${year}-12` : from; }
-    toast(`${year}년 단가표를 저장했습니다 — 사업장 손익 ${n.ok}개월 자동 반영${n.manual ? ` · 직접 입력한 ${n.manual}개월은 그대로` : ''}`, 4200); renderHeroStats(); RENDER.uc();
+    toast(`${year}년 단가표를 저장했습니다 — 사업장 손익 ${n.ok}개월 자동 반영${n.manual ? ` · 직접 입력한 ${n.manual}개월은 그대로` : ''}`, 4200); renderHeroStats(); re();
   };
 }
 
@@ -370,8 +370,9 @@ function ucRateHtml() {
     <p class="hint">고용보험 = 실업급여 ${nf(ref.ui, 2)}% + 고용안정 · 직업능력개발(규모별 0.25 · 0.45 · 0.65 · 0.85%). 산재 = 사업종류별 요율 + 출퇴근재해 ${nf(insYear(y).indCom, 2)}%. 계열사 규모는 기본값(150인 이상 1,000인 미만)이니 각 회사 상시근로자 수 · 우선지원대상기업 여부와 산재 개별실적요율을 확인해 고치세요. 「계약 대비」는 ${CO_REF} 요율보다 낮은(−) 만큼이 손익개선입니다. 연도별 법정 요율은 견적 프로그램(S-Tec-Quotation-System)의 표와 같으며, 2027년 고용 · 산재 · 임금채권 · 석면은 고시 전 잠정값입니다.</p>
   </div></div>`;
 }
-function bindUCRate(host) {
-  host.querySelectorAll('[data-ry]').forEach(b => b.onclick = () => { UCV.rateY = +b.dataset.ry; RENDER.uc(); });
+function bindUCRate(host, re) {
+  re = re || RENDER.uc;
+  host.querySelectorAll('[data-ry]').forEach(b => b.onclick = () => { UCV.rateY = +b.dataset.ry; re(); });
   if ($('#coSave')) $('#coSave').onclick = () => {
     Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value) });
       const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase) putRec('co', r); });

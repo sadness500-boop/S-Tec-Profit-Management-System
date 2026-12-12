@@ -45,22 +45,25 @@ function demoBanner(G) { return G.T.live ? '' : `<div class="sbn">아직 손익�
 function bindDemo(host) { host.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => { loadDemo(); renderAll(); toast('예시 자료를 넣었습니다 — 「⚙ 사업장·설정」에서 지울 수 있습니다'); }); }
 
 const RENDER = {};
+/* v1.3.0 메뉴 — 조직 손익 · 사업장 손익(단가표 · 원가 / 월 손익 직접 입력) · 조직 설정 · 설정 */
+const TABS = ['org', 'uc', 'site', 'ous', 'set'], TAB_ON = { site: 'uc' };
 function setTab(t) {
-  if (!RENDER[t]) t = 'dash';
+  if (!TABS.includes(t) || !RENDER[t]) t = 'org';
   UI.tab = t; saveUI();
-  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === (TAB_ON[t] || t))));
   $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   RENDER[t]();
   $$('#p-' + t + ' select[data-outree]').forEach(ouTreeMount);
 }
-function renderAll() { buildSites(); CALC.clear(); renderHeroStats(); setTab(UI.tab || 'dash'); }
+function renderAll() { buildSites(); CALC.clear(); renderHeroStats(); setTab(UI.tab || 'org'); }
 function renderHeroStats() {
-  const ym = defaultYm(), r = periodRange('m', ym + '-01'), G = groupPL(r, {});
-  $('#stRev').textContent = G.T.live ? man(G.T.rev) : '-'; $('#stRev2').textContent = G.T.live ? `${ymLabel(ym)} · ${nf(G.T.live)}곳` : '손익 입력 전';
-  $('#stOp').textContent = G.T.live ? pct(G.T.opR) : '-'; $('#stOp2').textContent = G.T.live ? `영업이익 ${man(G.T.op)}원` : '';
-  $('#stLoss').textContent = nf(G.T.cnt.loss + G.T.cnt.D); $('#stLoss2').textContent = `적자 ${nf(G.T.cnt.loss)} · D등급 ${nf(G.T.cnt.D)}`;
-  const tk = Object.values(PF.task).filter(t => t.st !== 'drop'), act = tk.filter(t => ['done', 'verified'].includes(t.st)).reduce((a, t) => a + (+t.actual || 0), 0), tg = tk.reduce((a, t) => a + (+t.target || 0), 0);
-  $('#stImp').textContent = tk.length ? man(act) : '-'; $('#stImp2').textContent = tk.length ? `목표 ${man(tg)} · 달성 ${pct(tg ? act / tg * 100 : null)}` : '과제 등록 전';
+  if (typeof aggSites !== 'function') return;
+  const u = myUnit(), ym = defaultYm(), A = aggSites(uSites(u), ym), M = A.M, C = A.C, mo = +ym.slice(5);
+  const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+  set('stUnit', uShort(u)); set('stRev', M.n ? man(M.price) : '-'); set('stRev2', M.n ? `${ymLabel(ym)} · 사업장 ${nf(M.n)}곳` : '단가표 등록 전');
+  set('stOp', M.n ? man(M.cost) : '-'); set('stOp2', M.n ? `직접 ${man(M.dir)} · 간접 ${man(M.ind)}` : '');
+  set('stLoss', M.n ? man(M.pl) : '-'); set('stLoss2', M.n ? `손익률 ${pct(plR(M))}` : '');
+  set('stImp', C.n ? man(C.pl) : '-'); set('stImp2', C.n ? `1~${mo}월 누계 · ${pct(plR(C))}` : '');
 }
 
 /* =====================================================================
