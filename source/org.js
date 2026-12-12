@@ -3,7 +3,7 @@
  *  · 손익의 기본 = 사업장: 확정된 「단가」 − 실제 「원가」 = 「손익」(월 · 1월부터 누계)
  *  · 조직 단위로 합계 — 에스텍 그룹 › 회사 › 본부 › 지사 › 권역 › 사업장 · 기타 지정
  *  · 권역 · 기타 지정은 사용자가 만드는 조직(공유 서버 kind 'grp')
- *  · 조직 단위 보고서 — 엑셀 · Word · PDF · PPT
+ *  · 조직 단위 보고서 — PDF · Word · PPT
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
 const LEVELS = [['co', '회사'], ['hq', '본부'], ['br', '지사'], ['zone', '권역'], ['site', '사업장'], ['etc', '기타 지정']];
@@ -128,8 +128,8 @@ RENDER.org = function renderOrg() {
     ${kpi(`${y}년 1~${mo}월 누계 손익`, man(C.pl), `단가 ${man(C.price)} − 원가 ${man(C.cost)} · ${pct(plR(C))}`, '#E8750A', 0, C.pl < 0 ? '#C0392B' : '')}
   </div>
   <div class="rptbar"><b>🖨 ${esc(uShort(u))} 보고서</b> <span class="mini">${y}년 ${mo}월 · 1~${mo}월 누계 · ${LV_N[lv]}별</span>
-    <button class="btn sm bx" data-or="xlsx">📗 엑셀</button><button class="btn sm bw" data-or="docx">📘 Word</button><button class="btn sm bf" data-or="pdf">📕 PDF</button><button class="btn sm bp" data-or="pptx">📙 PPT</button></div>
-  <div class="card" style="--c:#0B1F8A"><h2>${LV_IC[lv]} ${LV_N[lv]}별 단가 · 원가 · 손익 <span class="r">행을 누르면 그 조직으로 · ${mo}월과 1~${mo}월 누계</span></h2><div class="body">
+    <button class="btn sm bf" data-or="pdf">📕 PDF</button><button class="btn sm bw" data-or="docx">📘 Word</button><button class="btn sm bp" data-or="pptx">📙 PPT</button></div>
+  <div class="card" style="--c:#0B1F8A"><h2>${LV_IC[lv]} ${LV_N[lv]}별 단가 · 원가 · 손익 <span class="r">행을 누르면 그 조직으로 · ${mo}월과 1~${mo}월 누계 · <a href="#" data-or="xlsx">표 자료 엑셀</a></span></h2><div class="body">
     <div class="tblw"><table class="t" style="min-width:1080px"><thead><tr><th rowspan="2">${LV_N[lv]}</th><th rowspan="2">사업장</th><th colspan="4">${mo}월</th><th colspan="4">1~${mo}월 누계</th></tr>
       <tr><th>단가</th><th>원가</th><th>손익</th><th>손익률</th><th>단가</th><th>원가</th><th>손익</th><th>손익률</th></tr></thead><tbody>
     ${rows.map(x => `<tr class="${x.u ? 'clk' : ''}" ${x.u ? `data-cu="${uKey(x.u)}"` : ''}><td><b>${esc(x.n)}</b></td><td class="c">${nf(x.A.live.length)}<span class="mini">/ ${nf(x.sites.length)}</span></td>
@@ -155,7 +155,7 @@ RENDER.org = function renderOrg() {
   host.querySelectorAll('[data-cu]').forEach(el => el.onclick = e => { e.preventDefault(); const u2 = uParse(el.dataset.cu); if (u2.t === 'site') { UI.site = u2.id; saveUI(); UCV.ym = ym; setTab('uc'); return; } go(u2); });
   if ($('#ogSite')) $('#ogSite').onclick = () => { UI.site = u.id; saveUI(); UCV.ym = ym; setTab('uc'); };
   host.querySelectorAll('[data-oym]').forEach(tr => tr.onclick = () => { OGV.ym = tr.dataset.oym; RENDER.org(); });
-  host.querySelectorAll('[data-or]').forEach(b => b.onclick = () => outOrg(u, ym, lv, b.dataset.or));
+  host.querySelectorAll('[data-or]').forEach(b => b.onclick = e => { e.preventDefault(); outOrg(u, ym, lv, b.dataset.or); });
 };
 
 /* =====================================================================
@@ -216,7 +216,7 @@ function grpEdit(g, type) {
 }
 
 /* =====================================================================
- * 조직 단위 보고서 — 엑셀 · Word · PDF · PPT
+ * 조직 단위 보고서 — PDF · Word · PPT
  * ===================================================================== */
 function orgData(u, ym, lv) {
   const A = aggSites(uSites(u), ym), rows = aggBy(u, lv, ym), mo = +ym.slice(5), y = ym.slice(0, 4);
@@ -224,19 +224,38 @@ function orgData(u, ym, lv) {
   return { u, ym, lv, A, rows, sites, mo, y, name: uName(u), short: uShort(u), label: `${y}년 ${mo}월 · 1~${mo}월 누계` };
 }
 const plLine = a => [wn(a.price), wn(a.cost), wn(a.pl), pct(plR(a))];
+/* 보고서 표는 만원 단위(반올림) */
+const wm = v => (v < 0 ? '−' : '') + nf(Math.round(Math.abs(+v || 0) / 1e4));
+const plM = a => [wm(a.price), wm(a.cost), wm(a.pl), pct(plR(a))];
+const brOf = s => { const o = ouChain(siteOu(s)).slice().reverse().find(x => LV_KIND.br.includes(x.kind) || LV_KIND.hq.includes(x.kind)); return o ? o.name : ''; };
+/* 주요 사항 — 숫자에서 자동으로 */
+function orgPoints(D) {
+  const { A, mo } = D, C = A.C, M = A.M, P = [], S = D.sites;
+  P.push(`1~${mo}월 누계 손익 ${man(C.pl)}(손익률 ${pct(plR(C))}) — 단가 ${man(C.price)} 대비 원가 ${man(C.cost)}.`);
+  const prev = A.months.filter(x => x.has && x.ym < D.ym).pop();
+  if (prev) { const d = plR(M) - plR(prev.A); P.push(`${mo}월 손익률 ${pct(plR(M))} — 전월(${pct(plR(prev.A))}) 대비 ${d >= 0 ? '+' : ''}${d.toFixed(1)}%p.`); }
+  const loss = S.filter(x => x.A.C.pl < 0); P.push(loss.length ? `누계 적자 사업장 ${loss.length}곳: ${loss.slice(0, 5).map(x => `${x.s.name}(${man(x.A.C.pl)})`).join(' · ')} — 원가 항목 점검 · 재계약 단가 조정 우선.` : '누계 적자 사업장 없음.');
+  if (S.length > 1) { const b = S.slice().sort((a, c) => (plR(c.A.C) || -99) - (plR(a.A.C) || -99)); P.push(`손익률 최고 ${b[0].s.name}(${pct(plR(b[0].A.C))}) · 최저 ${b[b.length - 1].s.name}(${pct(plR(b[b.length - 1].A.C))}).`); }
+  const uc = S.filter(x => x.src === 'uc').sort((a, c) => c.A.C.imp - a.A.C.imp);
+  if (uc.length) P.push(`단가표 대비 원가 차이(누계) ${C.imp >= 0 ? '+' : ''}${man(C.imp)} — 가장 많이 남긴 곳 ${uc[0].s.name}(${uc[0].A.C.imp >= 0 ? '+' : ''}${man(uc[0].A.C.imp)}).`);
+  const noUc = A.live.length - M.uc; if (noUc > 0) P.push(`단가표 미등록 ${noUc}곳은 월 손익 직접 입력 값으로 집계 — 단가표 등록 시 원가 항목별 분석 가능.`);
+  return P;
+}
 function orgBlocks(D) {
-  const { A, mo } = D, M = A.M, C = A.C;
+  const { A, mo } = D, M = A.M, C = A.C, mi = A.months.filter(x => x.has && x.inR);
   return [{ k: 'title', t: `${D.short} 손익 보고서`, approval: APPROVAL, sub: `${D.name} · ${D.label} · 사업장 단가 − 원가 = 손익` },
     { k: 'info', rows: [['보고 조직', D.name, '기준', D.label], ['사업장', `손익 자료 ${A.live.length}곳 / 소속 ${A.nSites}곳 (단가표 ${M.uc}곳)`, '작성', `${whoAmI() || '-'} · ${fmtDs(kstNow())}`]] },
-    { k: 'box', title: '요약', items: [`${mo}월 — 단가 ${won(M.price)} · 원가 ${won(M.cost)} · 손익 ${won(M.pl)} (손익률 ${pct(plR(M))})`, `1~${mo}월 누계 — 단가 ${won(C.price)} · 원가 ${won(C.cost)} · 손익 ${won(C.pl)} (손익률 ${pct(plR(C))})`, `원가 구성(누계) — 직접비 ${won(C.dir)} · 간접비 ${won(C.ind)}`, `단가표 대비 원가 차이(누계) ${C.imp >= 0 ? '+' : ''}${won(C.imp)} — + 는 단가표보다 덜 든 원가`] },
-    { k: 'h', t: `1. ${D.y}년 월별 단가 · 원가 · 손익 누계` },
-    { k: 'img', src: chartPng('bar', { title: `${D.short} — 월 단가 · 원가(원)`, labels: A.months.filter(x => x.inR).map(x => +x.ym.slice(5) + '월'), bars: [{ name: '단가', data: A.months.filter(x => x.inR).map(x => x.A.price), color: '#2A44D4' }, { name: '원가', data: A.months.filter(x => x.inR).map(x => x.A.cost), color: '#9AA3B2' }] }), wIn: 6.6, ratio: .42 },
-    { k: 'table', head: ['월', '사업장', '단가', '원가', '손익', '손익률', '누계 손익'], rows: A.months.filter(x => x.has && x.inR).map(x => [`${+x.ym.slice(5)}월`, `${x.A.n}곳`].concat(plLine(x.A), [wn(x.cum)])), w: [.6, .7, 1.2, 1.2, 1.1, .8, 1.2], align: ['c', 'c', 'r', 'r', 'r', 'r', 'r'] },
-    { k: 'h', t: `2. ${LV_N[D.lv]}별 합계` },
-    { k: 'table', head: [LV_N[D.lv], '사업장', `${mo}월 단가`, '원가', '손익', '손익률', '누계 단가', '누계 원가', '누계 손익', '손익률'], rows: D.rows.map(x => [x.n, `${x.A.live.length}`].concat(plLine(x.A.M), plLine(x.A.C))).concat([{ tot: true, cells: ['합계', `${A.live.length}`].concat(plLine(M), plLine(C)) }]), w: [1.6, .5, .9, .9, .9, .6, 1, 1, 1, .6], size: 15, align: ['', 'c', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'] },
-    { k: 'h', t: '3. 사업장별 (누계 손익 낮은 순)' },
-    D.sites.length ? { k: 'table', head: ['사업장', '소속', '기준', '누계 단가', '누계 원가', '누계 손익', '손익률', `${mo}월 손익`], rows: D.sites.map(x => [x.s.name, siteOrgLabel(x.s), x.src === 'uc' ? '단가표' : '직접입력'].concat(plLine(x.A.C), [wn(x.A.M.pl)])), w: [1.6, 1.4, .6, 1, 1, 1, .6, .9], size: 15, align: ['', '', 'c', 'r', 'r', 'r', 'r', 'r'] } : { k: 'p', t: '손익 자료가 있는 사업장이 없습니다.' },
-    { k: 'p', t: '단가 = 사업장 단가표의 월 계약 단가(+ 추가 청구 · 정산) · 원가 = 단가표 항목별 실제 적용원가(직접비 + 간접비) · 손익 = 단가 − 원가. 금액은 원(부가세 제외). 단가표가 없는 사업장은 월 손익 직접 입력(매출 − 직접원가)을 씁니다.', size: 16, color: C.gray }];
+    { k: 'box', title: '요약', items: [`${mo}월 — 단가 ${man(M.price)} · 원가 ${man(M.cost)} · 손익 ${man(M.pl)} (손익률 ${pct(plR(M))})`, `1~${mo}월 누계 — 단가 ${man(C.price)} · 원가 ${man(C.cost)} · 손익 ${man(C.pl)} (손익률 ${pct(plR(C))})`, `원가 구성(누계) — 직접비 ${man(C.dir)}(${pct(C.cost ? C.dir / C.cost * 100 : null)}) · 간접비 ${man(C.ind)}`, `단가표 대비 원가 차이(누계) ${C.imp >= 0 ? '+' : ''}${man(C.imp)} — + 는 단가표보다 덜 든 원가`] },
+    { k: 'h', t: '1. 주요 사항' }, { k: 'bullets', items: orgPoints(D) },
+    { k: 'h', t: `2. ${D.y}년 월별 단가 · 원가 · 손익 누계` },
+    { k: 'img', src: chartPng('bar', { title: `${D.short} — 월 단가 · 원가(원)`, labels: mi.map(x => +x.ym.slice(5) + '월'), bars: [{ name: '단가', data: mi.map(x => x.A.price), color: '#2A44D4' }, { name: '원가', data: mi.map(x => x.A.cost), color: '#9AA3B2' }] }), wIn: 6.6, ratio: .4 },
+    { k: 'p', t: '(단위: 만원)', size: 16, color: C.gray },
+    { k: 'table', head: ['월', '사업장', '단가', '원가', '손익', '손익률', '누계 손익'], rows: mi.map(x => [`${+x.ym.slice(5)}월`, `${x.A.n}곳`].concat(plM(x.A), [wm(x.cum)])).concat([{ tot: true, cells: ['누계', `${A.live.length}곳`].concat(plM(C), [wm(C.pl)]) }]), w: [.6, .7, 1.2, 1.2, 1.1, .8, 1.2], align: ['c', 'c', 'r', 'r', 'r', 'r', 'r'] },
+    { k: 'h', t: `3. ${LV_N[D.lv]}별 합계` }, { k: 'p', t: '(단위: 만원)', size: 16, color: C.gray },
+    { k: 'table', head: [LV_N[D.lv], '곳', `${mo}월 단가`, '원가', '손익', '손익률', '누계 단가', '누계 원가', '누계 손익', '손익률'], rows: D.rows.map(x => [x.n, `${x.A.live.length}`].concat(plM(x.A.M), plM(x.A.C))).concat([{ tot: true, cells: ['합계', `${A.live.length}`].concat(plM(M), plM(C)) }]), w: [1.5, .4, .85, .85, .8, .65, .9, .9, .85, .65], size: 15, align: ['', 'c', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r'] },
+    { k: 'h', t: '4. 사업장별 (누계 손익 낮은 순)' }, { k: 'p', t: '(단위: 만원)', size: 16, color: C.gray },
+    D.sites.length ? { k: 'table', head: ['사업장', '소속', '기준', '누계 단가', '누계 원가', '누계 손익', '손익률', `${mo}월 손익`], rows: D.sites.map(x => [x.s.name, brOf(x.s), x.src === 'uc' ? '단가표' : '직접'].concat(plM(x.A.C), [wm(x.A.M.pl)])), w: [1.7, 1, .65, 1, 1, .95, .7, .9], size: 15, align: ['', '', 'c', 'r', 'r', 'r', 'r', 'r'] } : { k: 'p', t: '손익 자료가 있는 사업장이 없습니다.' },
+    { k: 'p', t: '단가 = 사업장 단가표의 월 계약 단가(+ 추가 청구 · 정산) · 원가 = 단가표 항목별 실제 적용원가(직접비 + 간접비) · 손익 = 단가 − 원가. 금액은 부가세 제외. 단가표가 없는 사업장은 월 손익 직접 입력(매출 − 직접원가)을 씁니다.', size: 16, color: C.gray }];
 }
 function orgSlides(D) {
   const { A, mo } = D, M = A.M, CC = A.C, S = []; let no = 1;
@@ -248,10 +267,11 @@ function orgSlides(D) {
   kp.forEach((k, i) => { const x = .45 + i * 2.5; s2.push(Rc(x, 1.15, 2.35, 1.35, i ? 'FFFFFF' : k[3], { line: i ? 'DCE3F3' : undefined, r: .12 }), T(x + .15, 1.2, 2.1, .35, k[0], { size: 11, color: i ? C.gray : 'D7DEFF', bold: true }), T(x + .15, 1.55, 2.1, .5, k[1], { size: 20, bold: true, color: i ? k[3] : 'FFFFFF' }), T(x + .15, 2.05, 2.1, .35, k[2], { size: 10, color: i ? C.gray : 'D7DEFF' })); });
   s2.push(Tb(.45, 2.75, 12.45, tblRows(['월', '사업장', '단가', '원가', '손익', '손익률', '누계 손익'], A.months.filter(x => x.has && x.inR).map(x => [`${+x.ym.slice(5)}월`, `${x.A.n}곳`, mn(x.A.price), mn(x.A.cost), mn(x.A.pl), pct(plR(x.A)), mn(x.cum)])), [1.2, 1.2, 2.2, 2.2, 2.1, 1.4, 2.15], { size: 10 }));
   S.push(s2);
+  const s3 = slideBase('2. 주요 사항', ++no, D.label); orgPoints(D).forEach((t, i) => s3.push(Rc(.6, 1.25 + i * .82, .12, .5, i ? C.navy : 'E8750A'), T(.9, 1.2 + i * .82, 11.8, .6, t, { size: 15, color: '1A2340' }))); S.push(s3);
   const chunk = (L, n) => { const o = []; for (let i = 0; i < L.length; i += n) o.push(L.slice(i, i + n)); return o.length ? o : [[]]; };
   const lvRows = D.rows.map(x => [x.n, `${x.A.live.length}`, mn(x.A.M.price), mn(x.A.M.cost), mn(x.A.M.pl), mn(x.A.C.price), mn(x.A.C.cost), mn(x.A.C.pl), pct(plR(x.A.C))]).concat([['합계', `${A.live.length}`, mn(M.price), mn(M.cost), mn(M.pl), mn(CC.price), mn(CC.cost), mn(CC.pl), pct(plR(CC))]]);
-  chunk(lvRows, 14).forEach((L, i) => S.push(slideBase(`2. ${LV_N[D.lv]}별 합계${i ? ' (계속)' : ''}`, ++no, D.label).concat([Tb(.45, 1.15, 12.45, tblRows([LV_N[D.lv], '사업장', `${mo}월 단가`, '원가', '손익', '누계 단가', '누계 원가', '누계 손익', '손익률'], L), [2.85, .8, 1.25, 1.25, 1.2, 1.3, 1.3, 1.3, 1.2], { size: 10 })])));
-  chunk(D.sites.map(x => [x.s.name, x.src === 'uc' ? '단가표' : '직접', mn(x.A.C.price), mn(x.A.C.cost), mn(x.A.C.pl), pct(plR(x.A.C)), mn(x.A.M.pl)]), 14).forEach((L, i) => S.push(slideBase(`3. 사업장별 — 누계 손익 낮은 순${i ? ' (계속)' : ''}`, ++no, D.label).concat([L.length ? Tb(.45, 1.15, 12.45, tblRows(['사업장', '기준', '누계 단가', '누계 원가', '누계 손익', '손익률', `${mo}월 손익`], L), [3.65, 1, 1.6, 1.6, 1.6, 1.3, 1.7], { size: 10 }) : T(.45, 1.2, 8, .4, '손익 자료가 있는 사업장이 없습니다', { size: 12, color: C.gray })])));
+  chunk(lvRows, 14).forEach((L, i) => S.push(slideBase(`3. ${LV_N[D.lv]}별 합계${i ? ' (계속)' : ''}`, ++no, D.label).concat([Tb(.45, 1.15, 12.45, tblRows([LV_N[D.lv], '사업장', `${mo}월 단가`, '원가', '손익', '누계 단가', '누계 원가', '누계 손익', '손익률'], L), [2.85, .8, 1.25, 1.25, 1.2, 1.3, 1.3, 1.3, 1.2], { size: 10 })])));
+  chunk(D.sites.map(x => [x.s.name, x.src === 'uc' ? '단가표' : '직접', mn(x.A.C.price), mn(x.A.C.cost), mn(x.A.C.pl), pct(plR(x.A.C)), mn(x.A.M.pl)]), 14).forEach((L, i) => S.push(slideBase(`4. 사업장별 — 누계 손익 낮은 순${i ? ' (계속)' : ''}`, ++no, D.label).concat([L.length ? Tb(.45, 1.15, 12.45, tblRows(['사업장', '기준', '누계 단가', '누계 원가', '누계 손익', '손익률', `${mo}월 손익`], L), [3.65, 1, 1.6, 1.6, 1.6, 1.3, 1.7], { size: 10 }) : T(.45, 1.2, 8, .4, '손익 자료가 있는 사업장이 없습니다', { size: 12, color: C.gray })])));
   return S;
 }
 async function orgXlsx(D) {
