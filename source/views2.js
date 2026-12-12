@@ -20,7 +20,7 @@ RENDER.site = function renderSite() {
   <div class="entry rev">
     <div>
       <div class="card" style="--c:#0B1F8A"><h2>✍ 월 손익 입력 <span class="r">금액 단위 원 · 부가세 제외</span></h2><div class="body">
-        <div class="row" style="margin-bottom:10px">${ro ? '' : `<button class="btn sm" id="fEst">📑 계약(견적) 기준 채우기</button><button class="btn sm" id="fPrev">⎘ 지난달 복사</button><button class="btn sm" id="fAuto">🧮 인원·시간으로 인건비 계산</button>`}</div>
+        <div class="row" style="margin-bottom:10px">${ro ? '' : `<button class="btn sm pri" id="fUc">📋 단가표 · 실제원가로 채우기</button><button class="btn sm" id="fEst">📑 계약(견적) 기준 채우기</button><button class="btn sm" id="fPrev">⎘ 지난달 복사</button><button class="btn sm" id="fAuto">🧮 인원·시간으로 인건비 계산</button>`}</div>
         ${PL_GROUPS.map(g => `<div class="qcsec"><h3 style="color:${g.color}">${g.ic} ${g.n} <small id="gs_${g.k}"></small></h3><div class="grid2">${g.items.map(([k, n, d]) => `<div class="field"><label for="v_${g.k}_${k}" title="${esc(d)}">${esc(n)}</label>${numIn(`v_${g.k}_${k}`, (rec[g.k] || {})[k], { ro })}<span class="mini">${esc(d)}</span></div>`).join('')}</div></div>`).join('')}
         <div class="qcsec"><h3 style="color:#0E7C86">👥 인력 · 미수 지표 <small>(인건비·인력 분석 · 경보에 씀)</small></h3><div class="grid">${HR_ITEMS.map(([k, n, u]) => `<div class="field"><label for="h_${k}">${esc(n)} (${u})</label>${numIn('h_' + k, (rec.hr || {})[k], { ro, dg: 1 })}</div>`).join('')}</div></div>
         <div class="field"><label for="sMemo">메모 (특이사항 · 원인 · 조치)</label><textarea id="sMemo" rows="2" ${ro ? 'readonly' : ''}>${esc(rec.memo || '')}</textarea></div>
@@ -77,6 +77,7 @@ RENDER.site = function renderSite() {
   if ($('#sOpen')) $('#sOpen').onclick = () => { const why = prompt('재오픈 사유를 적어 주세요(변경 이력에 남습니다)'); if (!why) return; const r = Object.assign({}, cur, { st: 'draft', reopen: (cur.reopen || []).concat([{ at: new Date().toISOString(), by: whoAmI(), why }]) }); putM(r, 'reopen'); toast('재오픈했습니다'); RENDER.site(); };
   if ($('#sDel')) $('#sDel').onclick = () => { if (confirmBox(`${s.name} ${ymLabel(ym)} 손익을 지웁니다.`)) { delRec('m', cur.id); renderHeroStats(); RENDER.site(); } };
   const fill = (src, msg) => { PL_GROUPS.forEach(g => g.items.forEach(([k]) => { const v = src[g.k] && src[g.k][k]; if (v != null) { const el = $(`#v_${g.k}_${k}`); el.value = v ? nf(v, 2) : ''; } })); if (src.hr) HR_ITEMS.forEach(([k]) => { const v = src.hr[k]; if (v != null) $('#h_' + k).value = v ? nf(v, 2) : ''; }); live(); toast(msg); };
+  if ($('#fUc')) $('#fUc').onclick = () => { CALC.clear(); const R = siteCost(s.key, ym); if (!R) return toast('이 달에 적용되는 단가표가 없습니다 — 「📋 단가표·원가」에서 불러오세요', 4200); fill(ucToRec(R), `단가표 · 실제원가로 채웠습니다 — 손익개선 ${won(R.improve)} · 저장하면 반영`); };
   if ($('#fEst')) $('#fEst').onclick = () => { if (!ct) return toast('계약 정보가 없습니다 — 「📑 계약·매출」에서 먼저 넣으세요'); fill({ rev: { base: ct.fee }, lab: { wage: ct.estLab }, leg: { ins: ct.estLeg }, opx: { misc: ct.estOpx }, hr: { heads: ct.heads } }, '계약(견적) 기준 금액을 채웠습니다 — 실제 금액으로 고쳐 주세요'); };
   if ($('#fPrev')) $('#fPrev').onclick = () => { const p = PF.m[mid(s.key, addYm(ym, -1))]; if (!p) return toast('지난달 자료가 없습니다'); fill(p, '지난달 금액을 복사했습니다'); };
   if ($('#fAuto')) $('#fAuto').onclick = () => openLaborAuto(s, ym, ct, res => fill(res, '인건비 · 법정부담을 계산해 채웠습니다'));
