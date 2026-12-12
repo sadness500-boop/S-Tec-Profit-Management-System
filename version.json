@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "date": "2026-12-12",
-  "note": "단가표 · 실제 적용원가 — 단가표(엑셀 · PDF · 붙여넣기) 불러오기로 직접비 · 간접비 · 관리손익 자동 분류, 근무자 명부(생년월일 · 입사일)로 나이별 4대보험 · 개정 연차 · 퇴사 환입 자동 계산, 회사별 4대보험 요율(계약 = 에스텍시스템 기준), 이 달 추가비용 · 연차 소진 · 기타 개선 수기 입력 → 사업장 손익 자동 반영, 항목별 계약 단가 vs 실제 원가 손익개선 현황",
-  "html": "releases/S-Tec-Profit-Management-System_v1.2.0.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v1.2.0.apk",
+  "note": "단가표 1년 단위(2026년 · 2027년 단가표) — 매월 단가표 원가 대비 실제 운영 원가 차이와 1월부터 누적 손익, 개정 연차(입사 후 1년 동안 최대 11일) 바로잡음, 1년 이상 퇴사자 연차 정산 원가 반영",
+  "html": "releases/S-Tec-Profit-Management-System_v1.2.1.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v1.2.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }

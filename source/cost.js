@@ -32,7 +32,7 @@ function coNameOf(s) {
   const c = typeof ouCompany === 'function' ? ouCompany(siteOu(s)) : null, n = c && c.name || s.orgN || '';
   return Object.keys(CO_BASE).find(k => n.includes(k.replace('에스텍', ''))) || '에스텍베스트';
 }
-const coSet = name => Object.assign({ leaveRev: true }, CO_BASE[name] || CO_BASE['에스텍베스트'], (PF.co['co_' + name] || {}));
+const coSet = name => Object.assign({}, CO_BASE[name] || CO_BASE['에스텍베스트'], (PF.co['co_' + name] || {}));
 function insYear(year) { const ys = Object.keys(INS_YEAR).map(Number).sort(); return INS_YEAR[year] || INS_YEAR[ys.filter(y => y <= year).pop() || ys[0]]; }
 const r4 = v => Math.round(v * 10000) / 10000;
 function insRates(name, year) {
@@ -44,26 +44,31 @@ function insRates(name, year) {
 }
 
 /* ---------- 기록 찾기 ---------- */
-function upList(key) { return Object.values(PF.up).filter(u => u.site === key).sort((a, b) => (a.from || '').localeCompare(b.from || '')); }
-function upFor(key, ym) { const L = upList(key); let r = null; L.forEach(u => { if ((u.from || '') <= ym) r = u; }); return r; }
+/* 단가표는 1년 단위(2026년 단가표 · 2027년 단가표) — 그 해 1~12월에 적용 */
+const upYear = u => +(u && (u.year || String(u.from || '').slice(0, 4))) || 0;
+function upList(key) { return Object.values(PF.up).filter(u => u.site === key).sort((a, b) => upYear(a) - upYear(b)); }
+function upOfYear(key, y) { return upList(key).find(u => upYear(u) === +y) || null; }
+/* 그 해 단가표가 없으면 바로 앞 해 단가표로 계산(fb 표시) */
+function upFor(key, ym) { const y = +ym.slice(0, 4), L = upList(key); const ex = L.find(u => upYear(u) === y); if (ex) return ex; const pv = L.filter(u => upYear(u) < y).pop(); return pv ? Object.assign({ _fb: upYear(pv) }, pv) : null; }
 const wkOf = key => ((PF.wk['wk_' + key] || {}).list) || [];
 const uaId = (key, ym) => 'ua_' + key + '_' + ym;
 const uaOf = (key, ym) => PF.ua[uaId(key, ym)] || null;
 const upItems = up => (up && up.items || []).filter(i => i.on !== false);
 
 /* ---------- 근무자 1명의 그 달 상태 ---------- */
-function workerMonth(w, ym, rev) {
+function workerMonth(w, ym) {
   const ms = ym + '-01', me = ymEnd(ym), hire = w.hire || '', quit = w.quit || '';
   if (!hire || hire > me || (quit && quit < ms)) return null;
   const a = hire > ms ? hire : ms, b = quit && quit < me ? quit : me, dim = +me.slice(8), frac = Math.max(0, Math.min(1, (dayDiff(a, b) + 1) / dim));
   const age = w.birth ? ageAt(w.birth, ms) : null, hireAge = w.birth ? ageAt(w.birth, hire) : null;
   const pen = age == null ? 1 : age < 60 ? 1 : 0;
   const ui = hireAge == null ? 1 : w.emp65 === true ? 1 : w.emp65 === false && hireAge >= 65 ? 0 : hireAge < 65 ? 1 : 0;
-  const t = monthsSpan(hire, b), revOn = rev && hire >= LEAVE_REV_FROM;
-  let days, annual = 15;
-  if (t <= 12) days = (revOn ? 1 : 0) * frac + 15 / 12 * frac;
+  /* 연차(개정) — 입사 후 1년 동안 매월 1일씩 최대 11일(1년 미만 연 11일) · 1년 이상은 15일 + 2년마다 1일(최대 25일) */
+  const t = monthsSpan(hire, b), y1 = t <= 12;
+  let days, annual = 11;
+  if (y1) days = 11 / 12 * frac;
   else { const Y = Math.floor(t / 12); annual = Math.min(25, 15 + Math.floor((Y - 1) / 2)); days = annual / 12 * frac; }
-  return { w, frac, age, hireAge, pen, ui, t, days, annual, revOn, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
+  return { w, frac, age, hireAge, pen, ui, t, days, annual, y1, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
 }
 
 /* ---------- 사업장 × 월 — 계약 단가 vs 실제 적용원가 ---------- */
@@ -78,7 +83,7 @@ function siteCost(key, ym) {
   const perHead = dirBasis / heads, leaveC = cOf('leave'), wageH = (cOf('wage') + cOf('allow')) / heads;
   /* 1일 통상임금 — 단가표 연차수당에서 거꾸로(연차수당 ÷ 연차일수) · 없으면 (기본급 + 수당) ÷ 209시간 × 8 */
   const cDaily = leaveC ? leaveC / heads / ((+up.leaveDays || 15) / 12) : Math.max(rateOf(year).min, wageH / 209) * 8;
-  const W = wkOf(key).map(w => workerMonth(w, ym, CS.leaveRev !== false)).filter(Boolean);
+  const W = wkOf(key).map(w => workerMonth(w, ym)).filter(Boolean);
   const baseOf = x => +x.w.pay || perHead;
   const sF = W.reduce((a, x) => a + x.frac, 0), sB = W.reduce((a, x) => a + baseOf(x) * x.frac, 0);
   const eligPen = sB ? W.reduce((a, x) => a + baseOf(x) * x.frac * x.pen, 0) / sB : 1, eligUI = sB ? W.reduce((a, x) => a + baseOf(x) * x.frac * x.ui, 0) / sB : 1;
@@ -103,7 +108,7 @@ function siteCost(key, ym) {
     if (it.t === 'leave' && W.length) {
       const k = avgDays / leavePH, pr = +W.some(x => +x.w.pay) ? avgDaily / (cDaily || avgDaily) : 1;
       a = c ? c * hr * k * pr : avgDays * avgDaily * actHeads;
-      n = `1인 월 발생 ${nf(avgDays, 2)}일(계약 ${nf(leavePH, 2)}일)${W.some(x => x.revOn && x.t <= 12) ? ' · 1년 미만 개정 연차 포함' : ''}`;
+      n = `1인 월 발생 ${nf(avgDays, 2)}일(계약 ${nf(leavePH, 2)}일)${W.some(x => x.y1) ? ` · 입사 1년 미만 ${W.filter(x => x.y1).length}명은 연 11일(월 0.92일)` : ''}`;
     }
     lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n });
   });
@@ -115,17 +120,21 @@ function siteCost(key, ym) {
   /* 이 달 손익 변동 — 근무자 퇴사 · 연차 소진 · 수기 개선 · 추가비용 */
   const ev = [], E = ua.ev || {}, retPH = heads ? cOf('ret') / heads : 0;
   const quitters = W.filter(x => x.quitIn);
-  let retBack = 0, leaveBack = 0, payout = 0;
+  let retBack = 0, settle = 0, setN = [];
   quitters.forEach(x => {
     const dl = dayOf(x);
-    if (x.t < 12) { retBack += retPH * x.t; if (x.revOn) leaveBack += 15 / 12 * x.t * dl; }
-    else { const p = x.t - 12 * Math.floor(x.t / 12); leaveBack += x.annual / 12 * p * dl; payout += (+x.w.unused || 0) * dl; }
+    if (x.t < 12) retBack += retPH * x.t;
+    else {   /* 1년 이상 퇴사 — 미사용 연차를 수당으로 받고 퇴사: 정산액 − 올해(마지막 입사기념일 이후) 쌓은 연차 충당 */
+      const p = x.t - 12 * Math.floor(x.t / 12), granted = x.annual;
+      const un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : granted, acc = x.annual / 12 * p;
+      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? '(미입력 → 부여 ' + granted + '일 전부)' : ''} − 충당 ${nf(acc, 1)}일`);
+    }
   });
   const pick = (k, auto) => E[k] != null && E[k] !== '' ? { v: +E[k], m: true } : { v: auto, m: false };
-  const rb = pick('retBack', retBack), lb = pick('leaveBack', leaveBack);
+  const rb = pick('retBack', retBack), lb = pick('leaveBack', 0), st = pick('settle', settle);
   if (rb.v) ev.push({ k: 'retBack', g: 'dir', n: '1년 미만 퇴사자 퇴직충당금 환입', amt: -rb.v, note: rb.m ? '✍ 수기' : `퇴사 ${quitters.filter(x => x.t < 12).length}명 · 근속개월 × 월 충당`, m: ['leg', 'retBack'], gain: 1 });
-  if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '퇴사자 미발생 연차 환입', amt: -lb.v, note: lb.m ? '✍ 수기' : '1년 미만: 15일분 미발생 · 1년 이상: 마지막 1년 미만 기간분 미발생', m: ['lab', 'legal'], gain: 1 });
-  if (payout) ev.push({ k: 'payout', g: 'dir', n: '1년 이상 퇴사자 미사용 연차 정산(충당금에서 지급)', amt: 0, info: payout, note: `지급 ${won(payout)} — 매월 연차 충당으로 이미 원가에 반영됨`, m: null });
+  if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '연차 충당 환입', amt: -lb.v, note: '✍ 수기', m: ['lab', 'legal'], gain: 1 });
+  if (st.v) ev.push({ k: 'settle', g: 'dir', n: '1년 이상 퇴사자 연차 정산(수당 지급 − 쌓은 충당)', amt: st.v, note: st.m ? '✍ 수기' : setN.join(' · '), m: ['lab', 'legal'], gain: st.v < 0 ? 1 : 0 });
   const lu = +E.leaveUse || 0; if (lu) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(lu, 1)}일(수당 미지급)`, amt: -lu * avgDaily, note: `1일 ${won(avgDaily)} 기준`, m: ['lab', 'legal'], gain: 1 });
   (ua.gains || []).forEach(x => { if (+x.amt) ev.push({ k: 'gain', g: x.g || 'dir', n: x.n || '기타 손익개선', amt: -Math.abs(+x.amt), note: '✍ 수기', m: ['leg', 'subsidy'], gain: 1, neg: true }); });
   (ua.extra || []).forEach(x => { if (+x.amt) ev.push({ k: 'extra', g: x.k === 'opx' ? 'ind' : 'dir', n: x.n || (x.k === 'sub' ? '대근 · 대체근무' : x.k === 'opx' ? '기타 비용' : '추가근무'), amt: +x.amt, note: (+x.bill ? `고객 청구 ${won(x.bill)}` : '청구 없음') + ' · ✍ 수기', m: x.k === 'sub' ? ['lab', 'sub'] : x.k === 'opx' ? ['opx', 'misc'] : ['lab', 'legal'], bill: +x.bill || 0 }); });
@@ -136,7 +145,7 @@ function siteCost(key, ym) {
   const feeItems = lines.reduce((a, l) => a + l.c, 0), fee = +up.fee || feeItems, bill = ev.reduce((a, e) => a + (e.bill || 0), 0), revAdj = +ua.revAdj || 0;
   const revC = fee, revA = fee + bill + revAdj, costC = G.dir.c + G.ind.c, costA = G.dir.a + G.ind.a;
   G.mgmt.c = revC - costC; G.mgmt.a = revA - costA;
-  const R = { key, ym, up, co, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
+  const R = { key, ym, up, fb: up._fb || null, co, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
     mgmtC: G.mgmt.c, mgmtA: G.mgmt.a, improve: G.mgmt.a - G.mgmt.c, mgmtRC: revC ? G.mgmt.c / revC * 100 : null, mgmtRA: revA ? G.mgmt.a / revA * 100 : null,
     rateE: lines.reduce((a, l) => a + (l.rateE || 0), 0), ageE: lines.reduce((a, l) => a + (l.ageE || 0), 0), eligPen, eligUI, avgDays, avgDaily, perHead, ua };
   CALC.set(ck, R); return R;
@@ -167,10 +176,9 @@ function ucSync(key, ym, force) {
 }
 /* 단가표 적용 시작월 ~ 이번 달(최대 24개월) */
 function ucSyncSite(key, force) {
-  const L = upList(key); if (!L.length) return { ok: 0, manual: 0, closed: 0 };
-  const cur = ymOf(today()); let ym = L[0].from || cur; if (ym < addYm(cur, -23)) ym = addYm(cur, -23);
-  const n = { ok: 0, manual: 0, closed: 0 };
-  for (let i = 0; i < 24 && ym <= cur; i++, ym = addYm(ym, 1)) { const r = ucSync(key, ym, force); if (n[r] != null) n[r]++; }
+  const L = upList(key), n = { ok: 0, manual: 0, closed: 0 }; if (!L.length) return n;
+  const cur = ymOf(today());
+  L.forEach(u => { const y = upYear(u); for (let m = 1; m <= 12; m++) { const ym = `${y}-${pad(m)}`; if (ym > cur) break; const r = ucSync(key, ym, force); if (n[r] != null) n[r]++; } });
   return n;
 }
 function ucSyncAll() { const keys = [...new Set(Object.values(PF.up).map(u => u.site))]; keys.forEach(k => ucSyncSite(k)); }

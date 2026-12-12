@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.2.0">
-<link rel="icon" href="icons/favicon-48.png?v=1.2.0">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.2.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.2.1">
+<link rel="icon" href="icons/favicon-48.png?v=1.2.1">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.2.1">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3906,8 +3906,7 @@ const UP_TOTAL_RE = /(^|[^가-힣])(소계|합계|총계|총액|계)$|^계$|노�
 const UP_FEE_RE = /도급(비|금액|단가)|계약(금액|단가)|견적(금액|단가)|월\s*단가|총\s*계|합\s*계|월\s*도급|청구금액|총도급/;
 const UP_HEAD_RE = /인원|인수|^명$|투입인원|배치인원/;
 
-/* 연차 — 1년 미만 월 1일(최대 11일) · 1년 이상 15일 + 2년마다 1일(최대 25일). 개정 연차(2020.3.31 시행)는 1년 미만 11일을 2년차 15일에서 빼지 않음 */
-const LEAVE_REV_FROM = '2019-03-31';
+/* 연차 — 입사 후 1년 동안 매월 1일(최대 11일) · 1년 이상 15일 + 2년마다 1일(최대 25일) */
 </script>
 <script>/* =====================================================================
  * S-Tec Profit Management System (에스텍 손익관리·손익개선 시스템) v1.0.0 — 핵심 로직
@@ -3922,7 +3921,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.2.0',
+  version: 'v1.2.1',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -5596,7 +5595,7 @@ function coNameOf(s) {
   const c = typeof ouCompany === 'function' ? ouCompany(siteOu(s)) : null, n = c && c.name || s.orgN || '';
   return Object.keys(CO_BASE).find(k => n.includes(k.replace('에스텍', ''))) || '에스텍베스트';
 }
-const coSet = name => Object.assign({ leaveRev: true }, CO_BASE[name] || CO_BASE['에스텍베스트'], (PF.co['co_' + name] || {}));
+const coSet = name => Object.assign({}, CO_BASE[name] || CO_BASE['에스텍베스트'], (PF.co['co_' + name] || {}));
 function insYear(year) { const ys = Object.keys(INS_YEAR).map(Number).sort(); return INS_YEAR[year] || INS_YEAR[ys.filter(y => y <= year).pop() || ys[0]]; }
 const r4 = v => Math.round(v * 10000) / 10000;
 function insRates(name, year) {
@@ -5608,26 +5607,31 @@ function insRates(name, year) {
 }
 
 /* ---------- 기록 찾기 ---------- */
-function upList(key) { return Object.values(PF.up).filter(u => u.site === key).sort((a, b) => (a.from || '').localeCompare(b.from || '')); }
-function upFor(key, ym) { const L = upList(key); let r = null; L.forEach(u => { if ((u.from || '') <= ym) r = u; }); return r; }
+/* 단가표는 1년 단위(2026년 단가표 · 2027년 단가표) — 그 해 1~12월에 적용 */
+const upYear = u => +(u && (u.year || String(u.from || '').slice(0, 4))) || 0;
+function upList(key) { return Object.values(PF.up).filter(u => u.site === key).sort((a, b) => upYear(a) - upYear(b)); }
+function upOfYear(key, y) { return upList(key).find(u => upYear(u) === +y) || null; }
+/* 그 해 단가표가 없으면 바로 앞 해 단가표로 계산(fb 표시) */
+function upFor(key, ym) { const y = +ym.slice(0, 4), L = upList(key); const ex = L.find(u => upYear(u) === y); if (ex) return ex; const pv = L.filter(u => upYear(u) < y).pop(); return pv ? Object.assign({ _fb: upYear(pv) }, pv) : null; }
 const wkOf = key => ((PF.wk['wk_' + key] || {}).list) || [];
 const uaId = (key, ym) => 'ua_' + key + '_' + ym;
 const uaOf = (key, ym) => PF.ua[uaId(key, ym)] || null;
 const upItems = up => (up && up.items || []).filter(i => i.on !== false);
 
 /* ---------- 근무자 1명의 그 달 상태 ---------- */
-function workerMonth(w, ym, rev) {
+function workerMonth(w, ym) {
   const ms = ym + '-01', me = ymEnd(ym), hire = w.hire || '', quit = w.quit || '';
   if (!hire || hire > me || (quit && quit < ms)) return null;
   const a = hire > ms ? hire : ms, b = quit && quit < me ? quit : me, dim = +me.slice(8), frac = Math.max(0, Math.min(1, (dayDiff(a, b) + 1) / dim));
   const age = w.birth ? ageAt(w.birth, ms) : null, hireAge = w.birth ? ageAt(w.birth, hire) : null;
   const pen = age == null ? 1 : age < 60 ? 1 : 0;
   const ui = hireAge == null ? 1 : w.emp65 === true ? 1 : w.emp65 === false && hireAge >= 65 ? 0 : hireAge < 65 ? 1 : 0;
-  const t = monthsSpan(hire, b), revOn = rev && hire >= LEAVE_REV_FROM;
-  let days, annual = 15;
-  if (t <= 12) days = (revOn ? 1 : 0) * frac + 15 / 12 * frac;
+  /* 연차(개정) — 입사 후 1년 동안 매월 1일씩 최대 11일(1년 미만 연 11일) · 1년 이상은 15일 + 2년마다 1일(최대 25일) */
+  const t = monthsSpan(hire, b), y1 = t <= 12;
+  let days, annual = 11;
+  if (y1) days = 11 / 12 * frac;
   else { const Y = Math.floor(t / 12); annual = Math.min(25, 15 + Math.floor((Y - 1) / 2)); days = annual / 12 * frac; }
-  return { w, frac, age, hireAge, pen, ui, t, days, annual, revOn, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
+  return { w, frac, age, hireAge, pen, ui, t, days, annual, y1, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
 }
 
 /* ---------- 사업장 × 월 — 계약 단가 vs 실제 적용원가 ---------- */
@@ -5642,7 +5646,7 @@ function siteCost(key, ym) {
   const perHead = dirBasis / heads, leaveC = cOf('leave'), wageH = (cOf('wage') + cOf('allow')) / heads;
   /* 1일 통상임금 — 단가표 연차수당에서 거꾸로(연차수당 ÷ 연차일수) · 없으면 (기본급 + 수당) ÷ 209시간 × 8 */
   const cDaily = leaveC ? leaveC / heads / ((+up.leaveDays || 15) / 12) : Math.max(rateOf(year).min, wageH / 209) * 8;
-  const W = wkOf(key).map(w => workerMonth(w, ym, CS.leaveRev !== false)).filter(Boolean);
+  const W = wkOf(key).map(w => workerMonth(w, ym)).filter(Boolean);
   const baseOf = x => +x.w.pay || perHead;
   const sF = W.reduce((a, x) => a + x.frac, 0), sB = W.reduce((a, x) => a + baseOf(x) * x.frac, 0);
   const eligPen = sB ? W.reduce((a, x) => a + baseOf(x) * x.frac * x.pen, 0) / sB : 1, eligUI = sB ? W.reduce((a, x) => a + baseOf(x) * x.frac * x.ui, 0) / sB : 1;
@@ -5667,7 +5671,7 @@ function siteCost(key, ym) {
     if (it.t === 'leave' && W.length) {
       const k = avgDays / leavePH, pr = +W.some(x => +x.w.pay) ? avgDaily / (cDaily || avgDaily) : 1;
       a = c ? c * hr * k * pr : avgDays * avgDaily * actHeads;
-      n = `1인 월 발생 ${nf(avgDays, 2)}일(계약 ${nf(leavePH, 2)}일)${W.some(x => x.revOn && x.t <= 12) ? ' · 1년 미만 개정 연차 포함' : ''}`;
+      n = `1인 월 발생 ${nf(avgDays, 2)}일(계약 ${nf(leavePH, 2)}일)${W.some(x => x.y1) ? ` · 입사 1년 미만 ${W.filter(x => x.y1).length}명은 연 11일(월 0.92일)` : ''}`;
     }
     lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n });
   });
@@ -5679,17 +5683,21 @@ function siteCost(key, ym) {
   /* 이 달 손익 변동 — 근무자 퇴사 · 연차 소진 · 수기 개선 · 추가비용 */
   const ev = [], E = ua.ev || {}, retPH = heads ? cOf('ret') / heads : 0;
   const quitters = W.filter(x => x.quitIn);
-  let retBack = 0, leaveBack = 0, payout = 0;
+  let retBack = 0, settle = 0, setN = [];
   quitters.forEach(x => {
     const dl = dayOf(x);
-    if (x.t < 12) { retBack += retPH * x.t; if (x.revOn) leaveBack += 15 / 12 * x.t * dl; }
-    else { const p = x.t - 12 * Math.floor(x.t / 12); leaveBack += x.annual / 12 * p * dl; payout += (+x.w.unused || 0) * dl; }
+    if (x.t < 12) retBack += retPH * x.t;
+    else {   /* 1년 이상 퇴사 — 미사용 연차를 수당으로 받고 퇴사: 정산액 − 올해(마지막 입사기념일 이후) 쌓은 연차 충당 */
+      const p = x.t - 12 * Math.floor(x.t / 12), granted = x.annual;
+      const un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : granted, acc = x.annual / 12 * p;
+      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? '(미입력 → 부여 ' + granted + '일 전부)' : ''} − 충당 ${nf(acc, 1)}일`);
+    }
   });
   const pick = (k, auto) => E[k] != null && E[k] !== '' ? { v: +E[k], m: true } : { v: auto, m: false };
-  const rb = pick('retBack', retBack), lb = pick('leaveBack', leaveBack);
+  const rb = pick('retBack', retBack), lb = pick('leaveBack', 0), st = pick('settle', settle);
   if (rb.v) ev.push({ k: 'retBack', g: 'dir', n: '1년 미만 퇴사자 퇴직충당금 환입', amt: -rb.v, note: rb.m ? '✍ 수기' : `퇴사 ${quitters.filter(x => x.t < 12).length}명 · 근속개월 × 월 충당`, m: ['leg', 'retBack'], gain: 1 });
-  if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '퇴사자 미발생 연차 환입', amt: -lb.v, note: lb.m ? '✍ 수기' : '1년 미만: 15일분 미발생 · 1년 이상: 마지막 1년 미만 기간분 미발생', m: ['lab', 'legal'], gain: 1 });
-  if (payout) ev.push({ k: 'payout', g: 'dir', n: '1년 이상 퇴사자 미사용 연차 정산(충당금에서 지급)', amt: 0, info: payout, note: `지급 ${won(payout)} — 매월 연차 충당으로 이미 원가에 반영됨`, m: null });
+  if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '연차 충당 환입', amt: -lb.v, note: '✍ 수기', m: ['lab', 'legal'], gain: 1 });
+  if (st.v) ev.push({ k: 'settle', g: 'dir', n: '1년 이상 퇴사자 연차 정산(수당 지급 − 쌓은 충당)', amt: st.v, note: st.m ? '✍ 수기' : setN.join(' · '), m: ['lab', 'legal'], gain: st.v < 0 ? 1 : 0 });
   const lu = +E.leaveUse || 0; if (lu) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(lu, 1)}일(수당 미지급)`, amt: -lu * avgDaily, note: `1일 ${won(avgDaily)} 기준`, m: ['lab', 'legal'], gain: 1 });
   (ua.gains || []).forEach(x => { if (+x.amt) ev.push({ k: 'gain', g: x.g || 'dir', n: x.n || '기타 손익개선', amt: -Math.abs(+x.amt), note: '✍ 수기', m: ['leg', 'subsidy'], gain: 1, neg: true }); });
   (ua.extra || []).forEach(x => { if (+x.amt) ev.push({ k: 'extra', g: x.k === 'opx' ? 'ind' : 'dir', n: x.n || (x.k === 'sub' ? '대근 · 대체근무' : x.k === 'opx' ? '기타 비용' : '추가근무'), amt: +x.amt, note: (+x.bill ? `고객 청구 ${won(x.bill)}` : '청구 없음') + ' · ✍ 수기', m: x.k === 'sub' ? ['lab', 'sub'] : x.k === 'opx' ? ['opx', 'misc'] : ['lab', 'legal'], bill: +x.bill || 0 }); });
@@ -5700,7 +5708,7 @@ function siteCost(key, ym) {
   const feeItems = lines.reduce((a, l) => a + l.c, 0), fee = +up.fee || feeItems, bill = ev.reduce((a, e) => a + (e.bill || 0), 0), revAdj = +ua.revAdj || 0;
   const revC = fee, revA = fee + bill + revAdj, costC = G.dir.c + G.ind.c, costA = G.dir.a + G.ind.a;
   G.mgmt.c = revC - costC; G.mgmt.a = revA - costA;
-  const R = { key, ym, up, co, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
+  const R = { key, ym, up, fb: up._fb || null, co, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
     mgmtC: G.mgmt.c, mgmtA: G.mgmt.a, improve: G.mgmt.a - G.mgmt.c, mgmtRC: revC ? G.mgmt.c / revC * 100 : null, mgmtRA: revA ? G.mgmt.a / revA * 100 : null,
     rateE: lines.reduce((a, l) => a + (l.rateE || 0), 0), ageE: lines.reduce((a, l) => a + (l.ageE || 0), 0), eligPen, eligUI, avgDays, avgDaily, perHead, ua };
   CALC.set(ck, R); return R;
@@ -5731,10 +5739,9 @@ function ucSync(key, ym, force) {
 }
 /* 단가표 적용 시작월 ~ 이번 달(최대 24개월) */
 function ucSyncSite(key, force) {
-  const L = upList(key); if (!L.length) return { ok: 0, manual: 0, closed: 0 };
-  const cur = ymOf(today()); let ym = L[0].from || cur; if (ym < addYm(cur, -23)) ym = addYm(cur, -23);
-  const n = { ok: 0, manual: 0, closed: 0 };
-  for (let i = 0; i < 24 && ym <= cur; i++, ym = addYm(ym, 1)) { const r = ucSync(key, ym, force); if (n[r] != null) n[r]++; }
+  const L = upList(key), n = { ok: 0, manual: 0, closed: 0 }; if (!L.length) return n;
+  const cur = ymOf(today());
+  L.forEach(u => { const y = upYear(u); for (let m = 1; m <= 12; m++) { const ym = `${y}-${pad(m)}`; if (ym > cur) break; const r = ucSync(key, ym, force); if (n[r] != null) n[r]++; } });
   return n;
 }
 function ucSyncAll() { const keys = [...new Set(Object.values(PF.up).map(u => u.site))]; keys.forEach(k => ucSyncSite(k)); }
@@ -5912,6 +5919,10 @@ const ucYm = () => UCV.ym || (UCV.ym = defaultYm());
 const gOpt = sel => Object.entries(UP_G).map(([g, [n]]) => `<optgroup label="${esc(n)}">${Object.entries(UP_T).filter(([, T]) => T.g === g).map(([k, T]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(T.n)}</option>`).join('')}</optgroup>`).join('');
 const gPill = g => `<span class="pill" style="--c:${UP_G[g][1]}">${esc(UP_G[g][0].split('(')[0])}</span>`;
 const dC = v => v == null ? '-' : `<b style="color:${v > 0.5 ? '#1B7A34' : v < -0.5 ? '#C0392B' : 'inherit'}">${v > 0.5 ? '+' : ''}${won(v)}</b>`;
+const evQ = R => -R.ev.filter(e => ['retBack', 'leaveBack', 'settle', 'leaveUse'].includes(e.k)).reduce((a, e) => a + e.amt, 0);
+/* 1년(1월 ~ 그 달) 누적 */
+function ucYear(key, ym) { const y = ym.slice(0, 4), out = []; let c = { revC: 0, revA: 0, costC: 0, costA: 0, mgmtC: 0, mgmtA: 0, improve: 0 }; const now = ymOf(today()); for (let m = 1; m <= 12; m++) { const k = `${y}-${pad(m)}`, R = k <= now ? siteCost(key, k) : null; if (R) { c = { revC: c.revC + R.revC, revA: c.revA + R.revA, costC: c.costC + R.costC, costA: c.costA + R.costA, mgmtC: c.mgmtC + R.mgmtC, mgmtA: c.mgmtA + R.mgmtA, improve: c.improve + R.improve }; } out.push({ ym: k, R, cum: Object.assign({}, c) }); } return out; }
+const cumTo = (key, ym) => { const L = ucYear(key, ym); return (L.filter(x => x.ym <= ym).pop() || {}).cum || null; };
 const syncTxt = (key, ym) => { const m = PF.m[mid(key, ym)]; return !m ? '<span class="mini">미반영</span>' : m.st === 'closed' ? '🔒 마감' : m.src === 'uc' ? '<span class="pill" style="--c:#1B7A34">자동 반영</span>' : '<span class="pill" style="--c:#D98E04">직접 입력</span>'; };
 
 RENDER.uc = function renderUC() {
@@ -5926,8 +5937,8 @@ RENDER.uc = function renderUC() {
   <div class="savebar"><div class="st"><b>${esc(s.name)} · ${ymLabel(ym)}</b> ${R ? syncTxt(s.key, ym) : ''}<span class="mini"> · 회사 ${esc(up ? up.co || coNameOf(s) : coNameOf(s))}</span></div>
     <div class="row"><button class="btn sm" data-uym="-1">◀ 전월</button><input type="month" id="uYm" value="${ym}" style="width:150px"><button class="btn sm" data-uym="1">다음 달 ▶</button></div></div>
   ${R ? ucKpis(R) : ''}
-  <div class="card" style="--c:#0B1F8A"><h2>📑 단가표(계약 원가) <span class="r">엑셀 · PDF · 붙여넣기로 불러오면 항목을 직접비 · 간접비 · 관리손익으로 나눕니다</span></h2><div class="body">
-    ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><label class="btn pri sm" style="cursor:pointer">📂 단가표 불러오기 (엑셀 · PDF · CSV)<input type="file" id="upFile" accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.pdf,.json,.txt,.tsv" hidden></label><button class="btn sm" id="upPaste">📋 표 붙여넣기</button><button class="btn sm" id="upManual">✏ ${up ? '단가표 고치기' : '직접 입력'}</button>${up ? '<button class="btn sm" id="upNew">➕ 새 단가표(인상 · 재계약)</button>' : ''}<button class="btn sm" id="upTpl">⬇ 단가표 · 명부 양식(엑셀)</button></div>`}
+  <div class="card" style="--c:#0B1F8A"><h2>📑 단가표(계약 원가) — 1년 단위 <span class="r">2026년 단가표 · 2027년 단가표처럼 해마다 하나 · 그 해 1~12월 손익의 기준</span></h2><div class="body">
+    ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><label class="btn pri sm" style="cursor:pointer">📂 단가표 불러오기 (엑셀 · PDF · CSV)<input type="file" id="upFile" accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.pdf,.json,.txt,.tsv" hidden></label><button class="btn sm" id="upPaste">📋 표 붙여넣기</button><button class="btn sm" id="upManual">✏ ${up && !up._fb ? upYear(up) + '년 단가표 고치기' : '직접 입력'}</button>${up ? `<button class="btn sm" id="upNew">➕ ${up._fb ? ym.slice(0, 4) : upYear(up) + 1}년 단가표(인상 · 재계약)</button>` : ''}<button class="btn sm" id="upTpl">⬇ 단가표 · 명부 양식(엑셀)</button></div>`}
     ${up ? upSummaryHtml(up, L) : `<div class="empty">아직 단가표가 없습니다.<br><span class="hint">견적서 · 원가계산서 · 계약 단가표 파일을 불러오세요. 항목(기본급 · 수당 · 연차 · 퇴직 · 4대보험 · 피복 · 일반관리비 · 이윤 …) × 직종 열 모양이면 인원을 곱해 사업장 월 금액을 만듭니다. 스캔(사진) PDF는 글자가 없어 읽지 못하니 엑셀이나 붙여넣기를 쓰세요.</span></div>`}
   </div></div>
   ${R ? ucCompareHtml(R) : ''}
@@ -5939,17 +5950,19 @@ RENDER.uc = function renderUC() {
 function bindUCSeg(host) { host.querySelectorAll('[data-um]').forEach(b => b.onclick = () => { UCV.mode = b.dataset.um; RENDER.uc(); }); }
 
 function ucKpis(R) {
-  return `<div class="kpis">
+  const C = cumTo(R.key, R.ym) || {};
+  return `${R.fb ? `<div class="sbn">⚠ ${R.ym.slice(0, 4)}년 단가표가 없어 ${R.fb}년 단가표로 계산했습니다 — 「➕ ${R.ym.slice(0, 4)}년 단가표」로 새 해 단가표를 넣으세요.</div>` : ''}<div class="kpis">
     <div class="kpi spi"><small>계약 단가(월 매출)</small><b>${man(R.revC)}</b><span>인원 ${nf(R.heads, 1)}명 · 실제 매출 ${man(R.revA)}</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>계약 관리손익</small><b>${man(R.mgmtC)}</b><span>단가표 기준 ${pct(R.mgmtRC)}</span></div>
     <div class="kpi" style="--c:${R.mgmtA < 0 ? '#C0392B' : '#1B7A34'}"><small>실제 관리손익</small><b>${man(R.mgmtA)}</b><span>실제 적용원가 기준 ${pct(R.mgmtRA)}</span></div>
-    <div class="kpi" style="--c:${R.improve < 0 ? '#C0392B' : '#E8750A'}"><small>이 달 손익개선</small><b>${R.improve > 0 ? '+' : ''}${man(R.improve)}</b><span>요율 ${man(R.rateE)} · 연령 ${man(R.ageE)} · 그 밖 ${man(R.improve - R.rateE - R.ageE)}</span></div>
+    <div class="kpi" style="--c:${R.improve < 0 ? '#C0392B' : '#E8750A'}"><small>이 달 원가 차이(손익개선)</small><b>${R.improve > 0 ? '+' : ''}${man(R.improve)}</b><span>요율 ${man(R.rateE)} · 나이 ${man(R.ageE)} · 그 밖 ${man(R.improve - R.rateE - R.ageE)}</span></div>
+    <div class="kpi" style="--c:${(C.improve || 0) < 0 ? '#C0392B' : '#7A2E8E'}"><small>${R.ym.slice(0, 4)}년 누적(1월~${+R.ym.slice(5)}월)</small><b>${(C.improve || 0) > 0 ? '+' : ''}${man(C.improve)}</b><span>관리손익 계약 ${man(C.mgmtC)} → 실제 ${man(C.mgmtA)}</span></div>
   </div>`;
 }
 function upSummaryHtml(up, L) {
   const it = upItems(up), sum = g => it.filter(i => (UP_T[i.t] || {}).g === g).reduce((a, i) => a + (+i.amt || 0), 0), tot = it.reduce((a, i) => a + (+i.amt || 0), 0);
   return `<div class="tblw"><table class="t"><tbody>
-    <tr><td style="width:160px">적용 시작월</td><td><b>${ymLabel(up.from)}</b>${L.length > 1 ? ` <span class="mini">· 단가표 ${L.length}개: ${L.map(u => `<a href="#" data-upgo="${u.id}">${ymShort(u.from)}</a>`).join(' · ')}</span>` : ''}</td><td>회사 · 인원</td><td><b>${esc(up.co)}</b> · ${nf(up.heads, 1)}명 · 연차 ${nf(up.leaveDays || 15)}일 기준</td></tr>
+    <tr><td style="width:160px">적용 연도</td><td><b>${upYear(up)}년 단가표</b> <span class="mini">(${upYear(up)}.1 ~ ${upYear(up)}.12)</span> <span class="mini">· 단가표 ${L.map(u => `<a href="#" data-upgo="${u.id}">${upYear(u)}년</a>`).join(' · ')}</span></td><td>회사 · 인원</td><td><b>${esc(up.co)}</b> · ${nf(up.heads, 1)}명 · 연차 ${nf(up.leaveDays || 15)}일 기준</td></tr>
     <tr><td>${gPill('dir')}</td><td class="n">${won(sum('dir'))}</td><td>${gPill('ind')}</td><td class="n">${won(sum('ind'))}</td></tr>
     <tr><td>${gPill('mgmt')}</td><td class="n">${won(sum('mgmt'))} <span class="mini">(${pct(tot ? sum('mgmt') / tot * 100 : null)})</span></td><td>월 단가 합계</td><td class="n"><b>${won(up.fee || tot)}</b>${up.fee && Math.abs(up.fee - tot) > 10 ? ` <span class="mini" style="color:#C0392B">항목 합 ${won(tot)} · 차이 ${won(up.fee - tot)}</span>` : ''}</td></tr>
     <tr><td>불러온 파일</td><td colspan="3" class="mini">${esc(up.src || '직접 입력')} · ${esc(up.by || '')} ${up.at ? up.at.slice(0, 10) : ''} · 계약 요율 ${up.rates && Object.keys(up.rates).length ? Object.entries(up.rates).map(([k, v]) => `${INS_N[k]} ${nf(v, 3)}%`).join(' · ') : `단가표에 요율 없음 → ${CO_REF} 기준`}</td></tr>
@@ -5974,14 +5987,15 @@ function ucCompareHtml(R) {
 function ucMonthHtml(key, ym, R, ro) {
   const ua = uaOf(key, ym) || {}, E = ua.ev || {}, over = ua.over || {}, items = upItems(R ? R.up : null).filter(i => UP_T[i.t] && UP_T[i.t].g !== 'mgmt');
   const ex = (ua.extra || []).concat([{}]), gs = (ua.gains || []).concat([{}]), dis = ro ? 'disabled' : '';
-  const autoRb = R ? (R.ev.find(e => e.k === 'retBack') || {}) : {}, autoLb = R ? (R.ev.find(e => e.k === 'leaveBack') || {}) : {};
+  const autoRb = R ? (R.ev.find(e => e.k === 'retBack') || {}) : {}, autoSt = R ? (R.ev.find(e => e.k === 'settle') || {}) : {};
   return `<div class="card" style="--c:#E8750A"><h2>✍ ${ymLabel(ym)} 수기 입력 <span class="r">넣는 대로 위 비교표와 「🏢 사업장 손익」에 자동 반영</span></h2><div class="body">
     <div class="grid">
       <div class="field"><label>실투입 인원(평균, 명)</label>${numIn('uaHeads', ua.heads != null && ua.heads !== '' ? ua.heads : '', { ro, dg: 1, ph: nf(R ? R.heads : 0, 1) })}<span class="mini">비우면 단가표 인원 — 결원이면 줄여 넣기</span></div>
       <div class="field"><label>매출 정산(±, 원)</label>${numIn('uaRev', ua.revAdj, { ro })}<span class="mini">결원 차감 −, 증원 정산 +</span></div>
       <div class="field"><label>연차 소진(일)</label>${numIn('uaLu', E.leaveUse, { ro, dg: 1 })}<span class="mini">수당 대신 휴가로 쓴 날(대근 없이) → 수당 미지급분 개선</span></div>
       <div class="field"><label>1년 미만 퇴사 퇴직충당 환입(원)</label>${numIn('uaRb', E.retBack, { ro, ph: autoRb.amt ? nf(-autoRb.amt) + '(자동)' : '자동' })}<span class="mini">비우면 명부의 퇴사자로 자동 계산</span></div>
-      <div class="field"><label>퇴사자 미발생 연차 환입(원)</label>${numIn('uaLb', E.leaveBack, { ro, ph: autoLb.amt ? nf(-autoLb.amt) + '(자동)' : '자동' })}<span class="mini">비우면 자동(개정 연차 15일분 · 마지막 1년 미만분)</span></div>
+      <div class="field"><label>1년 이상 퇴사자 연차 정산(원)</label>${numIn('uaSt', E.settle, { ro, ph: autoSt.amt ? nf(autoSt.amt) + '(자동)' : '자동' })}<span class="mini">비우면 명부의 미사용 연차 × 1일 통상임금 − 올해 충당</span></div>
+      <div class="field"><label>연차 충당 환입(원, 수기)</label>${numIn('uaLb', E.leaveBack, { ro })}<span class="mini">그 밖에 지급하지 않게 된 연차 충당</span></div>
     </div>
     <h3 style="margin:12px 0 6px;font-size:14px">➕ 추가비용 (추가근무 · 대근 · 기타 비용)</h3>
     <div class="tblw"><table class="t" style="min-width:720px"><thead><tr><th>내용</th><th>종류</th><th>비용(원)</th><th>고객 청구(원)</th></tr></thead><tbody>
@@ -5999,7 +6013,7 @@ function ucMonthHtml(key, ym, R, ro) {
   </div></div>`;
 }
 function ucRosterHtml(key, ym, R, ro) {
-  const L = wkOf(key), W = L.map(w => ({ w, m: workerMonth(w, ym, coSet(R ? R.co : coNameOf(SITE[key])).leaveRev !== false) }));
+  const L = wkOf(key), W = L.map(w => ({ w, m: workerMonth(w, ym) }));
   const me = ymEnd(ym), act = W.filter(x => x.m), n60 = act.filter(x => x.m.age != null && x.m.age >= 60).length, n65 = act.filter(x => x.m.hireAge != null && x.m.hireAge >= 65).length, n1 = act.filter(x => x.m.t < 12).length;
   return `<div class="card" style="--c:#0E7C86"><h2>👥 근무자 명부 <span class="r">생년월일 → 나이별 국민연금 · 고용보험 / 입사일 → 연차 · 퇴사 환입</span></h2><div class="body">
     ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm pri" style="cursor:pointer">📂 명부 불러오기 (엑셀 · CSV)<input type="file" id="wkFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt,.tsv" hidden></label><button class="btn sm" id="wkPaste">📋 붙여넣기</button><button class="btn sm" id="wkAdd">➕ 근무자 추가</button></div>`}
@@ -6009,31 +6023,42 @@ function ucRosterHtml(key, ym, R, ro) {
       return `<tr style="${m ? '' : 'opacity:.55'}"><td><b>${esc(w.name)}</b></td><td class="c">${esc(w.role || '')}</td><td class="c">${w.birth ? fmtDs(w.birth) : '-'}<span class="mini">${age != null ? '만 ' + age + '세' : ''}</span></td><td class="c">${w.hire ? fmtDs(w.hire) : '-'}<span class="mini">${t ? (t >= 12 ? Math.floor(t / 12) + '년 ' : '') + Math.floor(t % 12) + '개월' : ''}</span></td><td class="c">${w.quit ? fmtDs(w.quit) : ''}</td><td class="n">${w.pay ? won(w.pay) : '<span class="mini">단가표 평균</span>'}</td>
         <td class="c">${m ? (m.pen ? '적용' : '<b style="color:#1B7A34">제외(60세↑)</b>') : '-'}</td>
         <td class="c">${hA != null && hA >= 65 ? `<label class="mini"><input type="checkbox" data-e65="${w.id}" ${m && m.ui ? 'checked' : ''} ${ro ? 'disabled' : ''}> 계속 가입</label>` : m ? '적용' : '-'}</td>
-        <td class="c">${m ? nf(m.days, 2) + '일' + (m.revOn && m.t <= 12 ? '<span class="mini">개정 연차</span>' : '') : '-'}${m && m.quitIn ? '<span class="pill" style="--c:#C0392B">이 달 퇴사</span>' : ''}</td>
+        <td class="c">${m ? nf(m.days, 2) + '일' + (m.y1 ? '<span class="mini">1년 미만 연 11일</span>' : `<span class="mini">연 ${m.annual}일</span>`) : '-'}${m && m.quitIn ? '<span class="pill" style="--c:#C0392B">이 달 퇴사</span>' : ''}</td>
         <td style="white-space:nowrap">${ro ? '' : `<button class="btn sm" data-wke="${w.id}">✏</button> <button class="btn sm" data-wkd="${w.id}">🗑</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>` : '<div class="empty">명부가 없으면 4대보험 · 연차는 단가표 그대로(나이 · 근속 효과 없음)로 계산합니다.<br><span class="hint">엑셀 머리줄에 「성명 · 생년월일 · 입사일」(선택: 퇴사일 · 보수월액 · 직책 · 고용보험 · 미사용연차)이 있으면 됩니다. 주민등록번호를 넣어도 생년월일만 꺼내 쓰고 번호는 저장하지 않습니다.</span></div>'}
-    <p class="hint">국민연금은 만 60세부터 사업장 가입 의무가 없어 제외, 고용보험은 65세 이후 새로 고용되면 실업급여분만 제외(고용안정 · 직능개발분은 계속)합니다 — 65세 전부터 일한 사람은 계속 가입이 기본이며 체크로 바꿀 수 있습니다. 연차는 1년 미만 매월 1일(개정 연차: 2019.3.31 이후 입사자는 1년차 15일과 별도) + 1년 이상 15일(2년마다 1일, 최대 25일)로 계산합니다.</p>
+    <p class="hint">국민연금은 만 60세부터 사업장 가입 의무가 없어 제외, 고용보험은 65세 이후 새로 고용되면 실업급여분만 제외(고용안정 · 직능개발분은 계속)합니다 — 65세 전부터 일한 사람은 계속 가입이 기본이며 체크로 바꿀 수 있습니다. 연차는 입사 후 1년 동안 매월 1일씩 최대 11일(개정 연차), 1년 이상은 15일(2년마다 1일, 최대 25일)로 계산해 매월 1/12씩 원가에 넣습니다. 1년 이상 근무자가 퇴사하면 미사용 연차 수당 정산액에서 올해 쌓은 충당을 뺀 금액을 그 달 원가에 넣습니다(✏에서 미사용 연차일수 입력).</p>
   </div></div>`;
 }
 function ucTrendHtml(key, ym) {
-  const ms = []; for (let i = 11; i >= 0; i--) ms.push(addYm(ym, -i));
-  const rows = ms.map(m => ({ m, R: siteCost(key, m) })).filter(x => x.R);
-  return `<div class="card" style="--c:#2F6FD0"><h2>🗓 최근 12개월 — 계약 단가 vs 실제 적용원가 <span class="r">행을 누르면 그 달로</span></h2><div class="body"><div class="tblw"><table class="t"><thead><tr><th>월</th><th>계약 단가</th><th>계약 관리손익</th><th>실제 관리손익</th><th>손익개선</th><th>요율</th><th>나이</th><th>퇴사 · 연차</th><th>사업장 손익</th></tr></thead><tbody>
-  ${rows.reverse().map(({ m, R }) => `<tr class="clk" data-ucym="${m}" ${m === ym ? 'style="outline:2px solid #2F6FD0"' : ''}><td>${ymShort(m)}</td><td class="n">${man(R.revC)}</td><td class="n">${man(R.mgmtC)} <span class="mini">${pct(R.mgmtRC)}</span></td><td class="n">${manC(R.mgmtA)} <span class="mini">${pct(R.mgmtRA)}</span></td><td class="n">${dC(R.improve)}</td><td class="n">${man(R.rateE)}</td><td class="n">${man(R.ageE)}</td><td class="n">${man(-R.ev.filter(e => e.gain).reduce((a, e) => a + e.amt, 0))}</td><td class="c">${syncTxt(key, m)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">단가표 적용 기간이 아닙니다</td></tr>'}
-  </tbody></table></div></div></div>`;
+  const L = ucYear(key, ym), y = ym.slice(0, 4), has = L.filter(x => x.R), last = has[has.length - 1];
+  const bar = (v, mx) => `<div class="lvbar" style="--c:${v < 0 ? '#C0392B' : '#1B7A34'};min-width:80px"><i style="width:${mx ? Math.min(100, Math.abs(v) / mx * 100) : 0}%"></i></div>`;
+  const mx = Math.max(1, ...has.map(x => Math.abs(x.cum.improve)));
+  return `<div class="card" style="--c:#2F6FD0"><h2>🗓 ${y}년 단가표 대비 월별 원가 · 1년 누적 손익 <span class="r">원가 차이 = 단가표 원가 − 실제 운영 원가(+ 는 손익개선) · 행을 누르면 그 달로</span></h2><div class="body">
+    ${last ? `<div class="kpis" style="margin-bottom:10px">
+      <div class="kpi spi"><small>${y}년 누적 매출(${has.length}개월)</small><b>${man(last.cum.revA)}</b><span>단가표 ${man(last.cum.revC)}</span></div>
+      <div class="kpi" style="--c:#0B1F8A"><small>누적 원가 — 단가표 → 실제</small><b>${man(last.cum.costA)}</b><span>단가표 원가 ${man(last.cum.costC)}</span></div>
+      <div class="kpi" style="--c:#1B7A34"><small>누적 관리손익 — 단가표 → 실제</small><b>${man(last.cum.mgmtA)}</b><span>단가표 ${man(last.cum.mgmtC)} · 실제 ${pct(last.cum.revA ? last.cum.mgmtA / last.cum.revA * 100 : null)}</span></div>
+      <div class="kpi" style="--c:${last.cum.improve < 0 ? '#C0392B' : '#E8750A'}"><small>누적 원가 차이(손익개선)</small><b>${last.cum.improve > 0 ? '+' : ''}${man(last.cum.improve)}</b><span>월 평균 ${man(last.cum.improve / has.length)}</span></div></div>` : ''}
+    <div class="tblw"><table class="t" style="min-width:1180px"><thead><tr><th rowspan="2">월</th><th colspan="3">이 달 원가</th><th colspan="2">이 달 관리손익</th><th colspan="3">1월부터 누적</th><th rowspan="2">누적 손익개선</th><th rowspan="2">사업장 손익</th></tr>
+      <tr><th>단가표 원가</th><th>실제 운영 원가</th><th>원가 차이(+개선)</th><th>단가표</th><th>실제</th><th>단가표 관리손익</th><th>실제 관리손익</th><th>손익개선</th></tr></thead><tbody>
+    ${L.map(({ ym: m, R, cum }) => R ? `<tr class="clk" data-ucym="${m}" ${m === ym ? 'style="outline:2px solid #2F6FD0"' : ''}><td>${+m.slice(5)}월${R.fb ? '<span class="mini">' + R.fb + '년 표</span>' : ''}</td><td class="n">${man(R.costC)}</td><td class="n">${man(R.costA)}</td><td class="n">${dC(R.costC - R.costA + (R.revA - R.revC))}</td><td class="n">${man(R.mgmtC)} <span class="mini">${pct(R.mgmtRC)}</span></td><td class="n">${manC(R.mgmtA)} <span class="mini">${pct(R.mgmtRA)}</span></td><td class="n">${man(cum.mgmtC)}</td><td class="n">${manC(cum.mgmtA)}</td><td class="n">${dC(cum.improve)}</td><td>${bar(cum.improve, mx)}</td><td class="c">${syncTxt(key, m)}</td></tr>`
+      : `<tr style="opacity:.45"><td>${+m.slice(5)}월</td><td colspan="10" class="mini">${m > ymOf(today()) ? '아직 오지 않은 달' : '단가표 없음'}</td></tr>`).join('')}
+    ${last ? `<tr class="tot"><td>${y}년 계</td><td class="n">${man(last.cum.costC)}</td><td class="n">${man(last.cum.costA)}</td><td class="n">${dC(last.cum.improve)}</td><td class="n">${man(last.cum.mgmtC)}</td><td class="n">${manC(last.cum.mgmtA)}</td><td></td><td></td><td></td><td></td><td></td></tr>` : ''}
+    </tbody></table></div>
+    <p class="hint">「원가 차이」는 매출 차이(추가 청구 · 정산)를 더한 관리손익 차이와 같습니다. 해마다 새 단가표(${+y + 1}년 단가표)를 넣으면 그 해 1월부터 새 기준으로 다시 셉니다.</p>
+  </div></div>`;
 }
-
 /* ---------- 사업장 화면 묶기 ---------- */
 function bindUCSite(host, s, ym, up, R) {
   const go = n => { UCV.ym = addYm(ym, n); RENDER.uc(); };
   host.querySelectorAll('[data-uym]').forEach(b => b.onclick = () => go(+b.dataset.uym));
   $('#uYm').onchange = e => { if (e.target.value) { UCV.ym = e.target.value; RENDER.uc(); } };
   host.querySelectorAll('[data-ucym]').forEach(tr => tr.onclick = () => { UCV.ym = tr.dataset.ucym; RENDER.uc(); });
-  host.querySelectorAll('[data-upgo]').forEach(a => a.onclick = e => { e.preventDefault(); const u = PF.up[a.dataset.upgo]; if (u) { UCV.ym = u.from; RENDER.uc(); } });
+  host.querySelectorAll('[data-upgo]').forEach(a => a.onclick = e => { e.preventDefault(); const u = PF.up[a.dataset.upgo]; if (u) { const y = upYear(u), cur = ymOf(today()); UCV.ym = cur.slice(0, 4) == y ? cur : `${y}-12` < cur ? `${y}-12` : `${y}-01`; RENDER.uc(); } });
   const f = $('#upFile'); if (f) f.onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (file) upImportFile(s, file); };
   if ($('#upPaste')) $('#upPaste').onclick = () => pasteModal('단가표 붙여넣기', '엑셀에서 단가표(항목 · 직종 · 인원 줄 포함)를 범위로 복사해 붙여 넣으세요.', t => upOpenEditor(s, parseUnitGrid(textToGrid(t)), { src: '붙여넣기' }));
-  if ($('#upManual')) $('#upManual').onclick = () => up ? upOpenEditor(s, upToP(up), { edit: up }) : upOpenEditor(s, { cols: [], items: Object.keys(UP_T).map(t => ({ id: 'i' + t, n: UP_T[t].n, t, amt: 0, fix: true, on: true })), rates: {}, fee: 0, heads: SITE[s.key].total || 1 }, { src: '직접 입력' });
-  if ($('#upNew')) $('#upNew').onclick = () => { const P = upToP(up); upOpenEditor(s, P, { src: '새 단가표(이전 단가표 복사)', from: addYm(ymOf(today()), 1) }); };
+  if ($('#upManual')) $('#upManual').onclick = () => up && !up._fb ? upOpenEditor(s, upToP(up), { edit: up }) : upOpenEditor(s, { cols: [], items: Object.keys(UP_T).map(t => ({ id: 'i' + t, n: UP_T[t].n, t, amt: 0, fix: true, on: true })), rates: {}, fee: 0, heads: SITE[s.key].total || 1 }, { src: '직접 입력' });
+  if ($('#upNew')) $('#upNew').onclick = () => { const P = upToP(up); upOpenEditor(s, P, { src: `${upYear(up)}년 단가표 복사 — 인상분을 고쳐 저장`, year: up._fb ? +ym.slice(0, 4) : upYear(up) + 1 }); };
   if ($('#upTpl')) $('#upTpl').onclick = upTemplate;
   const wf = $('#wkFile'); if (wf) wf.onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (file) wkImportFile(s, file); };
   if ($('#wkPaste')) $('#wkPaste').onclick = () => pasteModal('근무자 명부 붙여넣기', '머리줄(성명 · 생년월일 · 입사일 …)까지 함께 복사해 붙여 넣으세요.', t => wkPreview(s, parseRoster(textToGrid(t)), '붙여넣기'));
@@ -6050,7 +6075,7 @@ function uaSave(s, ym, up, force) {
   const extra = [], gains = [];
   $$('[data-ex="n"]').forEach(el => { const i = el.dataset.i, amt = v('exA' + i), bill = v('exB' + i); if (el.value.trim() || amt) extra.push({ n: el.value.trim(), k: $(`[data-ex="k"][data-i="${i}"]`).value, amt: +amt || 0, bill: +bill || 0 }); });
   $$('[data-gn="n"]').forEach(el => { const i = el.dataset.i, amt = v('gnA' + i); if (el.value.trim() || amt) gains.push({ n: el.value.trim(), g: $(`[data-gn="g"][data-i="${i}"]`).value, amt: +amt || 0 }); });
-  const ev = {}; [['leaveUse', 'uaLu'], ['retBack', 'uaRb'], ['leaveBack', 'uaLb']].forEach(([k, id]) => { const x = v(id); if (x !== '') ev[k] = x; });
+  const ev = {}; [['leaveUse', 'uaLu'], ['retBack', 'uaRb'], ['leaveBack', 'uaLb'], ['settle', 'uaSt']].forEach(([k, id]) => { const x = v(id); if (x !== '') ev[k] = x; });
   const r = { id: uaId(s.key, ym), site: s.key, ym, heads: v('uaHeads'), revAdj: v('uaRev') || 0, ev, over, extra, gains, memo: ($('#uaMemo') || {}).value || '' };
   if (s.sample) r.sample = true;
   putRec('ua', r); const res = ucSync(s.key, ym, force);
@@ -6082,12 +6107,12 @@ async function upImportFile(s, file) {
 function upToP(u) { return { cols: [], items: (u.items || []).map(i => Object.assign({}, i, { fix: true, vals: {}, on: i.on !== false })), rates: Object.assign({}, u.rates || {}), fee: +u.fee || 0, heads: +u.heads || 1, from: u.from, co: u.co, leaveDays: u.leaveDays }; }
 function upOpenEditor(s, P, meta) {
   meta = meta || {}; const ed = meta.edit;
-  const from0 = meta.from || (ed && ed.from) || P.from || ymOf(today());
+  const y0 = +(meta.year || (ed && upYear(ed)) || (UCV.ym || ymOf(today())).slice(0, 4)), from0 = y0 + '-01', ys = []; for (let y = kstNow().getFullYear() - 3; y <= kstNow().getFullYear() + 2; y++) ys.push(y); if (!ys.includes(y0)) ys.push(y0);
   const co0 = (ed && ed.co) || P.co || coNameOf(s);
   const md = openModal(`<h2>📑 단가표 확인 · ${esc(s.name)}</h2><div class="sub">${esc(meta.src || '')} — 항목 종류(직접비 · 간접비 · 관리손익)와 인원을 확인하고 저장하세요. 금액을 고치면 그 값으로 고정됩니다.</div>
     ${meta.sheets && meta.sheets.length > 1 ? `<div class="field"><label>시트</label><select id="ueSheet">${meta.sheets.map((x, i) => `<option value="${i}">${esc(x.name)} · 항목 ${x.P.items.length}개</option>`).join('')}</select></div>` : ''}
     <div class="grid">
-      <div class="field"><label>적용 시작월</label><input type="month" id="ueFrom" value="${from0}"></div>
+      <div class="field"><label>적용 연도(1~12월)</label><select id="ueFrom">${ys.sort().map(y => `<option value="${y}" ${y === y0 ? 'selected' : ''}>${y}년 단가표${upOfYear(s.key, y) && !(ed && upYear(ed) === y) ? ' (있음 · 바꿈)' : ''}</option>`).join('')}</select></div>
       <div class="field"><label>회사(실제 요율)</label><select id="ueCo">${Object.keys(CO_BASE).map(k => `<option ${k === co0 ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
       <div class="field"><label>계약 인원(명)</label><input id="ueHeads" inputmode="decimal" value="${P.heads || ''}"></div>
       <div class="field"><label>연차 기준(연 일수)</label><input id="ueLeave" inputmode="decimal" value="${(ed && ed.leaveDays) || P.leaveDays || 15}"></div>
@@ -6096,7 +6121,7 @@ function upOpenEditor(s, P, meta) {
     <div id="ueCols"></div>
     <div class="tblw" style="max-height:52vh"><table class="t" style="min-width:760px"><thead><tr><th>✓</th><th>항목</th><th>종류</th><th>구분</th><th id="ueVH">직종별 단가</th><th>월 금액(원)</th></tr></thead><tbody id="ueBody"></tbody></table></div>
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" id="ueAdd">➕ 항목 추가</button><span class="mini" id="ueSum"></span></div>
-    <details style="margin-top:8px"><summary><b>계약 요율(단가표에 적힌 사업주 부담 %)</b> <span class="mini">— 비우면 ${CO_REF} 기준(${from0.slice(0, 4)}년)</span></summary><div class="grid" style="margin-top:6px">${INS_KEYS.map(k => `<div class="field"><label>${INS_N[k]}${k === 'ltc' ? ' (건보료 대비)' : ''}</label><input data-ur="${k}" inputmode="decimal" value="${P.rates && P.rates[k] != null ? P.rates[k] : ''}" placeholder="${nf(insRates(CO_REF, +from0.slice(0, 4))[k], 3)}"></div>`).join('')}</div></details>
+    <details style="margin-top:8px"><summary><b>계약 요율(단가표에 적힌 사업주 부담 %)</b> <span class="mini">— 비우면 ${CO_REF} 기준(${y0}년)</span></summary><div class="grid" style="margin-top:6px">${INS_KEYS.map(k => `<div class="field"><label>${INS_N[k]}${k === 'ltc' ? ' (건보료 대비)' : ''}</label><input data-ur="${k}" inputmode="decimal" value="${P.rates && P.rates[k] != null ? P.rates[k] : ''}" placeholder="${nf(insRates(CO_REF, +from0.slice(0, 4))[k], 3)}"></div>`).join('')}</div></details>
     <div class="mrow">${ed ? '<button class="btn warn" id="ueDel">이 단가표 지우기</button>' : ''}<button class="btn" data-x>닫기</button><button class="btn pri" id="ueSave">💾 저장 · 손익 반영</button></div>`, null, 2);
   let cur = P;
   const drawCols = () => { const el = md.querySelector('#ueCols'); el.innerHTML = cur.cols.length ? `<div class="tblw" style="margin-bottom:6px"><table class="t"><thead><tr><th>직종 열</th>${cur.cols.map(x => `<th>${esc(x.label)}</th>`).join('')}${cur.totLabel ? `<th>${esc(cur.totLabel)} <span class="mini">(합계 열)</span></th>` : ''}</tr></thead><tbody><tr><td>인원(명)</td>${cur.cols.map((x, i) => `<td><input data-uh="${i}" inputmode="decimal" value="${x.heads ?? ''}" placeholder="${cur.hasHeads ? '' : '인원'}" style="width:70px;text-align:right"></td>`).join('')}${cur.totLabel ? '<td class="mini c">인원을 넣으면 직종별 × 인원으로 계산</td>' : ''}</tr></tbody></table></div>${!cur.hasHeads ? '<p class="hint" style="margin:0 0 6px">⚠ 인원 줄을 찾지 못했습니다. 직종별 인원을 넣으면 「1인 단가 × 인원」으로 월 금액을 만듭니다(합계 열이 있으면 비워도 됨).</p>' : ''}` : '';
@@ -6116,18 +6141,19 @@ function upOpenEditor(s, P, meta) {
   md.querySelector('[data-x]').onclick = closeModal;
   if (md.querySelector('#ueSheet')) md.querySelector('#ueSheet').onchange = e => { cur = meta.sheets[+e.target.value].P; md.querySelector('#ueHeads').value = cur.heads || ''; md.querySelector('#ueFee').value = cur.fee ? nf(cur.fee) : ''; drawCols(); drawBody(); };
   md.querySelector('#ueAdd').onclick = () => { cur.items.push({ id: 'i' + uid(), n: '새 항목', t: 'exp', amt: 0, fix: true, on: true, vals: {} }); drawBody(); };
-  if (md.querySelector('#ueDel')) md.querySelector('#ueDel').onclick = () => { if (!confirmBox(`${ymLabel(ed.from)} 단가표를 지웁니다. 이 단가표로 자동 반영한 사업장 손익은 그대로 남습니다.`)) return; delRec('up', ed.id); closeModal(); CALC.clear(); RENDER.uc(); };
+  if (md.querySelector('#ueDel')) md.querySelector('#ueDel').onclick = () => { if (!confirmBox(`${upYear(ed)}년 단가표를 지웁니다. 이 단가표로 자동 반영한 사업장 손익은 그대로 남습니다.`)) return; delRec('up', ed.id); closeModal(); CALC.clear(); RENDER.uc(); };
   md.querySelector('#ueSave').onclick = () => {
-    const from = md.querySelector('#ueFrom').value; if (!from) return toast('적용 시작월을 넣으세요');
+    const year = +md.querySelector('#ueFrom').value, from = year + '-01'; if (upOfYear(s.key, year) && !(ed && upYear(ed) === year) && !confirmBox(`${year}년 단가표가 이미 있습니다. 새 단가표로 바꿉니다.`)) return;
     const items = cur.items.filter(i => i.on !== false && i.n.trim() && (+i.amt || 0)).map((i, k) => ({ id: i.id && !/^i\d+$/.test(i.id) ? i.id : 'i' + k + '_' + uid().slice(-4), n: i.n.trim(), t: i.t, amt: Math.round(+i.amt) }));
     if (!items.length) return toast('금액이 있는 항목이 없습니다');
     const rates = {}; md.querySelectorAll('[data-ur]').forEach(x => { if (x.value.trim() !== '') rates[x.dataset.ur] = numV(x.value); });
-    const r = { id: 'up_' + s.key + '_' + from, site: s.key, from, co: md.querySelector('#ueCo').value, heads: numV(md.querySelector('#ueHeads').value) || 1, leaveDays: numV(md.querySelector('#ueLeave').value) || 15, fee: numV(md.querySelector('#ueFee').value) || 0, items, rates, src: meta.src || (ed && ed.src) || '' };
+    const old = upOfYear(s.key, year); if (old && (!ed || old.id !== ed.id)) delRec('up', old.id);
+    const r = { id: 'up_' + s.key + '_' + year, site: s.key, year, from, co: md.querySelector('#ueCo').value, heads: numV(md.querySelector('#ueHeads').value) || 1, leaveDays: numV(md.querySelector('#ueLeave').value) || 15, fee: numV(md.querySelector('#ueFee').value) || 0, items, rates, src: meta.src || (ed && ed.src) || '' };
     if (s.sample) r.sample = true;
     if (ed && ed.id !== r.id) delRec('up', ed.id);
     putRec('up', r); CALC.clear();
-    const n = ucSyncSite(s.key); closeModal(); UCV.ym = UCV.ym && UCV.ym >= from ? UCV.ym : from;
-    toast(`단가표를 저장했습니다 — 사업장 손익 ${n.ok}개월 자동 반영${n.manual ? ` · 직접 입력한 ${n.manual}개월은 그대로` : ''}`, 4200); renderHeroStats(); RENDER.uc();
+    const n = ucSyncSite(s.key); closeModal(); if (!UCV.ym || UCV.ym.slice(0, 4) != year) { const cur = ymOf(today()); UCV.ym = cur.slice(0, 4) == year ? cur : `${year}-12` < cur ? `${year}-12` : from; }
+    toast(`${year}년 단가표를 저장했습니다 — 사업장 손익 ${n.ok}개월 자동 반영${n.manual ? ` · 직접 입력한 ${n.manual}개월은 그대로` : ''}`, 4200); renderHeroStats(); RENDER.uc();
   };
 }
 
@@ -6201,17 +6227,18 @@ function ucAllRows(ym) {
 }
 function ucAllHtml() {
   const ym = UCV.allYm || (UCV.allYm = defaultYm()), rows = ucAllRows(ym), T = k => rows.reduce((a, R) => a + (+R[k] || 0), 0);
-  const gain = R => -R.ev.filter(e => e.gain).reduce((a, e) => a + e.amt, 0);
+  const gain = evQ, cum = R => (cumTo(R.key, ym) || {}).improve || 0;
   return `<div class="savebar"><div class="st"><b>단가표를 넣은 사업장 ${rows.length}곳 · ${ymLabel(ym)}</b> <span class="mini">위쪽 회사 · 조직 범위(「🏢 사업장 단가표 · 원가」의 조직 선택)를 따릅니다</span></div><div class="row"><button class="btn sm" data-aym="-1">◀</button><input type="month" id="aYm" value="${ym}" style="width:150px"><button class="btn sm" data-aym="1">▶</button>${rows.length ? '<button class="btn sm pri" id="aSync">🔄 모든 사업장 손익에 반영</button><button class="btn sm" id="aXl">📗 엑셀</button>' : ''}</div></div>
   <div class="kpis">
     <div class="kpi spi"><small>계약 단가 합계(월)</small><b>${man(T('revC'))}</b><span>${rows.length}곳 · 인원 ${nf(T('heads'), 1)}명</span></div>
     <div class="kpi" style="--c:#0B1F8A"><small>계약 관리손익</small><b>${man(T('mgmtC'))}</b><span>${pct(T('revC') ? T('mgmtC') / T('revC') * 100 : null)}</span></div>
     <div class="kpi" style="--c:#1B7A34"><small>실제 관리손익</small><b>${man(T('mgmtA'))}</b><span>${pct(T('revA') ? T('mgmtA') / T('revA') * 100 : null)}</span></div>
     <div class="kpi" style="--c:#E8750A"><small>손익개선 합계</small><b>${T('improve') > 0 ? '+' : ''}${man(T('improve'))}</b><span>요율 ${man(T('rateE'))} · 나이 ${man(T('ageE'))} · 퇴사 · 연차 ${man(rows.reduce((a, R) => a + gain(R), 0))}</span></div>
+    <div class="kpi" style="--c:#7A2E8E"><small>${ym.slice(0, 4)}년 누적 손익개선(1~${+ym.slice(5)}월)</small><b>${man(rows.reduce((a, R) => a + cum(R), 0))}</b><span>사업장별 단가표 대비 실제 원가 차이 합</span></div>
   </div>
-  <div class="card" style="--c:#0B1F8A"><h2>📊 사업장별 계약 단가 vs 실제 적용원가 <span class="r">개선이 작은(손해) 사업장부터 · 행을 누르면 그 사업장</span></h2><div class="body"><div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>사업장</th><th>회사</th><th>인원</th><th>계약 단가</th><th>직접비 차이</th><th>간접비 차이</th><th>계약 관리손익</th><th>실제 관리손익</th><th>손익개선</th><th>요율</th><th>나이</th><th>퇴사 · 연차</th><th>사업장 손익</th></tr></thead><tbody>
-  ${rows.map(R => `<tr class="clk" data-asite="${R.key}"><td><b>${esc(SITE[R.key].name)}</b></td><td class="c mini">${esc(R.co)}</td><td class="n">${nf(R.actHeads, 1)}</td><td class="n">${man(R.revC)}</td><td class="n">${dC(R.G.dir.c - R.G.dir.a)}</td><td class="n">${dC(R.G.ind.c - R.G.ind.a)}</td><td class="n">${man(R.mgmtC)} <span class="mini">${pct(R.mgmtRC)}</span></td><td class="n">${manC(R.mgmtA)} <span class="mini">${pct(R.mgmtRA)}</span></td><td class="n">${dC(R.improve)}</td><td class="n">${man(R.rateE)}</td><td class="n">${man(R.ageE)}</td><td class="n">${man(gain(R))}</td><td class="c">${syncTxt(R.key, ym)}</td></tr>`).join('') || '<tr><td colspan="13" class="empty">이 달에 적용되는 단가표가 없습니다 — 「🏢 사업장 단가표 · 원가」에서 단가표를 불러오세요</td></tr>'}
-  ${rows.length ? `<tr class="tot"><td>합계</td><td></td><td class="n">${nf(T('actHeads'), 1)}</td><td class="n">${man(T('revC'))}</td><td class="n">${dC(rows.reduce((a, R) => a + R.G.dir.c - R.G.dir.a, 0))}</td><td class="n">${dC(rows.reduce((a, R) => a + R.G.ind.c - R.G.ind.a, 0))}</td><td class="n">${man(T('mgmtC'))}</td><td class="n">${man(T('mgmtA'))}</td><td class="n">${dC(T('improve'))}</td><td class="n">${man(T('rateE'))}</td><td class="n">${man(T('ageE'))}</td><td class="n">${man(rows.reduce((a, R) => a + gain(R), 0))}</td><td></td></tr>` : ''}
+  <div class="card" style="--c:#0B1F8A"><h2>📊 사업장별 계약 단가 vs 실제 적용원가 <span class="r">개선이 작은(손해) 사업장부터 · 행을 누르면 그 사업장</span></h2><div class="body"><div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>사업장</th><th>회사</th><th>인원</th><th>계약 단가</th><th>직접비 차이</th><th>간접비 차이</th><th>계약 관리손익</th><th>실제 관리손익</th><th>이 달 개선</th><th>요율</th><th>나이</th><th>퇴사 · 연차</th><th>올해 누적 개선</th><th>사업장 손익</th></tr></thead><tbody>
+  ${rows.map(R => `<tr class="clk" data-asite="${R.key}"><td><b>${esc(SITE[R.key].name)}</b></td><td class="c mini">${esc(R.co)}</td><td class="n">${nf(R.actHeads, 1)}</td><td class="n">${man(R.revC)}</td><td class="n">${dC(R.G.dir.c - R.G.dir.a)}</td><td class="n">${dC(R.G.ind.c - R.G.ind.a)}</td><td class="n">${man(R.mgmtC)} <span class="mini">${pct(R.mgmtRC)}</span></td><td class="n">${manC(R.mgmtA)} <span class="mini">${pct(R.mgmtRA)}</span></td><td class="n">${dC(R.improve)}</td><td class="n">${man(R.rateE)}</td><td class="n">${man(R.ageE)}</td><td class="n">${man(gain(R))}</td><td class="n">${dC(cum(R))}</td><td class="c">${syncTxt(R.key, ym)}</td></tr>`).join('') || '<tr><td colspan="14" class="empty">이 달에 적용되는 단가표가 없습니다 — 「🏢 사업장 단가표 · 원가」에서 단가표를 불러오세요</td></tr>'}
+  ${rows.length ? `<tr class="tot"><td>합계</td><td></td><td class="n">${nf(T('actHeads'), 1)}</td><td class="n">${man(T('revC'))}</td><td class="n">${dC(rows.reduce((a, R) => a + R.G.dir.c - R.G.dir.a, 0))}</td><td class="n">${dC(rows.reduce((a, R) => a + R.G.ind.c - R.G.ind.a, 0))}</td><td class="n">${man(T('mgmtC'))}</td><td class="n">${man(T('mgmtA'))}</td><td class="n">${dC(T('improve'))}</td><td class="n">${man(T('rateE'))}</td><td class="n">${man(T('ageE'))}</td><td class="n">${man(rows.reduce((a, R) => a + gain(R), 0))}</td><td class="n">${dC(rows.reduce((a, R) => a + cum(R), 0))}</td><td></td></tr>` : ''}
   </tbody></table></div><p class="hint">「요율」은 계약(${CO_REF} 기준 또는 단가표에 적힌) 4대보험 요율과 회사 실제 요율의 차이, 「나이」는 만 60세 이상 국민연금 · 65세 이후 입사자 실업급여 제외 효과, 「퇴사 · 연차」는 1년 미만 퇴사 퇴직충당 환입 · 미발생 연차 환입 · 연차 소진입니다.</p></div></div>`;
 }
 function bindUCAll(host) {
@@ -6225,8 +6252,8 @@ function bindUCAll(host) {
 async function ucAllXlsx(ym) {
   const wb = new ExcelJS.Workbook(); wb.creator = 'Rat Rae Choi'; const ws = wb.addWorksheet('단가 대비 원가');
   ws.addRow([`${ymLabel(ym)} 사업장별 계약 단가 vs 실제 적용원가 — S-Tec Profit Management System`]); ws.getRow(1).font = { bold: true, size: 13 };
-  ws.addRow(['사업장', '회사', '인원', '계약 단가', '계약 직접비', '실제 직접비', '계약 간접비', '실제 간접비', '계약 관리손익', '실제 관리손익', '손익개선', '요율 효과', '나이 효과']); ws.getRow(2).font = { bold: true };
-  ucAllRows(ym).forEach(R => ws.addRow([SITE[R.key].name, R.co, R.actHeads, R.revC, R.G.dir.c, R.G.dir.a, R.G.ind.c, R.G.ind.a, R.mgmtC, R.mgmtA, R.improve, R.rateE, R.ageE].map(v => typeof v === 'number' ? Math.round(v * 10) / 10 : v)));
+  ws.addRow(['사업장', '회사', '인원', '계약 단가', '계약 직접비', '실제 직접비', '계약 간접비', '실제 간접비', '계약 관리손익', '실제 관리손익', '손익개선', '요율 효과', '나이 효과', ym.slice(0, 4) + '년 누적 손익개선']); ws.getRow(2).font = { bold: true };
+  ucAllRows(ym).forEach(R => ws.addRow([SITE[R.key].name, R.co, R.actHeads, R.revC, R.G.dir.c, R.G.dir.a, R.G.ind.c, R.G.ind.a, R.mgmtC, R.mgmtA, R.improve, R.rateE, R.ageE, (cumTo(R.key, ym) || {}).improve || 0].map(v => typeof v === 'number' ? Math.round(v * 10) / 10 : v)));
   ws.columns.forEach((c, i) => { c.width = i ? 14 : 24; if (i > 2) c.numFmt = '#,##0'; });
   const d = wb.addWorksheet('항목별'); d.addRow(['사업장', '구분', '항목', '계약 단가', '실제 적용원가', '차이(개선 +)', '근거']); d.getRow(1).font = { bold: true };
   ucAllRows(ym).forEach(R => { R.lines.forEach(l => d.addRow([SITE[R.key].name, UP_G[l.g][0], l.n, Math.round(l.c), l.g === 'mgmt' ? null : Math.round(l.a), l.g === 'mgmt' ? null : Math.round(l.d), l.note || ''])); R.ev.forEach(e => d.addRow([SITE[R.key].name, UP_G[e.g][0], '↳ ' + e.n, null, Math.round(e.amt), Math.round(-e.amt), e.note || ''])); });
@@ -6241,12 +6268,11 @@ function ucRateHtml() {
   const y = +(UCV.rateY || kstNow().getFullYear()), ref = insRates(CO_REF, y), cos = Object.keys(CO_BASE), adm = !window.STPF_AUTH || !STPF_AUTH.profile || isAdminUser();
   return `<div class="card" style="--c:#7A2E8E"><h2>🏦 회사별 4대보험 · 법정부담 요율 <span class="r">계약(견적) 기준 = ${CO_REF} — 견적 프로그램과 같은 요율표 · 사업주 부담 %</span></h2><div class="body">
     <div class="row" style="gap:6px;margin-bottom:8px"><span class="mini">기준 연도</span>${Object.keys(INS_YEAR).map(k => `<button class="chip" data-ry="${k}" aria-pressed="${+k === y}">${k}년</button>`).join('')}</div>
-    <div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>회사</th><th>고용보험 규모(상시근로자)</th><th>산재 업종요율 %</th><th>개정 연차</th>${INS_KEYS.map(k => `<th>${INS_N[k]}</th>`).join('')}<th>계약 대비</th></tr></thead><tbody>
+    <div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>회사</th><th>고용보험 규모(상시근로자)</th><th>산재 업종요율 %</th>${INS_KEYS.map(k => `<th>${INS_N[k]}</th>`).join('')}<th>계약 대비</th></tr></thead><tbody>
     ${cos.map(c => { const S = coSet(c), r = insRates(c, y); const diff = INS_KEYS.filter(k => k !== 'ltc').reduce((a, k) => a + (ref[k] - r[k]), 0);
       return `<tr><td><b>${esc(c)}</b>${S.note ? `<span class="mini">${esc(S.note)}</span>` : ''}</td>
         <td><select data-ce="${c}" ${adm ? '' : 'disabled'}>${Object.entries(EMP_SIZE).map(([k, [n, v]]) => `<option value="${k}" ${S.empSize === k ? 'selected' : ''}>${n} (+${v}%)</option>`).join('')}</select></td>
         <td><input data-ci="${c}" inputmode="decimal" value="${S.indBase}" style="width:70px;text-align:right" ${adm ? '' : 'disabled'}></td>
-        <td class="c"><input type="checkbox" data-cl="${c}" ${S.leaveRev !== false ? 'checked' : ''} ${adm ? '' : 'disabled'}></td>
         ${INS_KEYS.map(k => `<td class="n">${nf(r[k], 3)}%${k === 'ltc' ? '<span class="mini">건보 대비</span>' : ''}</td>`).join('')}
         <td class="n">${c === CO_REF ? '-' : `<b style="color:${diff > 0 ? '#1B7A34' : diff < 0 ? '#C0392B' : 'inherit'}">${diff > 0 ? '−' : diff < 0 ? '+' : ''}${nf(Math.abs(diff), 3)}%p</b>`}</td></tr>`; }).join('')}
     </tbody></table></div>
@@ -6257,8 +6283,8 @@ function ucRateHtml() {
 function bindUCRate(host) {
   host.querySelectorAll('[data-ry]').forEach(b => b.onclick = () => { UCV.rateY = +b.dataset.ry; RENDER.uc(); });
   if ($('#coSave')) $('#coSave').onclick = () => {
-    Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value), leaveRev: $(`[data-cl="${c}"]`).checked });
-      const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase || r.leaveRev === false) putRec('co', r); });
+    Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value) });
+      const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase) putRec('co', r); });
     CALC.clear(); ucSyncAll(); toast('요율을 저장했습니다 — 단가표가 있는 사업장 손익을 다시 계산했습니다', 3600); renderHeroStats(); RENDER.uc();
   };
 }
@@ -6328,9 +6354,9 @@ function loadDemo() {
     add('피복 · 교육훈련비', 'wel', () => 25000); add('소모품 · 장비', 'exp', () => 12000);
     const cost = items.reduce((a, i) => a + i.amt, 0), ga = Math.round(cost * .05), pr = Math.round((cost + ga) * .045);
     items.push({ id: 'dga', n: '일반관리비', t: 'ga', amt: ga }, { id: 'dpr', n: '이윤', t: 'profit', amt: pr });
-    PF.up['up_' + key + '_' + from] = { id: 'up_' + key + '_' + from, kind: 'up', site: key, from, co: '에스텍베스트', heads, leaveDays: 15, fee: 0, items, rates: {}, src: '예시 단가표', sample: true, at: now, by: '예시' };
+    PF.up['up_' + key + '_' + y] = { id: 'up_' + key + '_' + y, kind: 'up', site: key, year: y, from: y + '-01', co: '에스텍베스트', heads, leaveDays: 15, fee: 0, items, rates: {}, src: '예시 단가표', sample: true, at: now, by: '예시' };
   };
-  const f0 = addYm(end, -11);
+  const f0 = end.slice(0, 4) + '-01';
   demoUp('xdemo1', 6, [{ h: 1, paid: 244, night: 120, allow: 150000 }, { h: 5, paid: 244, night: 120, allow: 0 }], f0);
   demoUp('xdemo4', 8, [{ h: 2, paid: 226, night: 80, allow: 100000 }, { h: 6, paid: 226, night: 80, allow: 0 }], f0);
   const ago = (y, m) => isoD(new Date(parseD(today()).getFullYear() - y, parseD(today()).getMonth() - m, 3));
@@ -7030,22 +7056,22 @@ const MANUAL = {
         { ol: ['인력 지표(①)를 넣고 메모(②)에 특이사항을 적습니다.', '중간에 멈출 때는 ④ 「💾 저장」. 위쪽 상태가 「작성 중」으로 바뀝니다.', '숫자가 확정되면 ③ 「🔒 저장 후 마감」. 상태가 「🔒 마감」으로 바뀌고 칸이 잠깁니다.', '잘못 넣은 달 전체를 지우려면 「이 달 지우기」(마감 전만).'] },
         { table: { head: ['상태 표시', '뜻'], rows: [['새로 입력', '아직 저장한 적 없음'], ['작성 중', '저장했지만 마감 전 — 고칠 수 있음'], ['🔒 마감', '확정 — 고치려면 제작자 · 관리자가 「🔓 재오픈(관리자)」 후 사유를 남김(변경 이력에 기록)']] } },
         { warn: '마감은 지사 숫자를 대표이사 · 본사 보고에 쓰겠다는 뜻입니다. 급여 · 청구가 확정되기 전에는 마감하지 마세요.' }] },
-      { h: '단가표 · 원가 ① — 단가표 불러오기 (직접비 · 간접비 · 관리손익)', key: ['사업장마다 계약 단가표(원가계산서 · 견적서)를 한 번 불러오면 매월 손익의 기준이 됨', '엑셀(xlsx · xls · csv) · PDF(글자 있는 PDF) · 표 붙여넣기 · 직접 입력', '항목 이름으로 종류를 자동 분류 — 기본급 · 수당 · 연차 · 퇴직 → 직접비 / 4대보험 · 법정부담 · 피복 · 경비 → 간접비 / 일반관리비 · 이윤 → 관리손익', '직종 열 × 인원 줄이면 「1인 단가 × 인원」으로 사업장 월 금액을 만듦', '재계약 · 인상 때는 「새 단가표」 — 적용 시작월부터 새 단가로 계산'], imgs: [{ id: 'u_uc', cap: '📋 단가표·원가 — 위쪽: 이 달 요약 · 단가표',
-        marks: ['보기 바꾸기 — 사업장 단가표 · 원가 / 전체 사업장 손익개선 현황 / 회사별 4대보험 요율.', '이 달 요약 — 계약 단가(매출) · 계약 관리손익 · 실제 관리손익 · 손익개선(요율 · 나이 · 그 밖).', '단가표 불러오기 — 엑셀 · PDF · CSV 파일을 고릅니다.', '표 붙여넣기 — 엑셀에서 범위를 복사해 붙여 넣습니다.', '단가표 고치기 · 직접 입력 — 항목 · 종류 · 금액을 손으로 넣고 고칩니다.', '새 단가표 — 재계약 · 인상 때 지금 단가표를 복사해 적용 시작월만 바꿉니다.', '양식 — 단가표 · 근무자 명부 엑셀 양식을 내려받습니다.', '단가표 요약 — 적용 시작월 · 회사 · 인원 · 직접비 · 간접비 · 관리손익 · 월 단가 합계.'] },
+      { h: '단가표 · 원가 ① — 단가표 불러오기 (직접비 · 간접비 · 관리손익)', key: ['사업장마다 계약 단가표(원가계산서 · 견적서)를 한 번 불러오면 매월 손익의 기준이 됨', '엑셀(xlsx · xls · csv) · PDF(글자 있는 PDF) · 표 붙여넣기 · 직접 입력', '항목 이름으로 종류를 자동 분류 — 기본급 · 수당 · 연차 · 퇴직 → 직접비 / 4대보험 · 법정부담 · 피복 · 경비 → 간접비 / 일반관리비 · 이윤 → 관리손익', '직종 열 × 인원 줄이면 「1인 단가 × 인원」으로 사업장 월 금액을 만듦', '단가표는 1년 단위(2026년 단가표 · 2027년 단가표) — 그 해 1~12월 손익의 기준, 재계약 · 인상 때는 「➕ 다음 해 단가표」'], imgs: [{ id: 'u_uc', cap: '📋 단가표·원가 — 위쪽: 이 달 요약 · 단가표',
+        marks: ['보기 바꾸기 — 사업장 단가표 · 원가 / 전체 사업장 손익개선 현황 / 회사별 4대보험 요율.', '이 달 요약 — 계약 단가(매출) · 계약 관리손익 · 실제 관리손익 · 손익개선(요율 · 나이 · 그 밖).', '단가표 불러오기 — 엑셀 · PDF · CSV 파일을 고릅니다.', '표 붙여넣기 — 엑셀에서 범위를 복사해 붙여 넣습니다.', '단가표 고치기 · 직접 입력 — 항목 · 종류 · 금액을 손으로 넣고 고칩니다.', '다음 해 단가표 — 재계약 · 인상 때 지금 단가표를 복사해 다음 해 단가표로 고쳐 저장합니다.', '양식 — 단가표 · 근무자 명부 엑셀 양식을 내려받습니다.', '단가표 요약 — 적용 연도(1~12월) · 회사 · 인원 · 직접비 · 간접비 · 관리손익 · 월 단가 합계.'] },
         { id: 'u_uc_ed', cap: '단가표 확인 창 — 불러온 뒤 저장 전에 확인',
-        marks: ['적용 시작월 — 이 달부터 이 단가표로 계산합니다.', '회사 — 실제 4대보험 요율을 쓸 회사(사업장 소속으로 자동 선택).', '인원 — 직종 열마다 인원. 인원 줄을 못 찾았으면 여기에 넣으면 금액이 다시 계산됩니다.', '항목 종류 — 자동 분류가 틀리면 여기서 바꿉니다(직접비 · 간접비 · 관리손익이 따라 바뀜).', '월 금액 — 고치면 그 값으로 고정(노란 칸).', '합계 — 직접비 · 간접비 · 관리손익과 월 단가 총액 차이를 확인합니다.', '저장 · 손익 반영 — 적용 시작월부터 이번 달까지 사업장 손익에 자동으로 넣습니다.'] }], blocks: [
-        { ol: ['「📋 단가표·원가」 탭에서 사업장을 고릅니다.', '「📂 단가표 불러오기」로 견적서 · 원가계산서 파일을 고릅니다(시트가 여러 개면 항목이 가장 많은 시트를 먼저 보여 줌).', '확인 창에서 적용 시작월 · 회사 · 인원 · 항목 종류를 확인하고 「💾 저장 · 손익 반영」.', '파일 모양이 달라 못 읽으면 엑셀에서 범위를 복사해 「📋 표 붙여넣기」, 그래도 안 되면 「✏ 직접 입력」.'] },
+        marks: ['적용 연도 — 그 해 1월부터 12월까지 이 단가표로 계산합니다(해마다 하나).', '회사 — 실제 4대보험 요율을 쓸 회사(사업장 소속으로 자동 선택).', '인원 — 직종 열마다 인원. 인원 줄을 못 찾았으면 여기에 넣으면 금액이 다시 계산됩니다.', '항목 종류 — 자동 분류가 틀리면 여기서 바꿉니다(직접비 · 간접비 · 관리손익이 따라 바뀜).', '월 금액 — 고치면 그 값으로 고정(노란 칸).', '합계 — 직접비 · 간접비 · 관리손익과 월 단가 총액 차이를 확인합니다.', '저장 · 손익 반영 — 그 해 1월부터 이번 달까지 사업장 손익에 자동으로 넣습니다.'] }], blocks: [
+        { ol: ['「📋 단가표·원가」 탭에서 사업장을 고릅니다.', '「📂 단가표 불러오기」로 견적서 · 원가계산서 파일을 고릅니다(시트가 여러 개면 항목이 가장 많은 시트를 먼저 보여 줌).', '확인 창에서 적용 연도 · 회사 · 인원 · 항목 종류를 확인하고 「💾 저장 · 손익 반영」.', '파일 모양이 달라 못 읽으면 엑셀에서 범위를 복사해 「📋 표 붙여넣기」, 그래도 안 되면 「✏ 직접 입력」.'] },
         { table: { head: ['구분', '들어가는 항목(자동 분류)', '사업장 손익(월 입력표) 칸'], rows: [['직접비', '기본급 · 주휴 / 연장 · 야간 · 휴일 / 직책 · 직무 수당 / 상여 / 연차수당 / 식대 · 교통비 / 퇴직충당금', '직접인건비 · 퇴직급여 충당'], ['간접비', '국민연금 · 건강 · 장기요양 · 고용 · 산재 / 임금채권 · 석면 · 장애인 부담금 / 복리후생 · 피복 · 검진 · 교육 / 경비 · 소모품 · 장비', '법정부담 · 현장 운영비'], ['관리손익', '일반관리비 · 이윤', '(매출 − 원가로 계산)']] } },
         { tip: '단가표에 요율(%)이 적혀 있으면 그것을 「계약 요율」로 씁니다. 없으면 견적 프로그램과 같은 에스텍시스템 요율(고용 1,000인 이상 · 산재 0.8% + 출퇴근)을 계약 요율로 봅니다.' },
         { warn: '스캔(사진) PDF는 글자 정보가 없어 읽지 못합니다. 원본 엑셀이나 붙여넣기를 쓰세요.' }] },
-      { h: '단가표 · 원가 ② — 근무자 명부 · 이 달 수기 입력 · 비교표', key: ['명부(생년월일 · 입사일 · 퇴사일)만 넣으면 나이별 4대보험 · 연차를 자동 계산', '만 60세 이상 국민연금 제외 · 65세 이후 입사자 실업급여 제외(계속 가입은 체크)', '연차: 1년 미만 매월 1일 + 개정 연차(1년차 15일 별도) · 1년 이상 15일 + 2년마다 1일', '1년 미만 퇴사 → 퇴직충당 환입 · 미발생 연차 환입 자동', '추가근무 · 대근 · 기타 비용 · 연차 소진 · 기타 개선은 이 달 수기 입력 → 저장하면 사업장 손익에 자동 반영'], imgs: [{ id: 'u_uc2', cap: '항목별 계약 단가 vs 실제 적용원가 — 차이 + 가 손익개선',
-        marks: ['직접비 — 단가표 항목별 계약 단가와 실제 적용원가.', '연차수당 — 근무자 근속으로 계산한 1인 월 발생 일수(계약 1.25일과 비교).', '이 달 변동(↳) — 퇴직충당 환입 · 연차 환입 · 연차 소진 · 기타 개선 · 추가근무.', '4대보험 — 계약 요율 → 회사 실제 요율 · 나이 제외 적용률.', '관리손익 — 계약 대비 실제와 손익개선(요율 · 나이 효과 따로 표시).'] },
+      { h: '단가표 · 원가 ② — 근무자 명부 · 이 달 수기 입력 · 비교표', key: ['명부(생년월일 · 입사일 · 퇴사일)만 넣으면 나이별 4대보험 · 연차를 자동 계산', '만 60세 이상 국민연금 제외 · 65세 이후 입사자 실업급여 제외(계속 가입은 체크)', '연차(개정): 입사 후 1년 동안 매월 1일씩 최대 11일 · 1년 이상 15일 + 2년마다 1일(최대 25일)', '1년 미만 퇴사 → 퇴직충당 환입 자동 · 1년 이상 퇴사 → 미사용 연차 수당 정산을 원가에 반영', '추가근무 · 대근 · 기타 비용 · 연차 소진 · 기타 개선은 이 달 수기 입력 → 저장하면 사업장 손익에 자동 반영'], imgs: [{ id: 'u_uc2', cap: '항목별 계약 단가 vs 실제 적용원가 — 차이 + 가 손익개선',
+        marks: ['직접비 — 단가표 항목별 계약 단가와 실제 적용원가.', '연차수당 — 근무자 근속으로 계산한 1인 월 발생 일수(계약 1.25일과 비교).', '이 달 변동(↳) — 퇴직충당 환입 · 퇴사자 연차 정산 · 연차 소진 · 기타 개선 · 추가근무.', '4대보험 — 계약 요율 → 회사 실제 요율 · 나이 제외 적용률.', '관리손익 — 계약 대비 실제와 손익개선(요율 · 나이 효과 따로 표시).'] },
         { id: 'u_uc3', cap: '이 달 수기 입력과 근무자 명부',
         marks: ['실투입 인원 · 매출 정산 · 연차 소진 · 환입(비우면 자동).', '추가비용 — 추가근무 · 대근 · 기타 비용과 고객 청구액.', '기타 손익개선 — 지원금 · 절감 등.', '저장 · 손익 반영 — 「🏢 사업장 손익」 이 달 칸에 자동으로 들어갑니다.', '명부 불러오기 — 엑셀 머리줄 「성명 · 생년월일 · 입사일」(주민번호도 생년월일만 꺼내 씀).', '고용(실업급여) — 65세 이후 입사자 「계속 가입」 체크.', '이 달 연차 발생 — 개정 연차 · 이 달 퇴사 표시.'] }], blocks: [
-        { table: { head: ['자동 계산', '방법'], rows: [['국민연금', '단가표 금액 ÷ 계약 요율 = 산정기준 → 회사 요율 × (만 60세 미만 근무자 비율)'], ['고용보험', '실업급여분 × (65세 전 입사 · 계속 가입 비율) + 고용안정 · 직능개발(회사 규모별)'], ['건강 · 장기요양 · 산재 · 임금채권 · 석면', '산정기준 × 회사 요율(계약 요율과의 차이가 손익개선)'], ['연차수당', '근무자별 이 달 발생 일수 평균 ÷ 계약 일수(15일 ÷ 12) × 계약 연차수당'], ['1년 미만 퇴사', '퇴직충당 환입 = 1인 월 충당 × 근속개월 · 연차 환입 = 15일 ÷ 12 × 근속개월 × 1일 통상임금'], ['1년 이상 퇴사', '마지막 1년 미만 기간 연차 환입 · 미사용 연차 정산액은 표시(충당금에서 지급)']] } },
+        { table: { head: ['자동 계산', '방법'], rows: [['국민연금', '단가표 금액 ÷ 계약 요율 = 산정기준 → 회사 요율 × (만 60세 미만 근무자 비율)'], ['고용보험', '실업급여분 × (65세 전 입사 · 계속 가입 비율) + 고용안정 · 직능개발(회사 규모별)'], ['건강 · 장기요양 · 산재 · 임금채권 · 석면', '산정기준 × 회사 요율(계약 요율과의 차이가 손익개선)'], ['연차수당', '근무자별 이 달 발생 일수 평균 ÷ 계약 일수(15일 ÷ 12) × 계약 연차수당 — 입사 1년 미만은 연 11일(월 11/12일), 1년 이상은 15일 + 2년마다 1일을 12로 나눠 매월'], ['1년 미만 퇴사', '퇴직충당 환입 = 1인 월 충당 × 근속개월(퇴직금이 생기지 않음)'], ['1년 이상 퇴사', '미사용 연차 수당 정산액(미사용 일수 × 1일 통상임금) − 올해(마지막 입사기념일 이후) 쌓은 연차 충당 → 그 달 원가']] } },
         { ol: ['명부를 불러오거나 「➕ 근무자 추가」로 넣습니다. 퇴사하면 퇴사일만 넣으면 그 달에 환입이 잡힙니다.', '그 달 추가근무 · 대근 · 기타 비용 · 연차 소진 · 기타 개선을 넣고 「💾 저장 · 손익 반영」.', '그 밖의 항목(기본급 · 수당 · 피복 …)은 계약과 같게 봅니다. 실제가 다르면 「항목별 실제 원가 직접 고치기」에 넣습니다.', '「🏢 사업장 손익」에서 직접 입력한 달은 덮어쓰지 않습니다. 바꾸려면 「직접 입력한 달 덮어쓰기」.'] },
         { tip: '「🏢 사업장 손익」 입력 화면의 「📋 단가표 · 실제원가로 채우기」를 눌러도 같은 숫자가 칸에 채워집니다.' }] },
-      { h: '단가표 · 원가 ③ — 전체 사업장 손익개선 현황 · 회사별 요율', key: ['단가표를 넣은 사업장 전체를 한 표로 — 계약 관리손익 vs 실제 관리손익 · 손익개선', '요율 · 나이 · 퇴사 · 연차 효과를 나눠 봄 · 엑셀로 내려받기', '「모든 사업장 손익에 반영」으로 한 번에 반영', '회사별 고용보험 규모 · 산재요율 · 개정 연차 적용을 관리자가 설정'], imgs: [{ id: 'u_uc_all', cap: '📊 전체 사업장 손익개선 현황' }, { id: 'u_uc_rate', cap: '🏦 회사별 4대보험 요율 — 계약 기준(에스텍시스템) 대비' }], blocks: [
+      { h: '단가표 · 원가 ③ — 1년 누적 손익 · 전체 사업장 현황 · 회사별 요율', key: ['사업장마다 「단가표 대비 월별 원가 · 1년 누적 손익」 표 — 1월부터 매월 단가표 원가 · 실제 운영 원가 · 원가 차이 · 누적 관리손익', '단가표를 넣은 사업장 전체를 한 표로 — 계약 관리손익 vs 실제 관리손익 · 손익개선', '전체 현황에 올해 누적 손익개선(1월~선택 월) 열', '요율 · 나이 · 퇴사 · 연차 효과를 나눠 봄 · 엑셀로 내려받기', '「모든 사업장 손익에 반영」으로 한 번에 반영', '회사별 고용보험 규모 · 산재요율 · 개정 연차 적용을 관리자가 설정'], imgs: [{ id: 'u_uc_trend', cap: '🗓 단가표 대비 월별 원가 · 1년 누적 손익 — 1월부터 매월 쌓임' }, { id: 'u_uc_all', cap: '📊 전체 사업장 손익개선 현황' }, { id: 'u_uc_rate', cap: '🏦 회사별 4대보험 요율 — 계약 기준(에스텍시스템) 대비' }], blocks: [
         { p: '계약(견적) 요율은 에스텍시스템 기준(고용보험 1,000인 이상 0.85% + 실업급여, 산재 0.8% + 출퇴근)입니다. 계열사는 상시근로자 규모에 따라 고용안정 · 직능개발 요율이 낮으므로(150인 미만 0.25% · 우선지원 0.45% · 1,000인 미만 0.65%) 그 차이가 손익개선으로 잡힙니다.' },
         { warn: '계열사 규모 기본값은 「150인 이상 1,000인 미만」입니다. 각 회사의 상시근로자 수 · 우선지원대상기업 여부와 산재 개별실적요율을 확인해 고치세요(제작자 · 관리자).' }] },
       { h: '인건비 자동 계산 (인원 · 시간으로)', key: ['급여대장 전 · 신규 사업장 추정에 사용', '근무형태를 고르면 유급 · 연장 · 야간 · 휴일시간이 채워짐', '감시적 근로자 승인 여부 반영(근로기준법 제63조)', '「채우기」를 누르면 인건비 · 법정부담 칸에 들어감'], imgs: [{ id: 'u_auto', cap: '🧮 인원 · 시간으로 인건비 계산 창',

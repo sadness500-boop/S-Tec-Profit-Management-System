@@ -63,9 +63,9 @@ function loadDemo() {
     add('피복 · 교육훈련비', 'wel', () => 25000); add('소모품 · 장비', 'exp', () => 12000);
     const cost = items.reduce((a, i) => a + i.amt, 0), ga = Math.round(cost * .05), pr = Math.round((cost + ga) * .045);
     items.push({ id: 'dga', n: '일반관리비', t: 'ga', amt: ga }, { id: 'dpr', n: '이윤', t: 'profit', amt: pr });
-    PF.up['up_' + key + '_' + from] = { id: 'up_' + key + '_' + from, kind: 'up', site: key, from, co: '에스텍베스트', heads, leaveDays: 15, fee: 0, items, rates: {}, src: '예시 단가표', sample: true, at: now, by: '예시' };
+    PF.up['up_' + key + '_' + y] = { id: 'up_' + key + '_' + y, kind: 'up', site: key, year: y, from: y + '-01', co: '에스텍베스트', heads, leaveDays: 15, fee: 0, items, rates: {}, src: '예시 단가표', sample: true, at: now, by: '예시' };
   };
-  const f0 = addYm(end, -11);
+  const f0 = end.slice(0, 4) + '-01';
   demoUp('xdemo1', 6, [{ h: 1, paid: 244, night: 120, allow: 150000 }, { h: 5, paid: 244, night: 120, allow: 0 }], f0);
   demoUp('xdemo4', 8, [{ h: 2, paid: 226, night: 80, allow: 100000 }, { h: 6, paid: 226, night: 80, allow: 0 }], f0);
   const ago = (y, m) => isoD(new Date(parseD(today()).getFullYear() - y, parseD(today()).getMonth() - m, 3));
