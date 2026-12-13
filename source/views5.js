@@ -209,7 +209,7 @@ function upOpenEditor(s, P, meta) {
       <div class="field"><label>월 단가 총액(원)</label><input id="ueFee" inputmode="decimal" value="${P.fee ? nf(P.fee) : ''}" placeholder="비우면 항목 합계"><span class="mini">${P.feeRow ? '찾은 줄: ' + esc(P.feeRow) : ''}</span></div>
     </div>
     <div id="ueCols"></div>
-    <div class="tblw" style="max-height:52vh"><table class="t" style="min-width:760px"><thead><tr><th>✓</th><th>항목</th><th>종류</th><th>구분</th><th id="ueVH">직종별 단가</th><th>월 금액(원)</th></tr></thead><tbody id="ueBody"></tbody></table></div>
+    <div class="tblw" style="max-height:52vh"><table class="t" style="min-width:760px"><thead><tr><th>✓</th><th>항목</th><th>종류</th><th>구분</th><th id="ueVH">직종별 단가</th><th>월 금액(원)</th><th>실제 원가 기준</th></tr></thead><tbody id="ueBody"></tbody></table></div>
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn sm" id="ueAdd">➕ 항목 추가</button><span class="mini" id="ueSum"></span></div>
     <details style="margin-top:8px"><summary><b>계약 요율(단가표에 적힌 사업주 부담 %)</b> <span class="mini">— 비우면 ${CO_REF} 기준(${y0}년)</span></summary><div class="grid" style="margin-top:6px">${INS_KEYS.map(k => `<div class="field"><label>${INS_N[k]}${k === 'ltc' ? ' (건보료 대비)' : ''}</label><input data-ur="${k}" inputmode="decimal" value="${P.rates && P.rates[k] != null ? P.rates[k] : ''}" placeholder="${nf(insRates(CO_REF, +from0.slice(0, 4))[k], 3)}"></div>`).join('')}</div></details>
     <div class="mrow">${ed ? '<button class="btn warn" id="ueDel">이 단가표 지우기</button>' : ''}<button class="btn" data-x>닫기</button><button class="btn pri" id="ueSave">💾 저장 · 손익 반영</button></div>`, null, 2);
@@ -218,12 +218,14 @@ function upOpenEditor(s, P, meta) {
     el.querySelectorAll('[data-uh]').forEach(inp => inp.oninput = () => { cur.cols[+inp.dataset.uh].heads = inp.value.trim() === '' ? null : numV(inp.value); upRecalc(cur); md.querySelector('#ueHeads').value = cur.heads; drawBody(); }); };
   const drawBody = () => {
     md.querySelector('#ueVH').style.display = cur.cols.length ? '' : 'none';
-    md.querySelector('#ueBody').innerHTML = cur.items.map((it, i) => { const T = UP_T[it.t] || UP_T.allow; return `<tr style="${it.on === false ? 'opacity:.45' : ''}"><td class="c"><input type="checkbox" data-uo="${i}" ${it.on !== false ? 'checked' : ''}></td><td><input data-un="${i}" value="${esc(it.n)}" style="min-width:150px"></td><td><select data-ut="${i}">${gOpt(it.t)}</select></td><td class="c">${gPill(T.g)}</td>${cur.cols.length ? `<td class="mini">${cur.cols.map(x => it.vals && it.vals[x.c] != null ? nf(it.vals[x.c]) : '·').join(' / ')}</td>` : ''}<td><input data-ua="${i}" inputmode="decimal" value="${it.amt ? nf(it.amt) : ''}" style="width:130px;text-align:right${it.fix && cur.cols.length ? ';background:#FFF7E0' : ''}"></td></tr>`; }).join('');
+    md.querySelector('#ueBody').innerHTML = cur.items.map((it, i) => { const T = UP_T[it.t] || UP_T.allow; return `<tr style="${it.on === false ? 'opacity:.45' : ''}"><td class="c"><input type="checkbox" data-uo="${i}" ${it.on !== false ? 'checked' : ''}></td><td><input data-un="${i}" value="${esc(it.n)}" style="min-width:150px"></td><td><select data-ut="${i}">${gOpt(it.t)}</select></td><td class="c">${gPill(T.g)}</td>${cur.cols.length ? `<td class="mini">${cur.cols.map(x => it.vals && it.vals[x.c] != null ? nf(it.vals[x.c]) : '·').join(' / ')}</td>` : ''}<td><input data-ua="${i}" inputmode="decimal" value="${it.amt ? nf(it.amt) : ''}" style="width:130px;text-align:right${it.fix && cur.cols.length ? ';background:#FFF7E0' : ''}"></td><td style="white-space:nowrap"><select data-uact="${i}" style="width:auto">${Object.entries(ACT_N).map(([k, n]) => `<option value="${k}" ${(it.act || 'auto') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${it.act === 'fixed' ? ` <input data-uaa="${i}" inputmode="decimal" value="${it.actAmt ? nf(it.actAmt) : ''}" placeholder="실제 월 금액" style="width:110px;text-align:right">` : ''}</td></tr>`; }).join('');
     const on = cur.items.filter(i => i.on !== false), g = k => on.filter(i => (UP_T[i.t] || {}).g === k).reduce((a, i) => a + (+i.amt || 0), 0), tot = g('dir') + g('ind') + g('mgmt'), fee = numV(md.querySelector('#ueFee').value);
     md.querySelector('#ueSum').innerHTML = `직접비 <b>${won(g('dir'))}</b> · 간접비 <b>${won(g('ind'))}</b> · 관리손익 <b>${won(g('mgmt'))}</b> (${pct(tot ? g('mgmt') / tot * 100 : null)}) · 합계 <b>${won(tot)}</b>${fee && Math.abs(fee - tot) > 10 ? ` <b style="color:#C0392B">총액과 차이 ${won(fee - tot)}</b>` : ''}`;
     md.querySelectorAll('[data-uo]').forEach(c => c.onchange = () => { cur.items[+c.dataset.uo].on = c.checked; drawBody(); });
     md.querySelectorAll('[data-un]').forEach(c => c.oninput = () => { cur.items[+c.dataset.un].n = c.value; });
     md.querySelectorAll('[data-ut]').forEach(c => c.onchange = () => { cur.items[+c.dataset.ut].t = c.value; drawBody(); });
+    md.querySelectorAll('[data-uact]').forEach(c => c.onchange = () => { cur.items[+c.dataset.uact].act = c.value; drawBody(); });
+    md.querySelectorAll('[data-uaa]').forEach(c => c.onchange = () => { cur.items[+c.dataset.uaa].actAmt = numV(c.value); });
     md.querySelectorAll('[data-ua]').forEach(c => c.onchange = () => { const it = cur.items[+c.dataset.ua]; it.amt = numV(c.value); it.fix = true; drawBody(); });
   };
   drawCols(); drawBody();
@@ -234,7 +236,7 @@ function upOpenEditor(s, P, meta) {
   if (md.querySelector('#ueDel')) md.querySelector('#ueDel').onclick = () => { if (!confirmBox(`${upYear(ed)}년 단가표를 지웁니다. 이 단가표로 자동 반영한 사업장 손익은 그대로 남습니다.`)) return; delRec('up', ed.id); closeModal(); CALC.clear(); RENDER.uc(); };
   md.querySelector('#ueSave').onclick = () => {
     const year = +md.querySelector('#ueFrom').value, from = year + '-01'; if (upOfYear(s.key, year) && !(ed && upYear(ed) === year) && !confirmBox(`${year}년 단가표가 이미 있습니다. 새 단가표로 바꿉니다.`)) return;
-    const items = cur.items.filter(i => i.on !== false && i.n.trim() && (+i.amt || 0)).map((i, k) => ({ id: i.id && !/^i\d+$/.test(i.id) ? i.id : 'i' + k + '_' + uid().slice(-4), n: i.n.trim(), t: i.t, amt: Math.round(+i.amt) }));
+    const items = cur.items.filter(i => i.on !== false && i.n.trim() && (+i.amt || 0)).map((i, k) => ({ id: i.id && !/^i\d+$/.test(i.id) ? i.id : 'i' + k + '_' + uid().slice(-4), n: i.n.trim(), t: i.t, amt: Math.round(+i.amt), act: i.act && i.act !== 'auto' ? i.act : undefined, actAmt: i.act === 'fixed' ? Math.round(+i.actAmt || 0) : undefined }));
     if (!items.length) return toast('금액이 있는 항목이 없습니다');
     const rates = {}; md.querySelectorAll('[data-ur]').forEach(x => { if (x.value.trim() !== '') rates[x.dataset.ur] = numV(x.value); });
     const old = upOfYear(s.key, year); if (old && (!ed || old.id !== ed.id)) delRec('up', old.id);
@@ -358,11 +360,12 @@ function ucRateHtml() {
   const y = +(UCV.rateY || kstNow().getFullYear()), ref = insRates(CO_REF, y), cos = Object.keys(CO_BASE), adm = !window.STPF_AUTH || !STPF_AUTH.profile || isAdminUser();
   return `<div class="card" style="--c:#7A2E8E"><h2>🏦 회사별 4대보험 · 법정부담 요율 <span class="r">계약(견적) 기준 = ${CO_REF} — 견적 프로그램과 같은 요율표 · 사업주 부담 %</span></h2><div class="body">
     <div class="row" style="gap:6px;margin-bottom:8px"><span class="mini">기준 연도</span>${Object.keys(INS_YEAR).map(k => `<button class="chip" data-ry="${k}" aria-pressed="${+k === y}">${k}년</button>`).join('')}</div>
-    <div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>회사</th><th>고용보험 규모(상시근로자)</th><th>산재 업종요율 %</th>${INS_KEYS.map(k => `<th>${INS_N[k]}</th>`).join('')}<th>계약 대비</th></tr></thead><tbody>
+    <div class="tblw"><table class="t" style="min-width:1100px"><thead><tr><th>회사</th><th>고용보험 규모(상시근로자)</th><th>산재 업종요율 %</th><th>장애인 의무고용<br>달성(부담금 0)</th>${INS_KEYS.map(k => `<th>${INS_N[k]}</th>`).join('')}<th>계약 대비</th></tr></thead><tbody>
     ${cos.map(c => { const S = coSet(c), r = insRates(c, y); const diff = INS_KEYS.filter(k => k !== 'ltc').reduce((a, k) => a + (ref[k] - r[k]), 0);
       return `<tr><td><b>${esc(c)}</b>${S.note ? `<span class="mini">${esc(S.note)}</span>` : ''}</td>
         <td><select data-ce="${c}" ${adm ? '' : 'disabled'}>${Object.entries(EMP_SIZE).map(([k, [n, v]]) => `<option value="${k}" ${S.empSize === k ? 'selected' : ''}>${n} (+${v}%)</option>`).join('')}</select></td>
         <td><input data-ci="${c}" inputmode="decimal" value="${S.indBase}" style="width:70px;text-align:right" ${adm ? '' : 'disabled'}></td>
+        <td class="c"><input type="checkbox" data-cd="${c}" ${S.disOk ? 'checked' : ''} ${adm ? '' : 'disabled'}></td>
         ${INS_KEYS.map(k => `<td class="n">${nf(r[k], 3)}%${k === 'ltc' ? '<span class="mini">건보 대비</span>' : ''}</td>`).join('')}
         <td class="n">${c === CO_REF ? '-' : `<b style="color:${diff > 0 ? '#1B7A34' : diff < 0 ? '#C0392B' : 'inherit'}">${diff > 0 ? '−' : diff < 0 ? '+' : ''}${nf(Math.abs(diff), 3)}%p</b>`}</td></tr>`; }).join('')}
     </tbody></table></div>
@@ -374,8 +377,8 @@ function bindUCRate(host, re) {
   re = re || RENDER.uc;
   host.querySelectorAll('[data-ry]').forEach(b => b.onclick = () => { UCV.rateY = +b.dataset.ry; re(); });
   if ($('#coSave')) $('#coSave').onclick = () => {
-    Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value) });
-      const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase) putRec('co', r); });
-    CALC.clear(); ucSyncAll(); toast('요율을 저장했습니다 — 단가표가 있는 사업장 손익을 다시 계산했습니다', 3600); renderHeroStats(); RENDER.uc();
+    Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value), disOk: $(`[data-cd="${c}"]`).checked });
+      const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase || !!r.disOk !== !!B.disOk) putRec('co', r); });
+    CALC.clear(); ucSyncAll(); toast('요율을 저장했습니다 — 단가표가 있는 사업장 손익을 다시 계산했습니다', 3600); renderHeroStats(); re();
   };
 }

@@ -110,13 +110,23 @@ function siteCost(key, ym) {
       a = c ? c * hr * k * pr : avgDays * avgDaily * actHeads;
       n = `1인 월 발생 ${nf(avgDays, 2)}일(계약 ${nf(leavePH, 2)}일)${W.some(x => x.y1) ? ` · 입사 1년 미만 ${W.filter(x => x.y1).length}명은 연 11일(월 0.92일)` : ''}`;
     }
-    lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n });
+    const why = { heads: T.fixed ? 0 : c * (1 - hr) };
+    if (T.ins && it.t !== 'ltc') { why.rate = rateE; why.age = ageE; }
+    lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n, why, act: it.act || 'auto', actAmt: +it.actAmt || 0 });
   });
   /* 장기요양 — 실제 건강보험료 × 요율 */
   lines.filter(l => l.t === 'ltc').forEach(l => { const rc = +RC.ltc || 0, ra = +RA.ltc || 0; const hc = cOf('hea'); l.a = heaA != null && hc ? heaA * ra / 100 * (l.c / (hc * rc / 100 || l.c)) : l.c * hr * (rc ? ra / rc : 1); l.rateE = l.c * hr * (rc - ra) / (rc || 1); l.note = `건강보험료의 ${nf(rc, 2)}% → ${nf(ra, 2)}%`; });
+  /* 연차 · 장기요양 — 인원 몫을 뺀 나머지 차이가 각각 연차 발생 · 요율 차이 */
+  lines.forEach(l => { if (l.g === 'mgmt') return; if (l.t === 'leave' && W.length) l.why.leave = (l.c - l.a) - l.why.heads; if (l.t === 'ltc') l.why.rate = (l.c - l.a) - l.why.heads; });
+  /* 면제 · 고정 금액 — 단가표 항목 설정 · 회사 설정(장애인 의무고용 달성) */
+  lines.forEach(l => {
+    if (l.g === 'mgmt') return;
+    if (l.act === 'zero' || (l.t === 'dis' && CS.disOk)) { l.a = 0; l.why = { exempt: l.c }; l.note = l.t === 'dis' && CS.disOk && l.act !== 'zero' ? `${co} 장애인 의무고용 달성 — 부담금 없음(받는 금액 전부 손익)` : '실제 0원(면제) 항목'; }
+    else if (l.act === 'fixed') { l.a = l.actAmt; l.why = { fixed: l.c - l.actAmt }; l.note = `실제 고정 ${won(l.actAmt)}`; }
+  });
   /* 수기 고침 */
   const over = ua.over || {};
-  lines.forEach(l => { if (l.g !== 'mgmt' && over[l.id] != null && over[l.id] !== '') { l.auto = l.a; l.a = +over[l.id]; l.note = '✍ 수기 입력' + (l.note ? ' (자동 ' + won(l.auto) + ')' : ''); l.manual = true; } l.d = l.g === 'mgmt' ? null : l.c - l.a; });
+  lines.forEach(l => { if (l.g !== 'mgmt' && over[l.id] != null && over[l.id] !== '') { l.auto = l.a; l.a = +over[l.id]; l.note = '✍ 수기 입력' + (l.note ? ' (자동 ' + won(l.auto) + ')' : ''); l.manual = true; l.why = { manual: l.c - l.a }; } l.d = l.g === 'mgmt' ? null : l.c - l.a; });
   /* 이 달 손익 변동 — 근무자 퇴사 · 연차 소진 · 수기 개선 · 추가비용 */
   const ev = [], E = ua.ev || {}, retPH = heads ? cOf('ret') / heads : 0;
   const quitters = W.filter(x => x.quitIn);
@@ -145,9 +155,15 @@ function siteCost(key, ym) {
   const feeItems = lines.reduce((a, l) => a + l.c, 0), fee = +up.fee || feeItems, bill = ev.reduce((a, e) => a + (e.bill || 0), 0), revAdj = +ua.revAdj || 0;
   const revC = fee, revA = fee + bill + revAdj, costC = G.dir.c + G.ind.c, costA = G.dir.a + G.ind.a;
   G.mgmt.c = revC - costC; G.mgmt.a = revA - costA;
-  const R = { key, ym, up, fb: up._fb || null, co, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
+  /* 원인별 손익개선(+) — 항목 차이 + 이 달 변동 + 매출 */
+  const why = {}; const addW = (k, v) => { if (v) why[k] = (why[k] || 0) + v; };
+  lines.forEach(l => { if (l.g !== 'mgmt') Object.entries(l.why || {}).forEach(([k, v]) => addW(k, v)); });
+  ev.forEach(e => { addW(e.k === 'payout' ? 'settle' : e.k, -e.amt); if (e.bill) addW('bill', e.bill); });
+  addW('revAdj', revAdj);
+  { const rest = (G.mgmt.a - G.mgmt.c) - Object.values(why).reduce((x, v) => x + v, 0); if (Math.abs(rest) >= 1) addW('etc', rest); }
+  const R = { key, ym, up, fb: up._fb || null, co, why, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
     mgmtC: G.mgmt.c, mgmtA: G.mgmt.a, improve: G.mgmt.a - G.mgmt.c, mgmtRC: revC ? G.mgmt.c / revC * 100 : null, mgmtRA: revA ? G.mgmt.a / revA * 100 : null,
-    rateE: lines.reduce((a, l) => a + (l.rateE || 0), 0), ageE: lines.reduce((a, l) => a + (l.ageE || 0), 0), eligPen, eligUI, avgDays, avgDaily, perHead, ua };
+    rateE: why.rate || 0, ageE: why.age || 0, eligPen, eligUI, avgDays, avgDaily, perHead, ua };
   CALC.set(ck, R); return R;
 }
 

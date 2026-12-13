@@ -19,13 +19,23 @@ const EMP_SIZE = { u150: ['150인 미만', 0.25], prio: ['150인 이상 우선�
 /* 그룹 회사 — 계약(견적) 기준은 에스텍시스템. 계열사 규모는 기본값(150~1,000인)이며 실제 상시근로자 수에 맞게 고칩니다 */
 const CO_BASE = {
   '에스텍시스템': { empSize: 'o1000', indBase: 0.8, note: '계약(견적) 기준 회사 — 상시근로자 1,000인 이상' },
-  '에스텍베스트': { empSize: 'm1000', indBase: 0.8, note: '' }, '에스텍에이스': { empSize: 'm1000', indBase: 0.8, note: '' },
+  '에스텍베스트': { empSize: 'm1000', indBase: 0.8, disOk: true, note: '장애인 의무고용 달성' }, '에스텍에이스': { empSize: 'm1000', indBase: 0.8, note: '' },
   '에스텍퍼스트': { empSize: 'm1000', indBase: 0.8, note: '' }, '에스텍세이프': { empSize: 'm1000', indBase: 0.8, note: '' },
   '에스텍플러스': { empSize: 'm1000', indBase: 0.8, note: '' }, '에스텍프라임': { empSize: 'm1000', indBase: 0.8, note: '' },
   '에스텍에코': { empSize: 'm1000', indBase: 0.8, note: '' }
 };
 const CO_REF = '에스텍시스템';
 const ORG_CO = { best: '에스텍베스트', ace: '에스텍에이스', first: '에스텍퍼스트', safe: '에스텍세이프', am: '에스텍시스템', busan: '에스텍시스템' };
+/* 손익개선 원인 — 사업장 · 월마다 「단가표 원가 − 실제 원가」를 원인별로 나눔(+ 는 손익 개선) */
+const WHY = [
+  ['rate', '4대보험 요율 차이(계약 요율 vs 회사 실제 요율)'], ['age', '나이 적용 제외(만 60세↑ 국민연금 · 65세 이후 입사 실업급여)'],
+  ['leave', '연차 발생 차이(입사 1년 미만 연 11일 · 근속 가산)'], ['heads', '실투입 인원 차이(결원 · 증원)'],
+  ['exempt', '면제 항목(장애인 의무고용 달성 등 — 받는 금액 전부 손익)'], ['fixed', '실제 고정 금액 적용 항목'], ['manual', '항목 실제 원가 수기 입력'],
+  ['retBack', '1년 미만 퇴사 — 퇴직충당금 환입'], ['settle', '1년 이상 퇴사 — 연차 정산(수당 지급 − 쌓은 충당)'], ['leaveUse', '연차 소진 — 연차수당 미지급'],
+  ['leaveBack', '연차 충당 환입(수기)'], ['gain', '기타 손익개선(지원금 · 절감 등 수기)'], ['extra', '추가근무 · 대근 · 기타 비용'], ['bill', '추가 청구 매출'], ['revAdj', '매출 정산(결원 차감 · 증원 정산)'], ['etc', '그 밖의 차이(반올림 · 항목 외)']];
+const WHY_N = Object.fromEntries(WHY);
+/* 단가표 항목별 실제 원가 기준 — auto: 계약(또는 자동 계산) · zero: 실제 0원(면제) · fixed: 매월 고정 금액 */
+const ACT_N = { auto: '자동(계약 · 계산)', zero: '실제 0원(면제)', fixed: '고정 금액' };
 const INS_KEYS = ['pen', 'hea', 'ltc', 'emp', 'ind', 'wc', 'asb'];
 const INS_N = { pen: '국민연금', hea: '건강보험', ltc: '노인장기요양', emp: '고용보험', ind: '산재보험', wc: '임금채권부담금', asb: '석면피해구제분담금' };
 

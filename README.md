@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.3.1 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.3.2 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.3.1.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.3.2.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -56,6 +56,13 @@
 - **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
 
 ## 변경 이력
+
+#### v1.3.2 — 보고서에 단가표 항목별 · 손익개선 원인별
+- 보고서(PDF · Word · PPT · 엑셀)와 조직 손익 화면에 단가표 항목별 표 추가: 단가표 원가 / 실제 원가 / 차이(누계 · 이 달) / 주요 원인
+- 손익개선 원인별 표: 1년 미만 퇴사 퇴직충당 환입 · 연차 소진 · 1년 이상 퇴사 연차 정산 · 요율 차이 · 나이 제외 · 연차 발생 차이 · 인원 차이 · 면제 항목 · 추가 비용 · 추가 청구 …
+- 회사별 「장애인 의무고용 달성」(에스텍베스트 기본) — 단가표 장애인고용부담금 전액을 손익으로
+- 단가표 항목마다 「실제 원가 기준」(자동 · 실제 0원(면제) · 고정 금액)
+- 부록: 사업장별 항목 상세
 
 #### v1.3.1 — 손익보고서 PDF · Word · PPT
 - 조직 손익보고서를 PDF · Word · PPT로(엑셀은 「표 자료 엑셀」로 따로)

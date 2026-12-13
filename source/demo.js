@@ -61,6 +61,7 @@ function loadDemo() {
     add('기본급(주휴 포함)', 'wage', r => P(r).wage); add('야간수당', 'ot', r => P(r).ot); add('직책수당', 'allow', r => P(r).allow); add('연차수당', 'leave', r => P(r).leave); add('식대', 'meal', r => P(r).meal); add('퇴직충당금', 'ret', r => P(r).ret);
     add('국민연금', 'pen', r => P(r).basis * RC.pen / 100); add('건강보험', 'hea', r => P(r).basis * RC.hea / 100); add('노인장기요양보험', 'ltc', r => P(r).basis * RC.hea / 100 * RC.ltc / 100); add('고용보험', 'emp', r => P(r).basis * RC.emp / 100); add('산재보험', 'ind', r => P(r).basis * RC.ind / 100); add('임금채권부담금', 'wc', r => P(r).basis * RC.wc / 100); add('석면피해구제분담금', 'asb', r => P(r).basis * RC.asb / 100);
     add('피복 · 교육훈련비', 'wel', () => 25000); add('소모품 · 장비', 'exp', () => 12000);
+    add('장애인고용부담금', 'dis', () => 38000);
     const cost = items.reduce((a, i) => a + i.amt, 0), ga = Math.round(cost * .05), pr = Math.round((cost + ga) * .045);
     items.push({ id: 'dga', n: '일반관리비', t: 'ga', amt: ga }, { id: 'dpr', n: '이윤', t: 'profit', amt: pr });
     PF.up['up_' + key + '_' + y] = { id: 'up_' + key + '_' + y, kind: 'up', site: key, year: y, from: y + '-01', co: '에스텍베스트', heads, leaveDays: 15, fee: 0, items, rates: {}, src: '예시 단가표', sample: true, at: now, by: '예시' };
