@@ -169,7 +169,7 @@ RENDER.org = function renderOrg() {
   </div>
   <div class="rptbar"><b>🖨 ${esc(uShort(u))} 보고서</b> <span class="mini">${y}년 ${mo}월 · 1~${mo}월 누계 · ${LV_N[lv]}별</span>
     <button class="btn sm bf" data-or="pdf">📕 PDF</button><button class="btn sm bw" data-or="docx">📘 Word</button><button class="btn sm bp" data-or="pptx">📙 PPT</button></div>
-  <div class="card" style="--c:#0B1F8A"><h2>${LV_IC[lv]} ${LV_N[lv]}별 단가 · 원가 · 손익 <span class="r">행을 누르면 그 조직으로 · ${mo}월과 1~${mo}월 누계 · <a href="#" data-or="xlsx">표 자료 엑셀</a></span></h2><div class="body">
+  <div class="card" style="--c:#0B1F8A"><h2>${LV_IC[lv]} ${LV_N[lv]}별 단가 · 원가 · 손익 <span class="r">행을 누르면 그 조직으로 · ${mo}월과 1~${mo}월 누계 · <a href="#" data-or="xlsx">표 자료 엑셀</a> · <a href="#" data-or="xlsxs">사업장별 항목 엑셀</a></span></h2><div class="body">
     <div class="tblw"><table class="t" style="min-width:1080px"><thead><tr><th rowspan="2">${LV_N[lv]}</th><th rowspan="2">사업장</th><th colspan="4">${mo}월</th><th colspan="4">1~${mo}월 누계</th></tr>
       <tr><th>단가</th><th>원가</th><th>손익</th><th>손익률</th><th>단가</th><th>원가</th><th>손익</th><th>손익률</th></tr></thead><tbody>
     ${rows.map(x => `<tr class="${x.u ? 'clk' : ''}" ${x.u ? `data-cu="${uKey(x.u)}"` : ''}><td><b>${esc(x.n)}</b></td><td class="c">${nf(x.A.live.length)}<span class="mini">/ ${nf(x.sites.length)}</span></td>
@@ -363,6 +363,46 @@ function orgSlides(D) {
     chunk(iR, 18).forEach((L, i) => S.push(slideBase(`부록 · ${x.s.name} 항목별 (누계 · 만원)${i ? ' (계속)' : ''}`, ++no, D.label).concat([Tb(.45, 1.15, 12.45, tblRows(['항목', '단가표 원가', '실제 원가', '차이(+개선)', `${mo}월 차이`, '주요 원인'], L), [3.0, 1.5, 1.5, 1.4, 1.3, 3.75], { size: 10 })]))); });
   return S;
 }
+/* 단가표 항목별 시트(5번째 시트와 같은 모양) — 조직 합계와 사업장별 파일에서 함께 씀 */
+function xlItemSheet(ws, I, title, sub, mo) {
+  const rd = v => v === '' || v == null ? '' : Math.round(v);
+  xlTitle(ws, title, sub, 6); xlHead(ws, 4, ['항목', '단가표 원가(누계)', '실제 원가(누계)', '차이(+개선)', `${mo}월 차이`, '주요 원인']);
+  let r = 5;
+  itemTableRows(I).forEach(x => {
+    if (x.grp) { ws.mergeCells(r, 1, r, 6); xlRow(ws, r, [x.grp], { bold: true, fill: 'FFE8EEF9' }); r++; return; }
+    xlRow(ws, r++, [x.n, x.ev ? '' : rd(x.c), x.a == null ? '' : rd(x.a), x.d == null ? '' : rd(x.d), x.dm == null ? '' : rd(x.dm), x.why || ''], x.big ? { bold: true, fill: 'FFFFF4E0' } : x.tot ? { bold: true, fill: 'FFF3F5F9' } : x.ev ? { fill: 'FFFAFAF5' } : undefined);
+  });
+  ws.columns.forEach((c, i) => { c.width = i === 0 ? 34 : i === 5 ? 44 : 16; if (i && i < 5) c.numFmt = '#,##0;[Red]-#,##0'; });
+  ws.views = [{ state: 'frozen', ySplit: 4 }];
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  return r;
+}
+/* 사업장별 항목 엑셀 — 목록 시트 + 사업장마다 시트 1장 (별도 파일) */
+async function orgXlsxSites(D) {
+  if (!D.SD.length) { toast('단가표를 등록한 사업장이 없어 사업장별 항목 엑셀을 만들 수 없습니다.'); return; }
+  busy(true, '사업장별 항목 엑셀 만드는 중…');
+  try {
+    const wb = new ExcelJS.Workbook(), { mo } = D, sub = `${D.name} · ${D.label}`, used = new Set();
+    const sheetName = n => { let b = String(n).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 28) || '사업장', t = b, k = 2; while (used.has(t)) t = `${b.slice(0, 25)}(${k++})`; used.add(t); return t; };
+    const w0 = wb.addWorksheet(sheetName('사업장 목록')); xlTitle(w0, '사업장별 단가표 항목 원가 · 손익 — 목록', sub, 8);
+    xlHead(w0, 4, ['No', '사업장', '소속', '단가표 원가(누계)', '실제 원가(누계)', '원가 차이(+개선)', '관리손익 변화(누계)', `${mo}월 관리손익 변화`]);
+    let r = 5; const T = [0, 0, 0, 0, 0];
+    D.SD.forEach((x, i) => { const C = x.I.C, M = x.I.M, v = [C.costC, C.costA, C.costC - C.costA, C.mgA - C.mgC, M.mgA - M.mgC].map(Math.round); v.forEach((n, j) => T[j] += n);
+      const row = xlRow(w0, r, [i + 1, x.s.name, brOf(x.s), ...v], { center: [0] }); const nm = sheetName(x.s.name); x.sheet = nm;
+      row.getCell(2).value = { text: x.s.name, hyperlink: `#'${nm}'!A1` }; row.getCell(2).font = { name: W_FONT, size: 10, color: { argb: 'FF1F4FB8' }, underline: true }; r++; });
+    xlRow(w0, r++, ['', '합계', `${D.SD.length}곳`, ...T], { bold: true, fill: 'FFF3F5F9' });
+    const noUp = D.sites.filter(x => !D.SD.some(y => y.s.key === x.s.key));
+    if (noUp.length) { r++; w0.getCell(r, 1).value = `단가표 없음(월 손익 직접 입력) ${noUp.length}곳 — 항목별 시트 없음: ${noUp.map(x => x.s.name).join(', ')}`; w0.getCell(r, 1).font = { name: W_FONT, size: 9, color: { argb: 'FF8A5A00' } }; w0.mergeCells(r, 1, r, 8); }
+    w0.columns.forEach((c, i) => { c.width = [6, 28, 18, 18, 18, 18, 18, 18][i]; if (i >= 3) c.numFmt = '#,##0;[Red]-#,##0'; });
+    w0.views = [{ state: 'frozen', ySplit: 4 }]; w0.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+    D.SD.forEach(x => {
+      const ws = wb.addWorksheet(x.sheet), up = upFor(x.s.key, D.ym) || {};
+      const end = xlItemSheet(ws, x.I, `${x.s.name} — 단가표 항목별 원가 · 손익 변화(누계)`, `${brOf(x.s)} · 단가표 ${upYear(up) || ''}년 · ${D.label}`, mo);
+      const c = ws.getCell(end + 1, 1); c.value = { text: '← 사업장 목록', hyperlink: `#'사업장 목록'!A1` }; c.font = { name: W_FONT, size: 9, color: { argb: 'FF1F4FB8' }, underline: true };
+    });
+    await xlSave(wb, `${fileStamp()}_${safeName(D.short)}_${D.ym}_사업장별항목.xlsx`); toast(`사업장 ${D.SD.length}곳의 항목별 시트를 만들었습니다`);
+  } catch (e) { console.error(e); toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { busy(false); }
+}
 async function orgXlsx(D) {
   busy(true, '엑셀 만드는 중…');
   try {
@@ -382,9 +422,7 @@ async function orgXlsx(D) {
     r = 5; D.sites.forEach(x => xlRow(w4, r++, [x.s.name].concat(x.A.months.map(m => m.has ? m.A.pl : ''), [x.A.C.pl])));
     w4.columns.forEach((c, i) => { c.width = i ? 11 : 26; if (i) c.numFmt = '#,##0'; });
     if (D.IA.nSites) {
-      const w5 = wb.addWorksheet('항목별 원가·손익'); xlTitle(w5, '단가표 항목별 원가 · 손익 변화(누계)', sub, 6); xlHead(w5, 4, ['항목', '단가표 원가(누계)', '실제 원가(누계)', '차이(+개선)', `${mo}월 차이`, '주요 원인']);
-      r = 5; itemTableRows(D.IA).forEach(x => x.grp ? xlRow(w5, r++, [x.grp], { bold: true }) : xlRow(w5, r++, [x.n, x.ev ? '' : x.c, x.a == null ? '' : x.a, x.d == null ? '' : x.d, x.dm == null ? '' : x.dm, x.why || ''], x.tot ? { bold: true } : undefined));
-      w5.columns.forEach((c, i) => { c.width = i === 0 ? 34 : i === 5 ? 44 : 16; if (i && i < 5) c.numFmt = '#,##0'; });
+      xlItemSheet(wb.addWorksheet('항목별 원가·손익'), D.IA, '단가표 항목별 원가 · 손익 변화(누계)', sub, mo);
       const w6 = wb.addWorksheet('개선 원인별'); xlTitle(w6, '손익개선 원인별', sub, 3); xlHead(w6, 4, ['원인', `${mo}월`, `1~${mo}월 누계`]);
       r = 5; whyRows(D.IA).forEach(x => xlRow(w6, r++, [x.n, x.m, x.c], x.tot ? { bold: true } : undefined)); w6.columns.forEach((c, i) => { c.width = i ? 16 : 48; if (i) c.numFmt = '#,##0'; });
       const w7 = wb.addWorksheet('사업장×항목'); xlTitle(w7, '사업장별 항목 상세(누계)', sub, 8); xlHead(w7, 4, ['사업장', '항목', '구분', '단가표 원가', '실제 원가', '차이(+개선)', `${mo}월 차이`, '주요 원인']);
@@ -397,6 +435,7 @@ async function orgXlsx(D) {
 function outOrg(u, ym, lv, fm) {
   const D = orgData(u, ym, lv), name = `${fileStamp()}_${safeName(D.short)}_${ym}_조직손익보고서`;
   if (fm === 'xlsx') return orgXlsx(D);
+  if (fm === 'xlsxs') return orgXlsxSites(D);
   if (fm === 'pptx') return outSlides(orgSlides(D), name, 'pptx');
   return outBlocks(orgBlocks(D), name, fm);
 }

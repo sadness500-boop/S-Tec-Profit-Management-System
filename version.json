@@ -1,9 +1,9 @@
 {
-  "version": "1.3.2",
-  "date": "2026-12-13",
-  "note": "손익보고서에 단가표 항목별 원가 · 손익 변화와 손익개선 원인별(퇴직충당 환입 · 연차 소진 · 장애인부담금 면제 등) 추가",
-  "html": "releases/S-Tec-Profit-Management-System_v1.3.2.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v1.3.2.apk",
+  "version": "1.3.3",
+  "date": "2026-12-20",
+  "note": "「사업장별 항목 엑셀」 추가 — 사업장마다 단가표 항목별 원가 · 손익 시트를 따로 만든 별도 파일",
+  "html": "releases/S-Tec-Profit-Management-System_v1.3.3.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v1.3.3.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
