@@ -43,6 +43,17 @@ function insRates(name, year) {
   return o;
 }
 
+/* 회사 기준원가(연도) — 기본값 + 관리자가 고친 값. 그 해가 없으면 바로 앞 해 */
+function coStd(name, year) {
+  const B = (CO_BASE[name] || {}).std || {}, O = ((PF.co['co_' + name] || {}).std) || {};
+  const ys = [...new Set([...Object.keys(B), ...Object.keys(O)].map(Number))].filter(y => y <= year).sort((a, b) => a - b), y = ys.pop(); if (!y) return null;
+  const b = B[y] || {}, o = O[y] || {}, job = {};
+  Object.keys(STD_JOB).forEach(j => { const v = Object.assign({}, (b.job || {})[j] || {}, (o.job || {})[j] || {}); if (Object.keys(v).length) job[j] = v; });
+  return { y, src: o.src || b.src || '', job, head: Object.assign({}, b.head || {}, o.head || {}), add: o.add != null ? !!o.add : b.add !== false, fb: y !== year };
+}
+const roleJob = role => { const r = String(role || '').replace(/\s/g, ''); const f = r && STD_JOB_RE.find(([, re]) => re.test(r)); return f ? f[0] : ''; };
+const siteJob = s => ((s && s.jobs) || []).find(j => STD_JOB[j]) || 'sec';
+
 /* ---------- 기록 찾기 ---------- */
 /* 단가표는 1년 단위(2026년 단가표 · 2027년 단가표) — 그 해 1~12월에 적용 */
 const upYear = u => +(u && (u.year || String(u.from || '').slice(0, 4))) || 0;
@@ -90,6 +101,17 @@ function siteCost(key, ym) {
   const dayOf = x => +x.w.pay ? +x.w.pay / 209 * 8 : cDaily;
   const avgDays = sF ? W.reduce((a, x) => a + x.days, 0) / sF : null, avgDaily = sF ? W.reduce((a, x) => a + dayOf(x) * x.frac, 0) / sF : cDaily;
   const leavePH = (+up.leaveDays || 15) / 12;
+  /* 회사 기준원가 — 직종별 산재 · 임금채권 · 석면(근무자 직책으로 직종 판별, 없으면 사업장 업종) */
+  const STD = coStd(co, year), jobOf = x => roleJob(x.w.role) || siteJob(s), jobMix = {};
+  if (STD && Object.keys(STD.job).length) {
+    const sj = siteJob(s);
+    ['ind', 'wc', 'asb'].forEach(k => {
+      if (W.length && sB) { let num = 0; W.forEach(x => { const j = jobOf(x), r = (STD.job[j] || {})[k], b = baseOf(x) * x.frac; num += b * (r != null ? +r : RA[k]); if (k === 'ind') jobMix[j] = (jobMix[j] || 0) + x.frac; }); RA[k] = r4(num / sB); }
+      else if (STD.job[sj] && STD.job[sj][k] != null) { RA[k] = +STD.job[sj][k]; if (k === 'ind') jobMix[sj] = actHeads; }
+    });
+  }
+  const jobTxt = Object.entries(jobMix).map(([j, n]) => `${STD_JOB[j]} ${nf(n, 1)}명`).join(' · ');
+  const stdUsed = new Set();
   const lines = [], note = {};
   let heaA = null;
   const insA = (t, c) => {
@@ -104,7 +126,9 @@ function siteCost(key, ym) {
     const T = UP_T[it.t] || UP_T.allow, c = +it.amt || 0;
     if (T.g === 'mgmt') { lines.push({ id: it.id, n: it.n, t: it.t, g: 'mgmt', c, a: null, d: null, note: '' }); return; }
     let a = T.fixed ? c : c * hr, n = hr !== 1 && !T.fixed ? `실투입 ${nf(actHeads, 1)}명 / 계약 ${nf(heads, 1)}명` : '', rateE = 0, ageE = 0;
-    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; }
+    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; if (['ind', 'wc', 'asb'].includes(it.t) && jobTxt) n += ` · ${co} 직종별 요율(${jobTxt})`; }
+    let stdA = null;
+    if (STD && STD.head && (it.t === 'wel' || it.t === 'risk')) { const nm = String(it.n || '').replace(/\s/g, ''), ks = Object.keys(STD_HEAD).filter(k => STD.head[k] != null && STD.head[k] !== '' && STD_HEAD[k][1].test(nm)); if (ks.length) { ks.forEach(k => stdUsed.add(k)); a = stdA = ks.reduce((x, k) => x + (+STD.head[k] || 0), 0) * actHeads; n = `${co} 기준원가 ${ks.map(k => `${STD_HEAD[k][0]} ${won(+STD.head[k])}`).join(' + ')} × ${nf(actHeads, 1)}명`; } }
     if (it.t === 'leave' && W.length) {
       const k = avgDays / leavePH, pr = +W.some(x => +x.w.pay) ? avgDaily / (cDaily || avgDaily) : 1;
       a = c ? c * hr * k * pr : avgDays * avgDaily * actHeads;
@@ -112,7 +136,13 @@ function siteCost(key, ym) {
     }
     const why = { heads: T.fixed ? 0 : c * (1 - hr) };
     if (T.ins && it.t !== 'ltc') { why.rate = rateE; why.age = ageE; }
+    if (stdA != null) why.std = c * hr - stdA;
     lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n, why, act: it.act || 'auto', actAmt: +it.actAmt || 0 });
+  });
+  /* 단가표에 없는 기준원가(피복비 · 교육훈련비 · 위험부담금) — 회사가 실제로 쓰는 돈이라 원가에 넣음(손익 −) */
+  if (STD && STD.head && STD.add) Object.keys(STD_HEAD).filter(k => !stdUsed.has(k) && +STD.head[k] > 0).forEach(k => {
+    const a = +STD.head[k] * actHeads;
+    lines.push({ id: 'std_' + k, n: `${STD_HEAD[k][0]}(단가표에 없음)`, t: k === 'risk' ? 'risk' : 'wel', g: 'ind', c: 0, a, rateE: 0, ageE: 0, note: `${co} 기준원가 ${won(+STD.head[k])} × ${nf(actHeads, 1)}명 — 단가표에 없는 비용`, why: { std: -a }, act: 'auto', actAmt: 0, std: 1 });
   });
   /* 장기요양 — 실제 건강보험료 × 요율 */
   lines.filter(l => l.t === 'ltc').forEach(l => { const rc = +RC.ltc || 0, ra = +RA.ltc || 0; const hc = cOf('hea'); l.a = heaA != null && hc ? heaA * ra / 100 * (l.c / (hc * rc / 100 || l.c)) : l.c * hr * (rc ? ra / rc : 1); l.rateE = l.c * hr * (rc - ra) / (rc || 1); l.note = `건강보험료의 ${nf(rc, 2)}% → ${nf(ra, 2)}%`; });
@@ -161,7 +191,7 @@ function siteCost(key, ym) {
   ev.forEach(e => { addW(e.k === 'payout' ? 'settle' : e.k, -e.amt); if (e.bill) addW('bill', e.bill); });
   addW('revAdj', revAdj);
   { const rest = (G.mgmt.a - G.mgmt.c) - Object.values(why).reduce((x, v) => x + v, 0); if (Math.abs(rest) >= 1) addW('etc', rest); }
-  const R = { key, ym, up, fb: up._fb || null, co, why, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
+  const R = { key, ym, up, fb: up._fb || null, co, why, STD, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
     mgmtC: G.mgmt.c, mgmtA: G.mgmt.a, improve: G.mgmt.a - G.mgmt.c, mgmtRC: revC ? G.mgmt.c / revC * 100 : null, mgmtRA: revA ? G.mgmt.a / revA * 100 : null,
     rateE: why.rate || 0, ageE: why.age || 0, eligPen, eligUI, avgDays, avgDaily, perHead, ua };
   CALC.set(ck, R); return R;
@@ -354,7 +384,7 @@ function parseRoster(grid) {
   for (let i = hr + 1; i < G.length; i++) {
     const r = G[i], name = String(r[map.name] ?? '').trim(); if (!name || /합계|소계|계$/.test(name)) continue;
     const w = { id: uid(), name, birth: map.birth != null ? toIsoDate(r[map.birth]) : '', hire: map.hire != null ? toIsoDate(r[map.hire]) : '', quit: map.quit != null ? toIsoDate(r[map.quit]) : '', pay: map.pay != null ? numOf(r[map.pay]) || '' : '', role: map.role != null ? String(r[map.role] ?? '').trim() : '' };
-    if (map.emp65 != null) { const v = String(r[map.emp65] ?? '').trim(); if (/^(o|y|예|가입|1|true|●|○|v|✓|✔)$/i.test(v)) w.emp65 = true; else if (/^(x|n|아니|미가입|0|false|제외)$/i.test(v)) w.emp65 = false; }
+    if (map.emp65 != null) { const v = String(r[map.emp65] ?? '').trim(); if (/^(x|n|no|아니오?|미가입|비가입|0|false|제외|해당\s*없음)$|미가입|비가입|제외|상실/i.test(v)) w.emp65 = false; else if (/^(o|y|yes|예|1|true|●|○|v|✓|✔)$|계속|가입|승계|유지/i.test(v)) w.emp65 = true; }
     if (map.unused != null) { const v = numOf(r[map.unused]); if (v != null) w.unused = v; }
     if (!w.hire && !w.birth) continue; list.push(w);
   }

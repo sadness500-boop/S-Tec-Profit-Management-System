@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.3.3">
-<link rel="icon" href="icons/favicon-48.png?v=1.3.3">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.3.3">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
+<link rel="icon" href="icons/favicon-48.png?v=1.4.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.4.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3849,13 +3849,21 @@ const CO_BASE = {
   '에스텍에코': { empSize: 'm1000', indBase: 0.8, note: '' }
 };
 const CO_REF = '에스텍시스템';
+/* 회사 기준원가 — 연도별 · 직종별 산재(일반 + 출퇴근 · 임금채권 · 석면, 개별요율 · 경감 반영) + 1인 월 원가반영 금액
+ *  · 산재는 2027년 요율 고시 전이라 2026년 요율 — 고시되면 「🗂 조직 설정 › 회사별 요율 › 회사 기준원가」에서 바꿉니다 */
+const STD_JOB = { sec: '경비', cln: '미화', fac: '관리', prk: '주차' };
+const STD_JOB_RE = [['prk', /주차/], ['cln', /미화|청소|환경|위생/], ['sec', /경비|보안|경호|순찰|방재|안내/], ['fac', /관리|시설|기전|전기|영선|설비|기계|소장|반장/]];
+const STD_HEAD = { uni: ['피복비', /피복|근무복|유니폼|안전화|작업복|복장/], edu: ['교육훈련비', /교육|훈련/], risk: ['위험부담금', /위험/] };
+/* 실제 값(직종별 개별 산재요율 · 1인 원가반영 금액)은 회사 내부 자료라 공개 저장소에 두지 않음 —
+ * 관리자가 화면에서 넣으면 공유 서버(회사 기록 co_에스텍베스트)에만 저장됩니다 */
+CO_BASE['에스텍베스트'].std = { 2027: { src: '회사 기준원가 — 공유 서버 값', job: {}, head: {}, add: true } };
 const ORG_CO = { best: '에스텍베스트', ace: '에스텍에이스', first: '에스텍퍼스트', safe: '에스텍세이프', am: '에스텍시스템', busan: '에스텍시스템' };
 /* 손익개선 원인 — 사업장 · 월마다 「단가표 원가 − 실제 원가」를 원인별로 나눔(+ 는 손익 개선) */
 const WHY = [
   ['rate', '4대보험 요율 차이(계약 요율 vs 회사 실제 요율)'], ['age', '나이 적용 제외(만 60세↑ 국민연금 · 65세 이후 입사 실업급여)'],
   ['leave', '연차 발생 차이(입사 1년 미만 연 11일 · 근속 가산)'], ['heads', '실투입 인원 차이(결원 · 증원)'],
   ['exempt', '면제 항목(장애인 의무고용 달성 등 — 받는 금액 전부 손익)'], ['fixed', '실제 고정 금액 적용 항목'], ['manual', '항목 실제 원가 수기 입력'],
-  ['retBack', '1년 미만 퇴사 — 퇴직충당금 환입'], ['settle', '1년 이상 퇴사 — 연차 정산(수당 지급 − 쌓은 충당)'], ['leaveUse', '연차 소진 — 연차수당 미지급'],
+  ['std', '회사 기준원가 적용(피복비 · 교육훈련비 · 위험부담금)'], ['retBack', '1년 미만 퇴사 — 퇴직충당금 환입'], ['settle', '1년 이상 퇴사 — 연차 정산(수당 지급 − 쌓은 충당)'], ['leaveUse', '연차 소진 — 연차수당 미지급'],
   ['leaveBack', '연차 충당 환입(수기)'], ['gain', '기타 손익개선(지원금 · 절감 등 수기)'], ['extra', '추가근무 · 대근 · 기타 비용'], ['bill', '추가 청구 매출'], ['revAdj', '매출 정산(결원 차감 · 증원 정산)'], ['etc', '그 밖의 차이(반올림 · 항목 외)']];
 const WHY_N = Object.fromEntries(WHY);
 /* 단가표 항목별 실제 원가 기준 — auto: 계약(또는 자동 계산) · zero: 실제 0원(면제) · fixed: 매월 고정 금액 */
@@ -3880,6 +3888,7 @@ const UP_T = {
   wc: { n: '임금채권부담금', g: 'ind', m: ['leg', 'etcl'], ins: 1, calc: 1 },
   asb: { n: '석면피해구제분담금', g: 'ind', m: ['leg', 'etcl'], ins: 1, calc: 1 },
   dis: { n: '장애인고용부담금', g: 'ind', m: ['leg', 'etcl'] },
+  risk: { n: '위험부담금', g: 'ind', m: ['opx', 'misc'] },
   wel: { n: '복리후생 · 피복 · 검진 · 교육', g: 'ind', m: ['opx', 'uni'] },
   exp: { n: '경비 · 소모품 · 장비 · 보험', g: 'ind', m: ['opx', 'misc'], fixed: 1 },
   ga: { n: '일반관리비', g: 'mgmt' },
@@ -3889,7 +3898,7 @@ const UP_G = { dir: ['직접비(직접인건비)', '#1B7A34'], ind: ['간접비(
 /* 항목 이름 → 종류(위에서부터 먼저 맞는 것) */
 const UP_RULES = [
   ['ga', /일반관리비|관리비율/], ['profit', /이윤|기업이익|세전이익|^이익/], ['pen', /국민연금|연금보험/], ['ltc', /장기요양|요양보험/],
-  ['hea', /건강보험|의료보험/], ['emp', /고용보험/], ['ind', /산재|산업재해/], ['wc', /임금채권/], ['asb', /석면/], ['dis', /장애인/],
+  ['hea', /건강보험|의료보험/], ['emp', /고용보험/], ['ind', /산재|산업재해/], ['wc', /임금채권/], ['asb', /석면/], ['dis', /장애인/], ['risk', /위험부담|위험수당|위험비/],
   ['ret', /퇴직/], ['leave', /연차|년차|유급휴가|휴가수당/], ['bonus', /상여|명절|성과급|하계휴가비/], ['ot', /연장|야간|심야|휴일|시간외|공휴|가산/],
   ['meal', /식대|식비|교통비|차량유지|비과세/], ['wage', /기본급|기본임금|주휴|기본시급|^급여$|^기본/],
   ['wel', /복리|피복|검진|건강진단|교육|훈련|경조|선물|회의비|위로|체력단련|안전화|근무복/], ['exp', /소모품|장비|보험료|배상|통신|차량|운영비|경비|보증|임차|약품|기타경비/],
@@ -3916,7 +3925,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.3.3',
+  version: 'v1.4.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -5604,6 +5613,17 @@ function insRates(name, year) {
   return o;
 }
 
+/* 회사 기준원가(연도) — 기본값 + 관리자가 고친 값. 그 해가 없으면 바로 앞 해 */
+function coStd(name, year) {
+  const B = (CO_BASE[name] || {}).std || {}, O = ((PF.co['co_' + name] || {}).std) || {};
+  const ys = [...new Set([...Object.keys(B), ...Object.keys(O)].map(Number))].filter(y => y <= year).sort((a, b) => a - b), y = ys.pop(); if (!y) return null;
+  const b = B[y] || {}, o = O[y] || {}, job = {};
+  Object.keys(STD_JOB).forEach(j => { const v = Object.assign({}, (b.job || {})[j] || {}, (o.job || {})[j] || {}); if (Object.keys(v).length) job[j] = v; });
+  return { y, src: o.src || b.src || '', job, head: Object.assign({}, b.head || {}, o.head || {}), add: o.add != null ? !!o.add : b.add !== false, fb: y !== year };
+}
+const roleJob = role => { const r = String(role || '').replace(/\s/g, ''); const f = r && STD_JOB_RE.find(([, re]) => re.test(r)); return f ? f[0] : ''; };
+const siteJob = s => ((s && s.jobs) || []).find(j => STD_JOB[j]) || 'sec';
+
 /* ---------- 기록 찾기 ---------- */
 /* 단가표는 1년 단위(2026년 단가표 · 2027년 단가표) — 그 해 1~12월에 적용 */
 const upYear = u => +(u && (u.year || String(u.from || '').slice(0, 4))) || 0;
@@ -5651,6 +5671,17 @@ function siteCost(key, ym) {
   const dayOf = x => +x.w.pay ? +x.w.pay / 209 * 8 : cDaily;
   const avgDays = sF ? W.reduce((a, x) => a + x.days, 0) / sF : null, avgDaily = sF ? W.reduce((a, x) => a + dayOf(x) * x.frac, 0) / sF : cDaily;
   const leavePH = (+up.leaveDays || 15) / 12;
+  /* 회사 기준원가 — 직종별 산재 · 임금채권 · 석면(근무자 직책으로 직종 판별, 없으면 사업장 업종) */
+  const STD = coStd(co, year), jobOf = x => roleJob(x.w.role) || siteJob(s), jobMix = {};
+  if (STD && Object.keys(STD.job).length) {
+    const sj = siteJob(s);
+    ['ind', 'wc', 'asb'].forEach(k => {
+      if (W.length && sB) { let num = 0; W.forEach(x => { const j = jobOf(x), r = (STD.job[j] || {})[k], b = baseOf(x) * x.frac; num += b * (r != null ? +r : RA[k]); if (k === 'ind') jobMix[j] = (jobMix[j] || 0) + x.frac; }); RA[k] = r4(num / sB); }
+      else if (STD.job[sj] && STD.job[sj][k] != null) { RA[k] = +STD.job[sj][k]; if (k === 'ind') jobMix[sj] = actHeads; }
+    });
+  }
+  const jobTxt = Object.entries(jobMix).map(([j, n]) => `${STD_JOB[j]} ${nf(n, 1)}명`).join(' · ');
+  const stdUsed = new Set();
   const lines = [], note = {};
   let heaA = null;
   const insA = (t, c) => {
@@ -5665,7 +5696,9 @@ function siteCost(key, ym) {
     const T = UP_T[it.t] || UP_T.allow, c = +it.amt || 0;
     if (T.g === 'mgmt') { lines.push({ id: it.id, n: it.n, t: it.t, g: 'mgmt', c, a: null, d: null, note: '' }); return; }
     let a = T.fixed ? c : c * hr, n = hr !== 1 && !T.fixed ? `실투입 ${nf(actHeads, 1)}명 / 계약 ${nf(heads, 1)}명` : '', rateE = 0, ageE = 0;
-    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; }
+    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; if (['ind', 'wc', 'asb'].includes(it.t) && jobTxt) n += ` · ${co} 직종별 요율(${jobTxt})`; }
+    let stdA = null;
+    if (STD && STD.head && (it.t === 'wel' || it.t === 'risk')) { const nm = String(it.n || '').replace(/\s/g, ''), ks = Object.keys(STD_HEAD).filter(k => STD.head[k] != null && STD.head[k] !== '' && STD_HEAD[k][1].test(nm)); if (ks.length) { ks.forEach(k => stdUsed.add(k)); a = stdA = ks.reduce((x, k) => x + (+STD.head[k] || 0), 0) * actHeads; n = `${co} 기준원가 ${ks.map(k => `${STD_HEAD[k][0]} ${won(+STD.head[k])}`).join(' + ')} × ${nf(actHeads, 1)}명`; } }
     if (it.t === 'leave' && W.length) {
       const k = avgDays / leavePH, pr = +W.some(x => +x.w.pay) ? avgDaily / (cDaily || avgDaily) : 1;
       a = c ? c * hr * k * pr : avgDays * avgDaily * actHeads;
@@ -5673,7 +5706,13 @@ function siteCost(key, ym) {
     }
     const why = { heads: T.fixed ? 0 : c * (1 - hr) };
     if (T.ins && it.t !== 'ltc') { why.rate = rateE; why.age = ageE; }
+    if (stdA != null) why.std = c * hr - stdA;
     lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n, why, act: it.act || 'auto', actAmt: +it.actAmt || 0 });
+  });
+  /* 단가표에 없는 기준원가(피복비 · 교육훈련비 · 위험부담금) — 회사가 실제로 쓰는 돈이라 원가에 넣음(손익 −) */
+  if (STD && STD.head && STD.add) Object.keys(STD_HEAD).filter(k => !stdUsed.has(k) && +STD.head[k] > 0).forEach(k => {
+    const a = +STD.head[k] * actHeads;
+    lines.push({ id: 'std_' + k, n: `${STD_HEAD[k][0]}(단가표에 없음)`, t: k === 'risk' ? 'risk' : 'wel', g: 'ind', c: 0, a, rateE: 0, ageE: 0, note: `${co} 기준원가 ${won(+STD.head[k])} × ${nf(actHeads, 1)}명 — 단가표에 없는 비용`, why: { std: -a }, act: 'auto', actAmt: 0, std: 1 });
   });
   /* 장기요양 — 실제 건강보험료 × 요율 */
   lines.filter(l => l.t === 'ltc').forEach(l => { const rc = +RC.ltc || 0, ra = +RA.ltc || 0; const hc = cOf('hea'); l.a = heaA != null && hc ? heaA * ra / 100 * (l.c / (hc * rc / 100 || l.c)) : l.c * hr * (rc ? ra / rc : 1); l.rateE = l.c * hr * (rc - ra) / (rc || 1); l.note = `건강보험료의 ${nf(rc, 2)}% → ${nf(ra, 2)}%`; });
@@ -5722,7 +5761,7 @@ function siteCost(key, ym) {
   ev.forEach(e => { addW(e.k === 'payout' ? 'settle' : e.k, -e.amt); if (e.bill) addW('bill', e.bill); });
   addW('revAdj', revAdj);
   { const rest = (G.mgmt.a - G.mgmt.c) - Object.values(why).reduce((x, v) => x + v, 0); if (Math.abs(rest) >= 1) addW('etc', rest); }
-  const R = { key, ym, up, fb: up._fb || null, co, why, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
+  const R = { key, ym, up, fb: up._fb || null, co, why, STD, year, RA, RC, heads, actHeads, W, quitters, lines, ev, G, fee, feeItems, bill, revAdj, revC, revA, costC, costA,
     mgmtC: G.mgmt.c, mgmtA: G.mgmt.a, improve: G.mgmt.a - G.mgmt.c, mgmtRC: revC ? G.mgmt.c / revC * 100 : null, mgmtRA: revA ? G.mgmt.a / revA * 100 : null,
     rateE: why.rate || 0, ageE: why.age || 0, eligPen, eligUI, avgDays, avgDaily, perHead, ua };
   CALC.set(ck, R); return R;
@@ -5915,7 +5954,7 @@ function parseRoster(grid) {
   for (let i = hr + 1; i < G.length; i++) {
     const r = G[i], name = String(r[map.name] ?? '').trim(); if (!name || /합계|소계|계$/.test(name)) continue;
     const w = { id: uid(), name, birth: map.birth != null ? toIsoDate(r[map.birth]) : '', hire: map.hire != null ? toIsoDate(r[map.hire]) : '', quit: map.quit != null ? toIsoDate(r[map.quit]) : '', pay: map.pay != null ? numOf(r[map.pay]) || '' : '', role: map.role != null ? String(r[map.role] ?? '').trim() : '' };
-    if (map.emp65 != null) { const v = String(r[map.emp65] ?? '').trim(); if (/^(o|y|예|가입|1|true|●|○|v|✓|✔)$/i.test(v)) w.emp65 = true; else if (/^(x|n|아니|미가입|0|false|제외)$/i.test(v)) w.emp65 = false; }
+    if (map.emp65 != null) { const v = String(r[map.emp65] ?? '').trim(); if (/^(x|n|no|아니오?|미가입|비가입|0|false|제외|해당\s*없음)$|미가입|비가입|제외|상실/i.test(v)) w.emp65 = false; else if (/^(o|y|yes|예|1|true|●|○|v|✓|✔)$|계속|가입|승계|유지/i.test(v)) w.emp65 = true; }
     if (map.unused != null) { const v = numOf(r[map.unused]); if (v != null) w.unused = v; }
     if (!w.hire && !w.birth) continue; list.push(w);
   }
@@ -6032,9 +6071,9 @@ function ucRosterHtml(key, ym, R, ro) {
   return `<div class="card" style="--c:#0E7C86"><h2>👥 근무자 명부 <span class="r">생년월일 → 나이별 국민연금 · 고용보험 / 입사일 → 연차 · 퇴사 환입</span></h2><div class="body">
     ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm pri" style="cursor:pointer">📂 명부 불러오기 (엑셀 · CSV)<input type="file" id="wkFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt,.tsv" hidden></label><button class="btn sm" id="wkPaste">📋 붙여넣기</button><button class="btn sm" id="wkAdd">➕ 근무자 추가</button></div>`}
     ${L.length ? `<p class="mini" style="margin:0 0 6px">${ymLabel(ym)} 근무 ${act.length}명 · 만 60세 이상(국민연금 제외) ${n60}명 · 65세 이후 입사(실업급여 제외 대상) ${n65}명 · 입사 1년 미만 ${n1}명</p>
-    <div class="tblw"><table class="t" style="min-width:1050px"><thead><tr><th>이름</th><th>직책</th><th>생년월일 · 나이</th><th>입사일 · 근속</th><th>퇴사일</th><th>보수월액</th><th>국민연금</th><th>고용(실업급여)</th><th>이 달 연차 발생</th><th></th></tr></thead><tbody>
+    <div class="tblw"><table class="t" style="min-width:1050px"><thead><tr><th>이름</th><th>직책 · 산재 직종</th><th>생년월일 · 나이</th><th>입사일 · 근속</th><th>퇴사일</th><th>보수월액</th><th>국민연금</th><th>고용(실업급여)</th><th>이 달 연차 발생</th><th></th></tr></thead><tbody>
     ${W.sort((a, b) => (!!b.m - !!a.m) || (a.w.hire || '').localeCompare(b.w.hire || '')).map(({ w, m }) => { const age = w.birth ? ageAt(w.birth, me) : null, hA = w.birth && w.hire ? ageAt(w.birth, w.hire) : null, t = w.hire ? monthsSpan(w.hire, w.quit && w.quit < me ? w.quit : me) : 0;
-      return `<tr style="${m ? '' : 'opacity:.55'}"><td><b>${esc(w.name)}</b></td><td class="c">${esc(w.role || '')}</td><td class="c">${w.birth ? fmtDs(w.birth) : '-'}<span class="mini">${age != null ? '만 ' + age + '세' : ''}</span></td><td class="c">${w.hire ? fmtDs(w.hire) : '-'}<span class="mini">${t ? (t >= 12 ? Math.floor(t / 12) + '년 ' : '') + Math.floor(t % 12) + '개월' : ''}</span></td><td class="c">${w.quit ? fmtDs(w.quit) : ''}</td><td class="n">${w.pay ? won(w.pay) : '<span class="mini">단가표 평균</span>'}</td>
+      return `<tr style="${m ? '' : 'opacity:.55'}"><td><b>${esc(w.name)}</b></td><td class="c">${esc(w.role || '')}<span class="mini">${STD_JOB[roleJob(w.role) || siteJob(SITE[key])]} 요율</span></td><td class="c">${w.birth ? fmtDs(w.birth) : '-'}<span class="mini">${age != null ? '만 ' + age + '세' : ''}</span></td><td class="c">${w.hire ? fmtDs(w.hire) : '-'}<span class="mini">${t ? (t >= 12 ? Math.floor(t / 12) + '년 ' : '') + Math.floor(t % 12) + '개월' : ''}</span></td><td class="c">${w.quit ? fmtDs(w.quit) : ''}</td><td class="n">${w.pay ? won(w.pay) : '<span class="mini">단가표 평균</span>'}</td>
         <td class="c">${m ? (m.pen ? '적용' : '<b style="color:#1B7A34">제외(60세↑)</b>') : '-'}</td>
         <td class="c">${hA != null && hA >= 65 ? `<label class="mini"><input type="checkbox" data-e65="${w.id}" ${m && m.ui ? 'checked' : ''} ${ro ? 'disabled' : ''}> 계속 가입</label>` : m ? '적용' : '-'}</td>
         <td class="c">${m ? nf(m.days, 2) + '일' + (m.y1 ? '<span class="mini">1년 미만 연 11일</span>' : `<span class="mini">연 ${m.annual}일</span>`) : '-'}${m && m.quitIn ? '<span class="pill" style="--c:#C0392B">이 달 퇴사</span>' : ''}</td>
@@ -6228,8 +6267,8 @@ async function upTemplate() {
   [['기본급', 2156880, 2156880], ['주휴수당', 0, 0], ['야간수당', 250000, 250000], ['직책수당', 100000, 0], ['연차수당', 140000, 135000], ['상여금', 0, 0], ['퇴직충당금', 220000, 210000], ['국민연금', 0, 0], ['건강보험', 0, 0], ['노인장기요양보험', 0, 0], ['고용보험', 0, 0], ['산재보험', 0, 0], ['임금채권부담금', 0, 0], ['석면피해구제분담금', 0, 0], ['피복비', 15000, 15000], ['교육훈련비', 5000, 5000], ['일반관리비', 0, 0], ['이윤', 0, 0], ['월 도급금액', 0, 0]].forEach(([n, x, y]) => a.addRow([n, x, y, '', null]));
   a.getRow(1).font = { bold: true, size: 13 }; a.getRow(2).font = { bold: true }; a.addRow([]); a.addRow(['※ 예시 숫자입니다. 항목 이름 · 직종 열 · 인원 줄만 지키면 다른 모양도 읽습니다. — Designed & Developed by Rat Rae Choi']);
   const b = wb.addWorksheet('근무자 명부'); b.columns = [{ width: 12 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 14 }];
-  b.addRow(['성명', '직책', '생년월일', '입사일', '퇴사일', '보수월액', '고용보험(65세 이후 입사자)', '미사용연차']); b.getRow(1).font = { bold: true };
-  b.addRow(['홍길동', '조장', '1962-04-12', '2021-03-02', '', '', '', '']); b.addRow(['김예시', '대원', '1960-11-03', '2026-02-16', '', '', '계속 가입', '']);
+  b.addRow(['성명', '직책(경비·미화·주차·관리)', '생년월일', '입사일', '퇴사일', '보수월액', '고용보험(65세 이후 입사자 계속가입)', '미사용연차']); b.getRow(1).font = { bold: true };
+  b.addRow(['홍길동', '경비 조장', '1962-04-12', '2021-03-02', '', '', '', '']); b.addRow(['김예시', '미화', '1960-11-03', '2026-02-16', '', '', '계속 가입', '']);
   const buf = await wb.xlsx.writeBuffer(); const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const l = document.createElement('a'); l.href = url; l.download = '단가표_근무자명부_양식.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
@@ -6290,16 +6329,43 @@ function ucRateHtml() {
         <td><select data-ce="${c}" ${adm ? '' : 'disabled'}>${Object.entries(EMP_SIZE).map(([k, [n, v]]) => `<option value="${k}" ${S.empSize === k ? 'selected' : ''}>${n} (+${v}%)</option>`).join('')}</select></td>
         <td><input data-ci="${c}" inputmode="decimal" value="${S.indBase}" style="width:70px;text-align:right" ${adm ? '' : 'disabled'}></td>
         <td class="c"><input type="checkbox" data-cd="${c}" ${S.disOk ? 'checked' : ''} ${adm ? '' : 'disabled'}></td>
-        ${INS_KEYS.map(k => `<td class="n">${nf(r[k], 3)}%${k === 'ltc' ? '<span class="mini">건보 대비</span>' : ''}</td>`).join('')}
+        ${INS_KEYS.map(k => `<td class="n">${['ind', 'wc', 'asb'].includes(k) && coStd(c, y) && Object.keys(coStd(c, y).job).length ? '<b style="color:#1B7A34">직종별</b><span class="mini">아래 기준원가</span>' : nf(r[k], 3) + '%'}${k === 'ltc' ? '<span class="mini">건보 대비</span>' : ''}</td>`).join('')}
         <td class="n">${c === CO_REF ? '-' : `<b style="color:${diff > 0 ? '#1B7A34' : diff < 0 ? '#C0392B' : 'inherit'}">${diff > 0 ? '−' : diff < 0 ? '+' : ''}${nf(Math.abs(diff), 3)}%p</b>`}</td></tr>`; }).join('')}
     </tbody></table></div>
     ${adm ? '<div class="mrow"><button class="btn pri" id="coSave">💾 요율 저장 · 모든 사업장 다시 계산</button></div>' : '<p class="hint">요율은 제작자 · 관리자만 고칠 수 있습니다.</p>'}
     <p class="hint">고용보험 = 실업급여 ${nf(ref.ui, 2)}% + 고용안정 · 직업능력개발(규모별 0.25 · 0.45 · 0.65 · 0.85%). 산재 = 사업종류별 요율 + 출퇴근재해 ${nf(insYear(y).indCom, 2)}%. 계열사 규모는 기본값(150인 이상 1,000인 미만)이니 각 회사 상시근로자 수 · 우선지원대상기업 여부와 산재 개별실적요율을 확인해 고치세요. 「계약 대비」는 ${CO_REF} 요율보다 낮은(−) 만큼이 손익개선입니다. 연도별 법정 요율은 견적 프로그램(S-Tec-Quotation-System)의 표와 같으며, 2027년 고용 · 산재 · 임금채권 · 석면은 고시 전 잠정값입니다.</p>
-  </div></div>`;
+  </div></div>` + ucStdHtml(y, adm);
+}
+/* 🧾 회사 기준원가 — 직종별 산재 · 임금채권 · 석면 + 1인 월 원가반영(피복비 · 교육훈련비 · 위험부담금) */
+function ucStdHtml(y, adm) {
+  const cos = Object.keys(CO_BASE).filter(c => coStd(c, y)); if (!cos.length) return '';
+  const inp = (k, v, w) => `<input data-sd="${k}" inputmode="decimal" value="${v == null ? '' : v}" style="width:${w || 70}px;text-align:right" ${adm ? '' : 'disabled'}>`;
+  return cos.map(c => { const S = coStd(c, y), R0 = insRates(c, y);
+    const tot = j => { const J = S.job[j] || {}; return R0.hea + R0.hea * R0.ltc / 100 + R0.pen + R0.emp + (+J.ind || 0) + (+J.wc || 0) + (+J.asb || 0); };
+    return `<div class="card" style="--c:#1B7A34"><h2>🧾 ${esc(c)} 기준원가 — ${y}년 <span class="r">${esc(S.src)}${S.fb ? ` · ${S.y}년 값을 그대로 씀` : ''}</span></h2><div class="body">
+    <p class="mini" style="margin:0 0 6px">건강 ${nf(R0.hea, 3)}% · 장기요양 건보의 ${nf(R0.ltc, 2)}%(${nf(R0.hea * R0.ltc / 100, 4)}%) · 국민연금 ${nf(R0.pen, 2)}% · 고용 ${nf(R0.emp, 2)}%(실업급여 ${nf(R0.ui, 2)} + 안정 · 직능 ${nf(R0.stab, 2)}) — 위 표 요율 그대로</p>
+    <div class="tblw"><table class="t" style="min-width:760px"><thead><tr><th>직종</th><th>산재(일반 + 출퇴근) %</th><th>임금채권 %</th><th>석면 %</th><th>회사 부담 합계</th></tr></thead><tbody>
+    ${Object.entries(STD_JOB).map(([j, n]) => { const J = S.job[j] || {}; return `<tr><td><b>${n}</b></td><td class="c">${inp(`${c}|${y}|job|${j}|ind`, J.ind)}</td><td class="c">${inp(`${c}|${y}|job|${j}|wc`, J.wc)}</td><td class="c">${inp(`${c}|${y}|job|${j}|asb`, J.asb)}</td><td class="n"><b>${nf(tot(j), 2)}%</b></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="tblw" style="margin-top:8px"><table class="t" style="min-width:560px"><thead><tr><th>1인 월 원가반영</th>${Object.values(STD_HEAD).map(([n]) => `<th>${n}</th>`).join('')}<th>합계</th></tr></thead><tbody><tr><td>원</td>
+    ${Object.keys(STD_HEAD).map(k => `<td class="c">${inp(`${c}|${y}|head|${k}`, S.head[k], 90)}</td>`).join('')}<td class="n"><b>${won(Object.values(S.head).reduce((a, v) => a + (+v || 0), 0))}</b></td></tr></tbody></table></div>
+    <label class="mini" style="display:block;margin-top:6px"><input type="checkbox" data-sd="${c}|${y}|add" ${S.add ? 'checked' : ''} ${adm ? '' : 'disabled'}> 단가표에 없는 항목도 원가에 넣기(받지 않는데 쓰는 돈 → 손익 −)</label>
+    <p class="hint">근무자 명부의 「직책」으로 직종을 나눕니다(경비 · 보안 / 미화 · 청소 / 주차 / 관리 · 시설 · 기전). 직책이 없으면 사업장 업종(🗂 사업장 설정)을 씁니다. 단가표의 피복 · 교육 · 위험부담금 항목은 실제 원가 = 1인 금액 × 실투입 인원으로 바꿔 계산하고, 차이는 보고서의 「회사 기준원가 적용」 원인으로 나옵니다. 산재 · 고용보험 요율이 고시되면 이 표만 고치면 됩니다.</p>
+    ${adm ? `<div class="mrow"><button class="btn pri" data-sds="${c}|${y}">💾 기준원가 저장 · 다시 계산</button></div>` : ''}
+  </div></div>`; }).join('');
 }
 function bindUCRate(host, re) {
   re = re || RENDER.uc;
   host.querySelectorAll('[data-ry]').forEach(b => b.onclick = () => { UCV.rateY = +b.dataset.ry; re(); });
+  host.querySelectorAll('[data-sds]').forEach(btn => btn.onclick = () => {
+    const [c, y] = btn.dataset.sds.split('|'), old = PF.co['co_' + c] || {}, std = Object.assign({}, old.std || {}), o = { job: {}, head: {} };
+    host.querySelectorAll(`[data-sd^="${c}|${y}|"]`).forEach(el => { const p = el.dataset.sd.split('|');
+      if (p[2] === 'add') o.add = el.checked;
+      else { const v = el.value.trim() === '' ? null : numV(el.value); if (p[2] === 'job') { (o.job[p[3]] = o.job[p[3]] || {})[p[4]] = v; } else o.head[p[3]] = v; } });
+    Object.values(o.job).forEach(J => Object.keys(J).forEach(k => J[k] == null && delete J[k])); Object.keys(o.head).forEach(k => o.head[k] == null && delete o.head[k]);
+    std[y] = o; putRec('co', Object.assign({}, old, { id: 'co_' + c, name: c, empSize: old.empSize || CO_BASE[c].empSize, indBase: old.indBase != null ? old.indBase : CO_BASE[c].indBase, std }));
+    CALC.clear(); ucSyncAll(); toast(`${c} ${y}년 기준원가를 저장했습니다 — 단가표가 있는 사업장 손익을 다시 계산했습니다`, 3800); renderHeroStats(); re();
+  });
   if ($('#coSave')) $('#coSave').onclick = () => {
     Object.keys(CO_BASE).forEach(c => { const old = PF.co['co_' + c] || {}; const r = Object.assign({}, old, { id: 'co_' + c, name: c, empSize: $(`[data-ce="${c}"]`).value, indBase: numV($(`[data-ci="${c}"]`).value), disOk: $(`[data-cd="${c}"]`).checked });
       const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase || !!r.disOk !== !!B.disOk) putRec('co', r); });
@@ -7525,6 +7591,8 @@ const MANUAL = {
         marks: ['내 관리 조직 — 고르고 「💾 저장」.', '권역 만들기 — 상위 지사를 고르고 사업장을 체크합니다.', '권역 목록 — 📊 합계 보기 · ✏ 고치기 · 🗑 지우기.', '기타 지정 만들기 — 어느 조직의 사업장이든 고릅니다.'] }, { id: 'u_grp', cap: '권역 만들기 창' }, { id: 'u_uc_rate', cap: '회사별 4대보험 요율 — 계약 기준(에스텍시스템) 대비' }], blocks: [
         { ol: ['「🗂 조직 설정」에서 ① 내 관리 조직을 고르고 저장합니다(예: 에스텍베스트 동부지사).', '② 「권역 만들기」 → 이름(예: 울산 권역) · 상위 조직(동부지사) → 사업장 체크 → 저장.', '④ 「기타 지정 만들기」로 재계약 대상 · 집중관리 같은 묶음을 만듭니다.', '「📊 조직 손익」에서 「🗺 권역」 · 「🏷 기타 지정」 단추를 누르면 합계가 나옵니다.'] },
         { p: '회사 · 본부 · 지사는 통합관리 시스템 「회사 · 조직」 표를 그대로 씁니다. 사업장의 소속 조직은 「⚙ 설정 › 사업장 정보」에서 바꿉니다. 권역 · 기타 지정은 공유 서버에 저장되어 같은 권한의 사용자와 함께 씁니다.' },
+        { p: '🧾 회사 기준원가(에스텍베스트) — 회사 요율 표 아래에서 연도를 고르면 회사 「4대보험 요율 및 원가반영 기준」 문서의 직종별(경비 · 미화 · 관리 · 주차) 산재(일반 + 출퇴근) · 임금채권 · 석면 요율과 1인 월 원가반영 금액(피복비 · 교육훈련비 · 위험부담금)을 넣고 고칩니다. 값은 공유 서버에만 저장되고 직종별 회사 부담 합계가 바로 계산됩니다.' },
+        { ol: ['사업장마다 2027년 계약 단가표를 불러옵니다(「🏢 사업장 손익 › 단가표」, 연도 2027).', '근무자 명부를 올립니다 — 성명 · 직책(경비 · 미화 · 주차 · 관리) · 생년월일 · 입사일(· 퇴사일 · 보수월액 · 65세 이후 입사자 고용보험 계속가입).', '그러면 자동으로 — 만 60세 이상 국민연금 제외, 65세 이후 입사자 실업급여 1.0% 제외(계속가입 체크한 사람은 그대로), 직종별 산재 요율, 피복 · 교육 · 위험부담금 기준원가가 실제 원가로 들어가 손익이 계산됩니다.', '단가표에 피복 · 교육 · 위험부담금 줄이 없으면 「(단가표에 없음)」 줄로 원가에만 들어갑니다(손익 −). 원하지 않으면 「단가표에 없는 항목도 원가에 넣기」 체크를 끕니다.', '산재 · 고용보험 2027년 요율이 고시되면 이 표의 숫자만 바꾸고 「💾 기준원가 저장」을 누릅니다.'] },
         { warn: '계열사 고용보험 규모 기본값은 「150인 이상 1,000인 미만」입니다. 각 회사의 상시근로자 수 · 우선지원대상기업 여부 · 산재 개별실적요율을 확인해 고치세요(제작자 · 관리자).' }] },
       { h: '사업장 · 설정', key: ['사업장 업종 · 소속 조직 · 총 인원 · 고객사', '목록에 없는 사업장 추가', '요율 마스터 · 경보 기준은 관리자가 관리', '공유 서버 · 백업 · 예시 자료'], imgs: [{ id: 'u_set', cap: '⚙ 사업장 · 설정 — 사업장 설정 · 사업장 추가',
         marks: ['업종(여러 개 선택) — 보안 · 미화 · 시설 · 주차 · 안내 · 조리.', '소속 회사 · 조직 — 통합관리 시스템 「회사 · 조직」 표 기준.', '총 인원 — 목록 값과 다르면 직접 넣습니다.', '손익 자료가 없어도 관리 대상 사업장으로 표시(● 표시).', '💾 설정 저장.', '목록에 없는 사업장 추가 — 사업장명 · 업종 · 소속 조직.', '추가.'] }], blocks: [

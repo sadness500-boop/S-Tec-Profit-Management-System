@@ -1,9 +1,9 @@
 {
-  "version": "1.3.3",
-  "date": "2026-12-20",
-  "note": "「사업장별 항목 엑셀」 추가 — 사업장마다 단가표 항목별 원가 · 손익 시트를 따로 만든 별도 파일",
-  "html": "releases/S-Tec-Profit-Management-System_v1.3.3.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v1.3.3.apk",
+  "version": "1.4.0",
+  "date": "2026-12-23",
+  "note": "에스텍베스트 기준원가(2027년 4대보험 요율 및 원가반영 기준) — 직종별 산재 · 임금채권 · 석면, 피복비 · 교육훈련비 · 위험부담금을 실제 원가에 반영",
+  "html": "releases/S-Tec-Profit-Management-System_v1.4.0.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v1.4.0.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
