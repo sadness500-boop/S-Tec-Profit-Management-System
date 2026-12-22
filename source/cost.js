@@ -51,6 +51,10 @@ function coStd(name, year) {
   Object.keys(STD_JOB).forEach(j => { const v = Object.assign({}, (b.job || {})[j] || {}, (o.job || {})[j] || {}); if (Object.keys(v).length) job[j] = v; });
   return { y, src: o.src || b.src || '', job, head: Object.assign({}, b.head || {}, o.head || {}), add: o.add != null ? !!o.add : b.add !== false, fb: y !== year };
 }
+/* 수당 조정 — 단가표(그 해)의 adj 목록에서 그 달에 맞는 마지막 조정(적용 시작월 ≤ 그 달) */
+function adjOf(up, id, ym) { return ((up && up.adj) || []).filter(x => x.id === id && x.from <= ym).sort((a, b) => a.from.localeCompare(b.from) || String(a.at || '').localeCompare(String(b.at || ''))).pop() || null; }
+const adjAmt = J => J ? (J.none ? null : J.per != null && J.per !== '' ? (+J.per || 0) * (+J.cnt || 0) : +J.amt || 0) : null;
+const adjTax = (n, t) => t !== 'meal' && !ADJ_NOTAX.test(String(n || '').replace(/\s/g, ''));
 const roleJob = role => { const r = String(role || '').replace(/\s/g, ''); const f = r && STD_JOB_RE.find(([, re]) => re.test(r)); return f ? f[0] : ''; };
 const siteJob = s => ((s && s.jobs) || []).find(j => STD_JOB[j]) || 'sec';
 
@@ -114,20 +118,28 @@ function siteCost(key, ym) {
   const stdUsed = new Set();
   const lines = [], note = {};
   let heaA = null;
+  /* 수당 조정 — 미리 계산(4대보험 · 퇴직충당에 영향이 가므로) */
+  const ADJ = {}; let dTax = 0, dAll = 0;
+  items.forEach(it => { if (!ADJ_T.includes(it.t)) return; const J = adjOf(up, it.id, ym), v = adjAmt(J); if (v == null) return; const c = +it.amt || 0, d = v - c * hr; ADJ[it.id] = { a: v, J }; dAll += d; if (adjTax(it.n, it.t)) dTax += d; });
+  const adjX = []; [...new Set(((up.adj) || []).filter(x => x.extra).map(x => x.id))].forEach(id => { const J = adjOf(up, id, ym), v = adjAmt(J); if (!v) return; adjX.push({ J, a: v }); dAll += v; if (adjTax(J.n, J.t)) dTax += v; });
+  let heaX = 0;
   const insA = (t, c) => {
     const k = t, rc = +RC[k] || 0, ra = +RA[k] || 0; if (!rc) return { a: c * hr, n: '' };
     const B = c / rc * 100 * hr; let eff = ra, ageE = 0;
     if (t === 'pen') { eff = ra * eligPen; ageE = B * ra * (1 - eligPen) / 100; }
     if (t === 'emp') { eff = RA.ui * eligUI + RA.stab; ageE = B * RA.ui * (1 - eligUI) / 100; }
-    const a = B * eff / 100, rateE = B * (rc - ra) / 100;
-    return { a, rateE, ageE, n: `계약 ${nf(rc, 3)}% → 실제 ${nf(ra, 3)}%${t === 'pen' && eligPen < 1 ? ` · 만 60세 이상 제외(적용 ${pct(eligPen * 100)})` : ''}${t === 'emp' && eligUI < 1 ? ` · 65세 이후 입사 실업급여 제외(적용 ${pct(eligUI * 100)})` : ''}` };
+    const x = dTax * eff / 100; if (t === 'hea') heaX = x;
+    const a = B * eff / 100 + x, rateE = B * (rc - ra) / 100;
+    return { a, rateE, ageE, adjE: -x, n: `계약 ${nf(rc, 3)}% → 실제 ${nf(ra, 3)}%${t === 'pen' && eligPen < 1 ? ` · 만 60세 이상 제외(적용 ${pct(eligPen * 100)})` : ''}${t === 'emp' && eligUI < 1 ? ` · 65세 이후 입사 실업급여 제외(적용 ${pct(eligUI * 100)})` : ''}` };
   };
   items.forEach(it => {
     const T = UP_T[it.t] || UP_T.allow, c = +it.amt || 0;
     if (T.g === 'mgmt') { lines.push({ id: it.id, n: it.n, t: it.t, g: 'mgmt', c, a: null, d: null, note: '' }); return; }
     let a = T.fixed ? c : c * hr, n = hr !== 1 && !T.fixed ? `실투입 ${nf(actHeads, 1)}명 / 계약 ${nf(heads, 1)}명` : '', rateE = 0, ageE = 0;
-    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; if (['ind', 'wc', 'asb'].includes(it.t) && jobTxt) n += ` · ${co} 직종별 요율(${jobTxt})`; }
-    let stdA = null;
+    let adjE0 = 0;
+    if (T.ins && it.t !== 'ltc') { const r = insA(it.t, c); a = r.a; adjE0 = r.adjE || 0; n = r.n; rateE = r.rateE || 0; ageE = r.ageE || 0; if (it.t === 'hea') heaA = (heaA || 0) + a; if (['ind', 'wc', 'asb'].includes(it.t) && jobTxt) n += ` · ${co} 직종별 요율(${jobTxt})`; }
+    let stdA = null, adjA = null;
+    if (ADJ[it.id]) { a = adjA = ADJ[it.id].a; const J = ADJ[it.id].J; n = `✎ 수당 조정 ${J.from.replace('-', '.')}부터 — ${J.per != null && J.per !== '' ? `1인 ${won(+J.per)} × ${nf(+J.cnt, 1)}명` : `월 ${won(+J.amt)}`}${J.memo ? ' · ' + J.memo : ''}`; }
     if (STD && STD.head && (it.t === 'wel' || it.t === 'risk')) { const nm = String(it.n || '').replace(/\s/g, ''), ks = Object.keys(STD_HEAD).filter(k => STD.head[k] != null && STD.head[k] !== '' && STD_HEAD[k][1].test(nm)); if (ks.length) { ks.forEach(k => stdUsed.add(k)); a = stdA = ks.reduce((x, k) => x + (+STD.head[k] || 0), 0) * actHeads; n = `${co} 기준원가 ${ks.map(k => `${STD_HEAD[k][0]} ${won(+STD.head[k])}`).join(' + ')} × ${nf(actHeads, 1)}명`; } }
     if (it.t === 'leave' && W.length) {
       const k = avgDays / leavePH, pr = +W.some(x => +x.w.pay) ? avgDaily / (cDaily || avgDaily) : 1;
@@ -137,9 +149,14 @@ function siteCost(key, ym) {
     const why = { heads: T.fixed ? 0 : c * (1 - hr) };
     if (T.ins && it.t !== 'ltc') { why.rate = rateE; why.age = ageE; }
     if (stdA != null) why.std = c * hr - stdA;
+    if (adjA != null) why.adj = c * hr - adjA;
+    if (adjE0) why.adj = adjE0;
+    if (it.t === 'ret' && dAll) { a += dAll / 12; why.adj = -dAll / 12; n = (n ? n + ' · ' : '') + `수당 조정 반영 ${won(dAll / 12)}`; }
     lines.push({ id: it.id, n: it.n, t: it.t, g: T.g, c, a, rateE, ageE, note: n, why, act: it.act || 'auto', actAmt: +it.actAmt || 0 });
   });
-  /* 단가표에 없는 기준원가(피복비 · 교육훈련비 · 위험부담금) — 회사가 실제로 쓰는 돈이라 원가에 넣음(손익 −) */
+  /* 단가표에 없는 수당(조정으로 새로 지급) */
+  adjX.forEach(({ J, a }) => lines.push({ id: J.id, n: `${J.n}(단가표에 없음)`, t: J.t || 'allow', g: 'dir', c: 0, a, rateE: 0, ageE: 0, note: `✎ 수당 조정 ${J.from.replace('-', '.')}부터 — ${J.per != null && J.per !== '' ? `1인 ${won(+J.per)} × ${nf(+J.cnt, 1)}명` : `월 ${won(+J.amt)}`}${J.memo ? ' · ' + J.memo : ''}`, why: { adj: -a }, act: 'auto', actAmt: 0, adjX: 1 }));
+  /* 단가표에 없는 기준원가(피복 · 교육훈련비 · 위험부담금) — 회사가 실제로 쓰는 돈이라 원가에 넣음(손익 −) */
   if (STD && STD.head && STD.add) Object.keys(STD_HEAD).filter(k => !stdUsed.has(k) && +STD.head[k] > 0).forEach(k => {
     const a = +STD.head[k] * actHeads;
     lines.push({ id: 'std_' + k, n: `${STD_HEAD[k][0]}(단가표에 없음)`, t: k === 'risk' ? 'risk' : 'wel', g: 'ind', c: 0, a, rateE: 0, ageE: 0, note: `${co} 기준원가 ${won(+STD.head[k])} × ${nf(actHeads, 1)}명 — 단가표에 없는 비용`, why: { std: -a }, act: 'auto', actAmt: 0, std: 1 });
@@ -147,7 +164,7 @@ function siteCost(key, ym) {
   /* 장기요양 — 실제 건강보험료 × 요율 */
   lines.filter(l => l.t === 'ltc').forEach(l => { const rc = +RC.ltc || 0, ra = +RA.ltc || 0; const hc = cOf('hea'); l.a = heaA != null && hc ? heaA * ra / 100 * (l.c / (hc * rc / 100 || l.c)) : l.c * hr * (rc ? ra / rc : 1); l.rateE = l.c * hr * (rc - ra) / (rc || 1); l.note = `건강보험료의 ${nf(rc, 2)}% → ${nf(ra, 2)}%`; });
   /* 연차 · 장기요양 — 인원 몫을 뺀 나머지 차이가 각각 연차 발생 · 요율 차이 */
-  lines.forEach(l => { if (l.g === 'mgmt') return; if (l.t === 'leave' && W.length) l.why.leave = (l.c - l.a) - l.why.heads; if (l.t === 'ltc') l.why.rate = (l.c - l.a) - l.why.heads; });
+  lines.forEach(l => { if (l.g === 'mgmt') return; if (l.t === 'leave' && W.length) l.why.leave = (l.c - l.a) - l.why.heads; if (l.t === 'ltc') { const x = heaX * (+RA.ltc || 0) / 100; if (x) l.why.adj = -x; l.why.rate = (l.c - l.a) - l.why.heads + x; } });
   /* 면제 · 고정 금액 — 단가표 항목 설정 · 회사 설정(장애인 의무고용 달성) */
   lines.forEach(l => {
     if (l.g === 'mgmt') return;
@@ -293,39 +310,43 @@ function parseUnitGrid(grid) {
   const C = Math.max(0, ...G.map(r => r.length));
   const clean = s => String(s || '').replace(/^\s*(\(?\d{1,2}[.)]|[①-⑳]|[가-하][.)]|[ⅰ-ⅻⅠ-Ⅻ]+[.)]?|[-·•▶◆■□○●※*])\s*/, '').replace(/\s+/g, ' ').trim();
   const rows = G.map((r, ri) => {
-    let lab = [], first = -1, nums = {}, pcts = {};
+    let lab = [], first = -1, nums = {}, pcts = {}, spct = null;
     r.forEach((v, c) => {
       if (v == null || v === '') return;
       const n = numOf(v);
       if (typeof v === 'string' && /%\s*$/.test(v.trim())) { const m = numOf(v.replace('%', '')); if (m != null) pcts[c] = m; return; }
       if (n != null && !(typeof v === 'string' && /[가-힣]/.test(v))) { if (first < 0) first = c; nums[c] = n; return; }
+      if (typeof v === 'string' && spct == null) { const m = /(\d+(?:\.\d+)?)\s*%/.exec(v); if (m && first >= 0) spct = +m[1]; }
       if (first < 0 && typeof v === 'string') lab.push(v);
     });
     const CAT = /^(직접|간접)?(인건비|노무비|경비|제비용|복리후생비?|직접비|간접비|일반관리비및이윤|구분|비목)$/;
     let L2 = lab.map(x => String(x).trim()).filter(Boolean); if (L2.length > 1) { const k = L2.filter(x => !CAT.test(x.replace(/\s/g, ''))); L2 = k.length ? [k[k.length - 1]] : [L2[L2.length - 1]]; }
     else if (L2.length === 1) { const w = L2[0].split(/\s+/); if (w.length > 1 && CAT.test(w[0])) L2 = [w.slice(1).join(' ')]; }
-    return { ri, label: clean(L2.join(' ')), nums, pcts, first };
+    return { ri, label: clean(L2.join(' ')), nums, pcts, first, spct };
   });
   /* 금액 열 = 1,000 이상 값이 3줄 이상인 열 */
   const cnt = {}; rows.forEach(r => Object.entries(r.nums).forEach(([c, v]) => { if (Math.abs(v) >= 1000) cnt[c] = (cnt[c] || 0) + 1; }));
   let amtCols = Object.keys(cnt).filter(c => cnt[c] >= 3).map(Number).sort((a, b) => a - b);
   if (!amtCols.length) amtCols = Object.keys(cnt).map(Number).sort((a, b) => a - b);
   const firstAmtRow = rows.findIndex(r => amtCols.some(c => r.nums[c] != null && Math.abs(r.nums[c]) >= 1000));
-  /* 열 이름(첫 금액 줄 위쪽 글자) */
-  const colLab = {}; amtCols.forEach(c => { const t = []; for (let i = 0; i < Math.max(0, firstAmtRow); i++) { const v = G[i][c]; if (typeof v === 'string' && v.trim() && numOf(v) == null) t.push(v.trim()); } colLab[c] = t.slice(-2).join(' ') || `열 ${c + 1}`; });
+  /* 열 이름(첫 금액 줄 위쪽 글자) — 평균단가 · 연간계 · 산출내역 열은 빼고, 월간총액은 합계 열 */
+  const colLab = {}; amtCols.forEach(c => { const t = []; for (let i = 0; i < Math.max(0, firstAmtRow); i++) { const v = G[i][c]; if (typeof v === 'string' && v.trim() && numOf(v) == null && !/^\d+(\.\d+)?\s*(h|시간|명)$/i.test(v.trim())) t.push(v.trim()); } colLab[c] = t.slice(-2).join(' ') || `열 ${c + 1}`; });
+  /* 병합된 위 칸(예: 본사)은 왼쪽 열 이름을 이어 씀 */
+  amtCols.forEach((c, i) => { if (i && colLab[c] && !colLab[c].includes(' ')) { const up = []; for (let k = 0; k < Math.max(0, firstAmtRow); k++) { const row = G[k] || []; if ((row[c] == null || row[c] === '') && typeof row[c - 1] === 'string' && /[가-힣]/.test(row[c - 1]) && colLab[c - 1] && colLab[c - 1].startsWith(row[c - 1].trim())) up.push(row[c - 1].trim()); } if (up.length) colLab[c] = up[up.length - 1] + ' ' + colLab[c]; } });
+  amtCols = amtCols.filter(c => !/평균|년간|연간|12\s*개월|산출|비고|요율/.test((colLab[c] || '').replace(/\s/g, '')));
   /* 인원 줄 */
   const headRow = rows.find(r => UP_HEAD_RE.test(r.label.replace(/\s/g, '')) && amtCols.some(c => r.nums[c] != null && r.nums[c] > 0 && r.nums[c] <= 2000));
   const heads = {}; amtCols.forEach(c => heads[c] = headRow && headRow.nums[c] != null && headRow.nums[c] <= 2000 ? headRow.nums[c] : null);
   /* 합계 열 — 이름에 합계 · 계, 또는 다른 열 합(× 인원)과 같은 마지막 열 */
-  let totCol = amtCols.find(c => /합계|총계|월\s*계|^계$|금액\s*계|총액/.test(colLab[c] || ''));
+  let totCol = amtCols.find(c => /합계|총계|월\s*계|^계$|금액\s*계|총액|월간\s*계/.test(colLab[c] || ''));
   if (totCol == null && amtCols.length >= 3) {
     const last = amtCols[amtCols.length - 1], others = amtCols.slice(0, -1); let ok = 0, n = 0;
     rows.forEach(r => { const v = r.nums[last]; if (v == null || Math.abs(v) < 1000) return; n++; const s = others.reduce((a, c) => a + (r.nums[c] || 0) * (heads[c] || 1), 0); if (Math.abs(s - v) <= Math.max(10, Math.abs(v) * 0.002)) ok++; });
     if (n >= 3 && ok / n >= 0.6) totCol = last;
   }
   const roleCols = amtCols.filter(c => c !== totCol);
-  const skipLab = /시급|시간$|근무시간|일수|횟수|요율|비율|^\s*%|인원|^구분$|^항목$|^비목$|^내역$|근무형태|직종|비고|산출근거/;
-  const items = [], rateFound = {}; let fee = 0, feeRow = null;
+  const skipLab = /환산시간|근로시간|할증시간|시급|시간$|근무시간|일수|횟수|요율|비율|^\s*%|인원|^구분$|^항목$|^비목$|^내역$|근무형태|직종|비고|산출근거/;
+  const items = [], rateFound = {}; let fee = 0, feeRow = null, feePri = 0;
   rows.forEach((r, i) => {
     if (r === headRow || !r.label) return;
     const vals = {}; roleCols.forEach(c => { if (r.nums[c] != null) vals[c] = r.nums[c]; });
@@ -334,10 +355,11 @@ function parseUnitGrid(grid) {
     const L = r.label.replace(/\s/g, '');
     /* 요율(%) 찾기 */
     const t0 = upTypeOf(L);
-    if (UP_T[t0] && UP_T[t0].ins) { let rv = null; const pv = Object.values(r.pcts)[0]; if (pv != null) rv = pv; else { Object.entries(r.nums).forEach(([c, v]) => { if (rv == null && !roleCols.includes(+c) && +c !== totCol && v > 0 && v < 0.2) rv = v * 100; }); } if (rv != null && rateFound[t0] == null) rateFound[t0] = rv; }
+    if (UP_T[t0] && UP_T[t0].ins) { let rv = null; const pv = Object.values(r.pcts)[0]; if (pv != null) rv = pv; else if (r.spct != null && r.spct > 0) rv = r.spct; else { Object.entries(r.nums).forEach(([c, v]) => { if (rv == null && !roleCols.includes(+c) && +c !== totCol && v > 0 && v < 0.2) rv = v * 100; }); } if (rv != null && rateFound[t0] == null) rateFound[t0] = rv; }
     if (!has) return;
-    if (UP_FEE_RE.test(L) || UP_TOTAL_RE.test(L)) {
-      const v = siteAmt(vals, tot, heads, roleCols); if (UP_FEE_RE.test(L) && v > fee) { fee = v; feeRow = r.label; } return;
+    const Lt = L.replace(/[①-⑳]|\(\d+\)|\d+$/g, '');
+    if (UP_FEE_RE.test(L) || UP_TOTAL_RE.test(Lt) || /직접원가|원가소계|원가총계|^계$/.test(Lt)) {
+      const v = siteAmt(vals, tot, heads, roleCols), pri = /견적|계약|도급|청구/.test(L) ? 2 : 1; if (UP_FEE_RE.test(L) && (pri > feePri || (pri === feePri && v > fee))) { fee = v; feeRow = r.label; feePri = pri; } return;
     }
     if (skipLab.test(L)) return;
     if (Object.values(vals).every(v => Math.abs(v) < 100) && (tot == null || Math.abs(tot) < 100)) return;

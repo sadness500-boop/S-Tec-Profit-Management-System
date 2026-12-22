@@ -29,11 +29,12 @@ RENDER.uc = function renderUC() {
     ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><label class="btn pri sm" style="cursor:pointer">📂 단가표 불러오기 (엑셀 · PDF · CSV)<input type="file" id="upFile" accept=".xlsx,.xlsm,.xls,.xlsb,.ods,.csv,.pdf,.json,.txt,.tsv" hidden></label><button class="btn sm" id="upPaste">📋 표 붙여넣기</button><button class="btn sm" id="upManual">✏ ${up && !up._fb ? upYear(up) + '년 단가표 고치기' : '직접 입력'}</button>${up ? `<button class="btn sm" id="upNew">➕ ${up._fb ? ym.slice(0, 4) : upYear(up) + 1}년 단가표(인상 · 재계약)</button>` : ''}<button class="btn sm" id="upTpl">⬇ 단가표 · 명부 양식(엑셀)</button></div>`}
     ${up ? upSummaryHtml(up, L) : `<div class="empty">아직 단가표가 없습니다.<br><span class="hint">견적서 · 원가계산서 · 계약 단가표 파일을 불러오세요. 항목(기본급 · 수당 · 연차 · 퇴직 · 4대보험 · 피복 · 일반관리비 · 이윤 …) × 직종 열 모양이면 인원을 곱해 사업장 월 금액을 만듭니다. 스캔(사진) PDF는 글자가 없어 읽지 못하니 엑셀이나 붙여넣기를 쓰세요.</span></div>`}
   </div></div>
+  ${up && R ? ucAdjHtml(s.key, ym, up, R, ro) : ''}
   ${R ? ucCompareHtml(R) : ''}
   ${up ? ucMonthHtml(s.key, ym, R, ro) : ''}
   ${ucRosterHtml(s.key, ym, R, ro)}
   ${up ? ucTrendHtml(s.key, ym) : ''}`;
-  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R);
+  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R); if (up && R) bindUCAdj(host, s, ym, up);
 };
 /* 사업장 손익 — 단가표 · 원가(기본) / 월 손익 직접 입력(단가표 없는 사업장) */
 function ucSeg(on) { return `<div class="subtabs">${[['uc', '📋 단가표 · 원가 (기본)'], ['site', '✍ 월 손익 직접 입력 (단가표 없는 사업장)']].map(([k, n]) => `<button data-um="${k}" aria-pressed="${on === k}">${n}</button>`).join('')}<button data-um="org">📊 소속 조직 합계 보기</button></div>`; }
@@ -236,11 +237,12 @@ function upOpenEditor(s, P, meta) {
   if (md.querySelector('#ueDel')) md.querySelector('#ueDel').onclick = () => { if (!confirmBox(`${upYear(ed)}년 단가표를 지웁니다. 이 단가표로 자동 반영한 사업장 손익은 그대로 남습니다.`)) return; delRec('up', ed.id); closeModal(); CALC.clear(); RENDER.uc(); };
   md.querySelector('#ueSave').onclick = () => {
     const year = +md.querySelector('#ueFrom').value, from = year + '-01'; if (upOfYear(s.key, year) && !(ed && upYear(ed) === year) && !confirmBox(`${year}년 단가표가 이미 있습니다. 새 단가표로 바꿉니다.`)) return;
-    const items = cur.items.filter(i => i.on !== false && i.n.trim() && (+i.amt || 0)).map((i, k) => ({ id: i.id && !/^i\d+$/.test(i.id) ? i.id : 'i' + k + '_' + uid().slice(-4), n: i.n.trim(), t: i.t, amt: Math.round(+i.amt), act: i.act && i.act !== 'auto' ? i.act : undefined, actAmt: i.act === 'fixed' ? Math.round(+i.actAmt || 0) : undefined }));
+    const items = cur.items.filter(i => i.on !== false && i.n.trim() && (+i.amt || 0)).map((i, k) => ({ id: i.id && !/^i\d+$/.test(i.id) ? i.id : 'i' + k + '_' + uid().slice(-4), n: i.n.trim(), t: i.t, amt: Math.round(+i.amt), act: i.act && i.act !== 'auto' ? i.act : undefined, actAmt: i.act === 'fixed' ? Math.round(+i.actAmt || 0) : undefined, ...(ADJ_T.includes(i.t) ? adjUnit(i, cur.cols) : {}) }));
     if (!items.length) return toast('금액이 있는 항목이 없습니다');
     const rates = {}; md.querySelectorAll('[data-ur]').forEach(x => { if (x.value.trim() !== '') rates[x.dataset.ur] = numV(x.value); });
     const old = upOfYear(s.key, year); if (old && (!ed || old.id !== ed.id)) delRec('up', old.id);
     const r = { id: 'up_' + s.key + '_' + year, site: s.key, year, from, co: md.querySelector('#ueCo').value, heads: numV(md.querySelector('#ueHeads').value) || 1, leaveDays: numV(md.querySelector('#ueLeave').value) || 15, fee: numV(md.querySelector('#ueFee').value) || 0, items, rates, src: meta.src || (ed && ed.src) || '' };
+    const keepAdj = ((ed && upYear(ed) === year ? ed : old) || {}).adj; if (keepAdj && keepAdj.length) r.adj = keepAdj;
     if (s.sample) r.sample = true;
     if (ed && ed.id !== r.id) delRec('up', ed.id);
     putRec('up', r); CALC.clear();
@@ -276,6 +278,69 @@ function wkSave(s, list) {
   const r = { id: 'wk_' + s.key, site: s.key, list }; if (s.sample) r.sample = true;
   putRec('wk', r); CALC.clear(); const n = ucSyncSite(s.key);
   toast(`명부 ${list.length}명 저장${upList(s.key).length ? ` — 사업장 손익 ${n.ok}개월 다시 계산` : ' — 단가표를 불러오면 손익에 반영됩니다'}`, 3600); renderHeroStats(); RENDER.uc();
+}
+/* 직종별 열에서 수당의 1인 금액 · 받는 인원(예: 직책수당 200,000원 × 반장 1명) */
+function adjUnit(i, cols) {
+  const V = Object.entries(i.vals || {}).filter(([, v]) => +v > 0); if (!V.length || !cols || !cols.length) return {};
+  const H = {}; cols.forEach(x => H[x.c] = x.heads === '' || x.heads == null ? null : +x.heads);
+  const cnt = V.reduce((a, [c]) => a + (H[c] != null ? H[c] : 0), 0); if (!cnt) return {};
+  return { per: Math.round(V.reduce((a, [c, v]) => a + (+v) * (H[c] || 0), 0) / cnt), cnt };
+}
+/* =====================================================================
+ * 💰 수당 조정 — 고정금(기본급 · 야간 · 연차 · 퇴직) 외 직책 · 조정 · 만근수당 · 교통비 · 식대 등을
+ *   단가표와 다르게 실제 지급할 때 조정 금액(1인 금액 × 인원)을 넣으면 그 달부터 실제 원가로 반영
+ * ===================================================================== */
+function ucAdjHtml(key, ym, up, R, ro) {
+  const its = upItems(up).filter(i => ADJ_T.includes(i.t)), ex = [...new Set((up.adj || []).filter(x => x.extra).map(x => x.id))];
+  const L = id => R.lines.find(l => l.id === id), hist = id => (up.adj || []).filter(x => x.id === id).sort((a, b) => a.from.localeCompare(b.from));
+  const row = (id, n, t, c, extra) => { const l = L(id), J = adjOf(up, id, ym), H = hist(id), a = l ? l.a : 0, tax = adjTax(n, t);
+    return `<tr><td><b>${esc(n)}</b>${extra ? ' <span class="pill" style="--c:#E8750A">단가표에 없음</span>' : ''}<span class="mini">${esc((UP_T[t] || {}).n || '')}${tax ? '' : ' · 비과세(4대보험 영향 없음)'}</span></td>
+      <td class="n">${won(c)}</td><td class="n">${won(a)}</td><td class="n">${dC(c * (R.actHeads / (R.heads || 1)) - a)}</td>
+      <td class="mini">${J && !J.none ? `${J.from.replace('-', '.')}부터 ${J.per != null && J.per !== '' ? `1인 ${won(+J.per)} × ${nf(+J.cnt, 1)}명` : `월 ${won(+J.amt)}`}${J.memo ? '<br>' + esc(J.memo) : ''}` : '단가표대로'}${H.length > 1 || (H.length && (!J || J.none)) ? `<br><span class="mini">변경 ${H.length}건</span>` : ''}</td>
+      <td style="white-space:nowrap">${ro ? '' : `<button class="btn sm" data-adj="${esc(id)}">✎ 조정</button>`}</td></tr>`; };
+  return `<div class="card" style="--c:#E8750A"><h2>💰 수당 조정 — 단가표와 다르게 주는 수당 <span class="r">직책 · 조정 · 만근수당 · 교통비 · 식대 등 · 넣은 달부터 계속 적용</span></h2><div class="body">
+    ${its.length || ex.length ? `<div class="tblw"><table class="t" style="min-width:900px"><thead><tr><th>수당</th><th>단가표(월)</th><th>${ymLabel(ym)} 실제 지급</th><th>차이(+ 손익 개선)</th><th>적용 중인 조정</th><th></th></tr></thead><tbody>
+      ${its.map(i => row(i.id, i.n, i.t, +i.amt || 0)).join('')}${ex.map(id => { const J = hist(id).pop(); return row(id, J.n, J.t, 0, 1); }).join('')}
+    </tbody></table></div>` : '<div class="empty">이 단가표에는 수당 항목(직책 · 조정 · 만근 · 교통비 · 식대)이 없습니다.</div>'}
+    ${ro ? '' : '<div class="row" style="margin-top:8px"><button class="btn sm" id="adjNew">➕ 단가표에 없는 수당 추가(실제로만 지급)</button></div>'}
+    <p class="hint">예) 단가표 직책수당 20만원인데 실제 15만원 지급 → 「✎ 조정」에서 1인 150,000원 × 1명, 적용 시작월을 넣습니다. 그 달부터 계속 적용되고, 바뀌면 새 시작월로 다시 넣습니다. 과세 수당은 차이만큼 4대보험(국민연금 · 건강 · 장기요양 · 고용 · 산재 · 임금채권 · 석면)과 퇴직충당(1/12)도 함께 바뀌며, 보고서에는 「수당 조정」 원인으로 나옵니다.</p>
+  </div></div>`;
+}
+function bindUCAdj(host, s, ym, up) {
+  host.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => adjEdit(s, ym, up, b.dataset.adj));
+  const nb = host.querySelector('#adjNew'); if (nb) nb.onclick = () => adjEdit(s, ym, up, null);
+}
+function adjEdit(s, ym, up, id) {
+  if (up._fb) return toast(`${ym.slice(0, 4)}년 단가표가 없어 ${up._fb}년 단가표로 계산 중입니다 — 먼저 ${ym.slice(0, 4)}년 단가표를 넣으세요`, 4200);
+  const rec = PF.up[up.id] || up, it = id ? upItems(rec).find(i => i.id === id) : null, H = id ? (rec.adj || []).filter(x => x.id === id).sort((a, b) => a.from.localeCompare(b.from)) : [];
+  const last = H[H.length - 1], extra = !it, heads = +rec.heads || 1, c = it ? +it.amt || 0 : 0;
+  const per0 = last && !last.none ? (last.per != null && last.per !== '' ? last.per : last.amt) : it ? (it.per || Math.round(c / heads)) : '', cnt0 = last && !last.none && last.cnt != null ? last.cnt : it ? (it.cnt || heads) : 1;
+  const y = upYear(rec), from0 = ym.slice(0, 4) === String(y) ? ym : `${y}-01`;
+  openModal(`<h2>💰 수당 조정 — ${esc(it ? it.n : last ? last.n : '새 수당')}</h2><div class="sub">${it ? `단가표 월 ${won(c)}${it.per ? ` = 1인 ${won(it.per)} × ${nf(it.cnt, 1)}명` : ` (계약 ${nf(heads, 1)}명 기준 · 1인 평균 ${won(c / heads)})`}` : '단가표에 없지만 실제로 지급하는 수당 — 원가에만 들어갑니다(손익 −)'}</div>
+    <div class="grid2">
+      ${extra ? `<div class="field"><label>수당 이름</label><input id="aN" value="${esc(last ? last.n : '')}" placeholder="예: 만근수당 · 교통비"></div><div class="field"><label>종류</label><select id="aT">${ADJ_T.map(t => `<option value="${t}" ${(last ? last.t : 'allow') === t ? 'selected' : ''}>${esc(UP_T[t].n)}</option>`).join('')}</select></div>` : ''}
+      <div class="field"><label>적용 시작월</label><input type="month" id="aF" value="${from0}" min="${y}-01" max="${y}-12"><span class="mini">이 달부터 ${y}년 12월까지(다시 바꾸기 전까지)</span></div>
+      <div class="field"><label>1인 실제 지급액(원/월)</label>${numIn('aP', per0)}</div>
+      <div class="field"><label>지급 인원(명)</label><input id="aC" inputmode="decimal" value="${cnt0}"></div>
+      <div class="field"><label>월 합계</label><div id="aS" style="font-weight:700;padding:8px 0"></div></div>
+      <div class="field" style="grid-column:1/-1"><label>메모(사유)</label><input id="aM" value="" placeholder="예: 반장 교체로 직책수당 15만원 · 고객사 협의로 조정수당 폐지"></div>
+    </div>
+    ${H.length ? `<div class="tblw" style="margin-top:6px"><table class="t"><thead><tr><th>적용 시작</th><th>내용</th><th>메모</th><th></th></tr></thead><tbody>${H.map(x => `<tr><td class="c">${x.from.replace('-', '.')}</td><td>${x.none ? '단가표대로(조정 해제)' : x.per != null && x.per !== '' ? `1인 ${won(+x.per)} × ${nf(+x.cnt, 1)}명 = ${won(adjAmt(x))}` : won(+x.amt)}</td><td class="mini">${esc(x.memo || '')}</td><td><button class="btn sm" data-ak="${x.k}">🗑</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="mrow">${it ? '<button class="btn" id="aNone">이 달부터 단가표대로</button>' : ''}<button class="btn" data-x>닫기</button><button class="btn pri" id="aOk">저장 · 다시 계산</button></div>`, md => {
+    bindNums(md); md.querySelector('[data-x]').onclick = closeModal;
+    const q = x => md.querySelector(x), upd = () => { q('#aS').textContent = won((numV(q('#aP').value) || 0) * (+q('#aC').value || 0)) + (it ? `  (단가표 대비 ${won((numV(q('#aP').value) || 0) * (+q('#aC').value || 0) - c)})` : ''); };
+    q('#aP').addEventListener('input', upd); q('#aC').addEventListener('input', upd); upd();
+    const save = (L, from) => { const r = Object.assign({}, rec, { adj: L }); delete r._fb; putRec('up', r); CALC.clear();
+      const now = ymOf(today()); for (let m = +from.slice(5); m <= 12; m++) { const k = `${y}-${pad(m)}`; if (k > now) break; ucSync(s.key, k); }
+      closeModal(); toast('수당 조정을 저장했습니다 — 그 달부터 원가 · 손익을 다시 계산했습니다', 3600); renderHeroStats(); RENDER.uc(); };
+    md.querySelectorAll('[data-ak]').forEach(b => b.onclick = () => { const x = (rec.adj || []).find(z => z.k === b.dataset.ak); save((rec.adj || []).filter(z => z.k !== b.dataset.ak), x ? x.from : `${y}-01`); });
+    const base = () => { const from = q('#aF').value; if (!from || from.slice(0, 4) !== String(y)) { toast(`적용 시작월은 ${y}년 안에서 고르세요`); return null; }
+      const o = { k: uid(), id: id || 'adjx_' + uid(), from, memo: q('#aM').value.trim(), by: (UI.manager || {}).name || '', at: new Date().toISOString() };
+      if (extra) { const n = q('#aN').value.trim(); if (!n) { toast('수당 이름을 넣으세요'); return null; } Object.assign(o, { extra: 1, n, t: q('#aT').value }); } return o; };
+    if (q('#aNone')) q('#aNone').onclick = () => { const o = base(); if (!o) return; o.none = 1; save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
+    q('#aOk').onclick = () => { const o = base(); if (!o) return; o.per = numV(q('#aP').value) || 0; o.cnt = +q('#aC').value || 0;
+      save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
+  });
 }
 function wkEdit(s, w) {
   const x = w || { id: uid(), name: '', birth: '', hire: '', quit: '', pay: '', role: '' };
