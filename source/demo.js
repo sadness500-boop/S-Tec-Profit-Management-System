@@ -74,6 +74,8 @@ function loadDemo() {
   const endD = ymEnd(end);
   wk('xdemo1', [['예시 김조장', '조장', ago(63, 2), ago(6, 1)], ['예시 이대원', '대원', ago(58, 5), ago(3, 4)], ['예시 박대원', '대원', ago(67, 1), ago(1, 3)], ['예시 최대원', '대원', ago(61, 8), ago(2, 0)], ['예시 정대원', '대원', ago(45, 3), ago(0, 7), endD.slice(0, 8) + '20'], ['예시 한대원', '대원', ago(52, 9), ago(0, 3)]]);
   wk('xdemo4', [['예시 오반장', '반장', ago(64, 0), ago(8, 2)], ['예시 유반장', '반장', ago(59, 6), ago(4, 6)], ['예시 강요원', '요원', ago(66, 4), ago(0, 10)], ['예시 조요원', '요원', ago(62, 7), ago(5, 0)], ['예시 윤요원', '요원', ago(48, 2), ago(1, 9)], ['예시 장요원', '요원', ago(57, 11), ago(2, 6)], ['예시 임요원', '요원', ago(66, 0), ago(0, 5), null, true], ['예시 신요원', '요원', ago(39, 1), ago(0, 2)]]);
+  /* 예시 연차 사용 기록 */
+  { const W = PF.wk.wk_xdemo1 && PF.wk.wk_xdemo1.list; if (W && W.length) { const y = end.slice(0, 4); W[0].lu = [{ k: uid(), d: `${y}-05-12`, ym: `${y}-05`, n: 1, sub: 0, memo: '개인 휴가' }, { k: uid(), d: `${end}-07`, ym: end, n: 1, sub: 0, memo: '예시' }]; if (W[1]) W[1].lu = [{ k: uid(), ym: end, n: 1.5, sub: 95000, memo: '예시 · 대근 1일' }]; } }
   PF.ua[uaId('xdemo1', end)] = { id: uaId('xdemo1', end), kind: 'ua', site: 'xdemo1', ym: end, heads: '', revAdj: 0, ev: { leaveUse: 2 }, over: {}, extra: [{ n: '정기보수 셧다운 추가근무(예시)', k: 'ot', amt: 320000, bill: 480000 }], gains: [{ n: '고령자 고용지원금 귀속(예시)', g: 'dir', amt: 90000 }], memo: '예시', sample: true, at: now };
   /* 🗂 권역 · 기타 지정(예시) */
   PF.grp.grp_xdemo_z = { id: 'grp_xdemo_z', kind: 'grp', type: 'zone', name: '예시 울산 권역', parent: ou, sites: ['xdemo1', 'xdemo4'], sample: true, at: now };

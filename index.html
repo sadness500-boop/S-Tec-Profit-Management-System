@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.5.0">
-<link rel="icon" href="icons/favicon-48.png?v=1.5.0">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.5.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.6.0">
+<link rel="icon" href="icons/favicon-48.png?v=1.6.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.6.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3928,7 +3928,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v1.5.0',
+  version: 'v1.6.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -5659,6 +5659,19 @@ function workerMonth(w, ym) {
   return { w, frac, age, hireAge, pen, ui, t, days, annual, y1, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
 }
 
+/* 연차 사용 기록(명부 근무자별 lu: [{k, ym, d?, n, sub, memo}]) */
+const luOf = w => (w && w.lu) || [];
+const luMonth = (w, ym) => luOf(w).filter(x => (x.ym || String(x.d || '').slice(0, 7)) === ym);
+/* 연차 연도(입사기념일 ~ 다음 기념일 전) — 그 달 기준 시작일 */
+function leaveYearStart(hire, ym) { const h = parseD(hire); if (!h) return null; const me = parseD(ymEnd(ym)); let y = me.getFullYear(); let st = new Date(y, h.getMonth(), h.getDate()); if (st > me) st = new Date(y - 1, h.getMonth(), h.getDate()); if (st < h) st = h; return isoD(st); }
+/* 근무자 연차 현황 — 발생 · 사용 · 잔여(그 달 말 기준) */
+function leaveStat(w, ym) {
+  const m = workerMonth(w, ym); if (!m) return null;
+  const st = leaveYearStart(w.hire, ym), me = ymEnd(ym), used = luOf(w).filter(x => { const d = x.d || ((x.ym || '') + '-15'); return d >= st && d <= me; }).reduce((a, x) => a + (+x.n || 0), 0);
+  const granted = m.y1 ? Math.min(11, Math.floor(monthsSpan(w.hire, me))) : m.annual;
+  return { m, st, granted, used, left: granted - used };
+}
+
 /* ---------- 사업장 × 월 — 계약 단가 vs 실제 적용원가 ---------- */
 function siteCost(key, ym) {
   const ck = 'uc|' + key + '|' + ym; if (CALC.has(ck)) return CALC.get(ck);
@@ -5756,8 +5769,8 @@ function siteCost(key, ym) {
     if (x.t < 12) retBack += retPH * x.t;
     else {   /* 1년 이상 퇴사 — 미사용 연차를 수당으로 받고 퇴사: 정산액 − 올해(마지막 입사기념일 이후) 쌓은 연차 충당 */
       const p = x.t - 12 * Math.floor(x.t / 12), granted = x.annual;
-      const un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : granted, acc = x.annual / 12 * p;
-      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? '(미입력 → 부여 ' + granted + '일 전부)' : ''} − 충당 ${nf(acc, 1)}일`);
+      const LS = luOf(x.w).length ? leaveStat(x.w, ym) : null, un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : LS ? Math.max(0, granted - LS.used) : granted, acc = x.annual / 12 * p;
+      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? (LS ? `(사용 기록 ${nf(LS.used, 1)}일 반영)` : '(미입력 → 부여 ' + granted + '일 전부)') : ''} − 충당 ${nf(acc, 1)}일`);
     }
   });
   const pick = (k, auto) => E[k] != null && E[k] !== '' ? { v: +E[k], m: true } : { v: auto, m: false };
@@ -5765,6 +5778,10 @@ function siteCost(key, ym) {
   if (rb.v) ev.push({ k: 'retBack', g: 'dir', n: '1년 미만 퇴사자 퇴직충당금 환입', amt: -rb.v, note: rb.m ? '✍ 수기' : `퇴사 ${quitters.filter(x => x.t < 12).length}명 · 근속개월 × 월 충당`, m: ['leg', 'retBack'], gain: 1 });
   if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '연차 충당 환입', amt: -lb.v, note: '✍ 수기', m: ['lab', 'legal'], gain: 1 });
   if (st.v) ev.push({ k: 'settle', g: 'dir', n: '1년 이상 퇴사자 연차 정산(수당 지급 − 쌓은 충당)', amt: st.v, note: st.m ? '✍ 수기' : setN.join(' · '), m: ['lab', 'legal'], gain: st.v < 0 ? 1 : 0 });
+  /* 연차 소진 — 명부 근무자별 사용 기록(1일 통상임금 × 일수, 대근비는 비용) */
+  { let d = 0, amt = 0, sub = 0; const who = []; W.forEach(x => { const L = luMonth(x.w, ym); if (!L.length) return; const n = L.reduce((a, y) => a + (+y.n || 0), 0), sb = L.reduce((a, y) => a + (+y.sub || 0), 0); d += n; amt += n * dayOf(x); sub += sb; who.push(`${x.w.name} ${nf(n, 1)}일`); });
+    if (d) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(d, 1)}일(근무자 ${who.length}명 · 수당 미지급)`, amt: -amt, note: who.slice(0, 6).join(' · ') + (who.length > 6 ? ` 외 ${who.length - 6}명` : '') + ' · 1일 통상임금 기준', m: ['lab', 'legal'], gain: 1 });
+    if (sub) ev.push({ k: 'extra', g: 'dir', n: '연차 대근비(연차 사용자 대체근무)', amt: sub, note: '연차 소진 기록의 대근비', m: ['lab', 'sub'] }); }
   const lu = +E.leaveUse || 0; if (lu) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(lu, 1)}일(수당 미지급)`, amt: -lu * avgDaily, note: `1일 ${won(avgDaily)} 기준`, m: ['lab', 'legal'], gain: 1 });
   (ua.gains || []).forEach(x => { if (+x.amt) ev.push({ k: 'gain', g: x.g || 'dir', n: x.n || '기타 손익개선', amt: -Math.abs(+x.amt), note: '✍ 수기', m: ['leg', 'subsidy'], gain: 1, neg: true }); });
   (ua.extra || []).forEach(x => { if (+x.amt) ev.push({ k: 'extra', g: x.k === 'opx' ? 'ind' : 'dir', n: x.n || (x.k === 'sub' ? '대근 · 대체근무' : x.k === 'opx' ? '기타 비용' : '추가근무'), amt: +x.amt, note: (+x.bill ? `고객 청구 ${won(x.bill)}` : '청구 없음') + ' · ✍ 수기', m: x.k === 'sub' ? ['lab', 'sub'] : x.k === 'opx' ? ['opx', 'misc'] : ['lab', 'legal'], bill: +x.bill || 0 }); });
@@ -6021,8 +6038,9 @@ RENDER.uc = function renderUC() {
   ${R ? ucCompareHtml(R) : ''}
   ${up ? ucMonthHtml(s.key, ym, R, ro) : ''}
   ${ucRosterHtml(s.key, ym, R, ro)}
+  ${wkOf(s.key).length ? ucLeaveHtml(s.key, ym, R, ro) : ''}
   ${up ? ucTrendHtml(s.key, ym) : ''}`;
-  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R); if (up && R) bindUCAdj(host, s, ym, up);
+  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R); if (up && R) bindUCAdj(host, s, ym, up); bindUCLeave(host, s, ym);
 };
 /* 사업장 손익 — 단가표 · 원가(기본) / 월 손익 직접 입력(단가표 없는 사업장) */
 function ucSeg(on) { return `<div class="subtabs">${[['uc', '📋 단가표 · 원가 (기본)'], ['site', '✍ 월 손익 직접 입력 (단가표 없는 사업장)']].map(([k, n]) => `<button data-um="${k}" aria-pressed="${on === k}">${n}</button>`).join('')}<button data-um="org">📊 소속 조직 합계 보기</button></div>`; }
@@ -6256,7 +6274,7 @@ function wkPreview(s, res, src) {
     <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="wkOk">💾 명부 저장 · 손익 반영</button></div>`, md => {
     md.querySelector('[data-x]').onclick = closeModal;
     md.querySelector('#wkOk').onclick = () => {
-      const mode = md.querySelector('#wkMode') ? md.querySelector('#wkMode').value : 'replace'; let L = res.list;
+      const mode = md.querySelector('#wkMode') ? md.querySelector('#wkMode').value : 'replace'; let L = res.list.map(w => { const o = old.find(x => x.name === w.name && (!x.birth || !w.birth || x.birth === w.birth)); return o && o.lu ? Object.assign({}, w, { lu: o.lu }) : w; });
       if (mode === 'merge') { L = old.slice(); res.list.forEach(w => { const i = L.findIndex(x => x.name === w.name && (!x.hire || !w.hire || x.hire === w.hire)); if (i >= 0) L[i] = Object.assign({}, L[i], Object.fromEntries(Object.entries(w).filter(([k, v]) => k !== 'id' && v !== '' && v != null))); else L.push(w); }); }
       closeModal(); wkSave(s, L);
     };
@@ -6328,6 +6346,54 @@ function adjEdit(s, ym, up, id) {
     if (q('#aNone')) q('#aNone').onclick = () => { const o = base(); if (!o) return; o.none = 1; save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
     q('#aOk').onclick = () => { const o = base(); if (!o) return; o.per = numV(q('#aP').value) || 0; o.cnt = +q('#aC').value || 0;
       save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
+  });
+}
+/* =====================================================================
+ * 🌴 연차 소진 관리 — 근무자별 연차 사용(날짜 · 일수 · 대근비)을 적으면
+ *   1일 통상임금 × 일수만큼 「연차 소진」 손익개선, 대근비는 비용, 1년 이상 퇴사 정산의 미사용 연차도 자동
+ * ===================================================================== */
+function ucLeaveHtml(key, ym, R, ro) {
+  const L = wkOf(key).map(w => ({ w, S: leaveStat(w, ym) })).filter(x => x.S);
+  const ev = R ? R.ev.find(e => e.k === 'leaveUse' && /근무자/.test(e.n)) : null, sub = R ? R.ev.find(e => e.n === '연차 대근비(연차 사용자 대체근무)') : null;
+  const tot = L.reduce((a, x) => a + luMonth(x.w, ym).reduce((b, y) => b + (+y.n || 0), 0), 0);
+  return `<div class="card" style="--c:#1B7A34"><h2>🌴 연차 소진 관리 — ${ymLabel(ym)} <span class="r">근무자별 연차 사용 → 수당 미지급분 손익개선 · 잔여 연차 · 퇴사 정산 자동</span></h2><div class="body">
+    <div class="kpis" style="margin-bottom:8px"><div class="kpi" style="--c:#1B7A34"><small>이 달 연차 사용</small><b>${nf(tot, 1)}일</b><span>${L.filter(x => luMonth(x.w, ym).length).length}명</span></div>
+      <div class="kpi" style="--c:#E8750A"><small>손익개선(수당 미지급)</small><b>${ev ? '+' + man(-ev.amt) : '0'}</b><span>1일 통상임금 × 일수</span></div>
+      <div class="kpi" style="--c:#C0392B"><small>대근비</small><b>${sub ? '−' + man(sub.amt) : '0'}</b><span>대체근무가 있었던 날</span></div></div>
+    <div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>이름</th><th>연차 연도</th><th>발생</th><th>사용(누계)</th><th>잔여</th><th>${+ym.slice(5)}월 사용(일)</th><th>${+ym.slice(5)}월 대근비(원)</th><th></th></tr></thead><tbody>
+    ${L.map(({ w, S }) => { const M = luMonth(w, ym), n = M.reduce((a, y) => a + (+y.n || 0), 0), sb = M.reduce((a, y) => a + (+y.sub || 0), 0), dated = M.some(y => y.d);
+      return `<tr><td><b>${esc(w.name)}</b><span class="mini">${esc(w.role || '')}</span></td><td class="c mini">${S.st ? S.st.replace(/-/g, '.') + ' ~' : '-'}${S.m.y1 ? '<br>1년 미만(월 1일)' : ''}</td><td class="n">${nf(S.granted, 1)}일</td><td class="n">${nf(S.used, 1)}일</td><td class="n"><b style="color:${S.left < 0 ? '#C0392B' : 'inherit'}">${nf(S.left, 1)}일</b></td>
+        <td class="c">${dated || ro ? `${nf(n, 1)}일` : `<input data-lun="${w.id}" inputmode="decimal" value="${n || ''}" placeholder="0" style="width:70px;text-align:right">`}</td>
+        <td class="c">${dated || ro ? won(sb) : `<input data-lus="${w.id}" inputmode="decimal" value="${sb ? nf(sb) : ''}" placeholder="0" style="width:100px;text-align:right">`}</td>
+        <td style="white-space:nowrap">${ro ? '' : `<button class="btn sm" data-lud="${w.id}">📅 날짜별</button>`}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${ro ? '' : '<div class="mrow"><button class="btn pri" id="luSave">💾 이 달 연차 사용 저장 · 다시 계산</button></div>'}
+    <p class="hint">휴가로 쉰 날은 연차수당을 주지 않아도 되므로 1일 통상임금(보수월액 ÷ 209 × 8, 없으면 단가표 기준) × 일수가 손익개선으로 잡힙니다. 그날 대체근무(대근)를 썼다면 대근비를 넣으세요 — 비용으로 빠집니다. 「📅 날짜별」로 사용일을 하나씩 적으면 그 칸은 날짜 기록 합계로 바뀝니다. 1년 이상 근무자가 퇴사하면 미사용 연차 = 발생 − 사용 기록으로 정산이 자동 계산됩니다(명부에 미사용 연차를 적으면 그 값 우선). 여러 사업장을 한 번에 넣으려면 「🗂 조직 설정 › 👥 인원 일괄 업로드」의 「연차사용」 시트를 쓰세요.</p>
+  </div></div>`;
+}
+function bindUCLeave(host, s, ym) {
+  const sv = host.querySelector('#luSave');
+  if (sv) sv.onclick = () => {
+    const L = wkOf(s.key).map(w => { const n = host.querySelector(`[data-lun="${w.id}"]`), b = host.querySelector(`[data-lus="${w.id}"]`); if (!n) return w;
+      const nv = numV(n.value), bv = numV(b ? b.value : ''), rest = luOf(w).filter(x => !(x.ym === ym && !x.d));
+      return Object.assign({}, w, { lu: nv || bv ? rest.concat([{ k: uid(), ym, n: nv, sub: bv }]) : rest }); });
+    wkSave(s, L);
+  };
+  host.querySelectorAll('[data-lud]').forEach(b => b.onclick = () => luEdit(s, ym, b.dataset.lud));
+}
+function luEdit(s, ym, wid) {
+  const w = wkOf(s.key).find(x => x.id === wid); if (!w) return;
+  const H = luOf(w).slice().sort((a, b) => String(b.d || b.ym).localeCompare(String(a.d || a.ym)));
+  openModal(`<h2>📅 연차 사용 — ${esc(w.name)}</h2><div class="sub">사용일 · 일수(반차 0.5) · 대근비(대체근무가 있었으면)</div>
+    <div class="grid2"><div class="field"><label>사용일</label><input type="date" id="lD" value="${ym}-01"></div><div class="field"><label>일수</label><select id="lN"><option value="1">1일</option><option value="0.5">0.5일(반차)</option><option value="2">2일</option><option value="3">3일</option></select></div>
+    <div class="field"><label>대근비(원, 없으면 0)</label>${numIn('lS', '')}</div><div class="field"><label>메모</label><input id="lM" placeholder="예: 여름휴가"></div></div>
+    ${H.length ? `<div class="tblw" style="margin-top:6px;max-height:260px;overflow:auto"><table class="t"><thead><tr><th>사용일</th><th>일수</th><th>대근비</th><th>메모</th><th></th></tr></thead><tbody>${H.map(x => `<tr><td class="c">${x.d ? x.d.replace(/-/g, '.') : (x.ym || '').replace('-', '.') + '(월 합계)'}</td><td class="n">${nf(+x.n, 1)}</td><td class="n">${won(+x.sub || 0)}</td><td class="mini">${esc(x.memo || '')}</td><td><button class="btn sm" data-lk="${x.k}">🗑</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="lOk">추가 · 다시 계산</button></div>`, md => {
+    bindNums(md); md.querySelector('[data-x]').onclick = closeModal;
+    const put = lu => { closeModal(); wkSave(s, wkOf(s.key).map(x => x.id === wid ? Object.assign({}, x, { lu }) : x)); };
+    md.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => put(luOf(w).filter(x => x.k !== b.dataset.lk)));
+    md.querySelector('#lOk').onclick = () => { const d = md.querySelector('#lD').value; if (!d) return toast('사용일을 넣으세요');
+      put(luOf(w).filter(x => !(x.ym === d.slice(0, 7) && !x.d)).concat([{ k: uid(), d, ym: d.slice(0, 7), n: +md.querySelector('#lN').value, sub: numV(md.querySelector('#lS').value), memo: md.querySelector('#lM').value.trim() }])); };
   });
 }
 function wkEdit(s, w) {
@@ -6461,6 +6527,140 @@ function bindUCRate(host, re) {
       const B = CO_BASE[c]; if (old.id || r.empSize !== B.empSize || r.indBase !== B.indBase || !!r.disOk !== !!B.disOk) putRec('co', r); });
     CALC.clear(); ucSyncAll(); toast('요율을 저장했습니다 — 단가표가 있는 사업장 손익을 다시 계산했습니다', 3600); renderHeroStats(); re();
   };
+}
+
+/* =====================================================================
+ * S-Tec Profit Management System — 👥 인원 일괄 업로드(전 사업장)
+ *  · 「인원」 시트: 사업장 · 성명 · 직책 · 생년월일 · 입사일 · 퇴사일 · 보수월액 · 고용보험(65세 이후 입사자 계속가입) · 미사용연차
+ *  · 「연차사용」 시트: 사업장 · 성명 · (생년월일) · 사용일 · 일수 · 대근비 · 메모
+ *  → 사업장 이름으로 찾아 각 사업장 근무자 명부에 넣고 손익 다시 계산
+ * Designed & Developed by Rat Rae Choi
+ * ===================================================================== */
+const BK_SITE_RE = /사업장|현장|근무지|배치처|고객사|사업소/;
+const bkNorm = s => String(s || '').replace(/\s|\(주\)|㈜|주식회사|\(유\)|[·.\-_]/g, '').toLowerCase();
+function bkPool() { return Object.values(SITE).filter(s => !siteRO(s.key)); }
+function bkSiteOf(name, pool) {
+  const n = bkNorm(name); if (!n) return null;
+  let f = pool.filter(s => bkNorm(s.name) === n); if (f.length === 1) return f[0];
+  f = pool.filter(s => { const m = bkNorm(s.name); return m.includes(n) || n.includes(m); }); return f.length === 1 ? f[0] : null;
+}
+/* 머리줄 찾기 — 정규식 목록 [키, 정규식], 필수 키 */
+function bkHead(G, cols, need) {
+  for (let i = 0; i < Math.min(G.length, 15); i++) {
+    const m = {}; (G[i] || []).forEach((v, c) => { if (typeof v !== 'string') return; const s = v.replace(/\s/g, ''); cols.some(([k, re]) => { if (m[k] == null && re.test(s)) { m[k] = c; return true; } return false; }); });
+    if (need.every(k => m[k] != null)) return { hr: i, map: m };
+  }
+  return null;
+}
+function bkParseRoster(grid) {
+  const G = (grid || []).map(r => r || []), H = bkHead(G, [['site', BK_SITE_RE]].concat(WK_COLS), ['site', 'name']);
+  if (!H || (H.map.birth == null && H.map.hire == null)) return null;
+  const { hr, map } = H, rows = [];
+  for (let i = hr + 1; i < G.length; i++) {
+    const r = G[i], name = String(r[map.name] ?? '').trim(), site = String(r[map.site] ?? '').trim(); if (!name || /합계|소계|^예\)/.test(name)) continue;
+    const w = { id: uid(), name, birth: map.birth != null ? toIsoDate(r[map.birth]) : '', hire: map.hire != null ? toIsoDate(r[map.hire]) : '', quit: map.quit != null ? toIsoDate(r[map.quit]) : '', pay: map.pay != null ? numOf(r[map.pay]) || '' : '', role: map.role != null ? String(r[map.role] ?? '').trim() : '' };
+    if (map.emp65 != null) { const v = String(r[map.emp65] ?? '').trim(); if (/^(x|n|no|아니오?|미가입|비가입|0|false|제외|해당\s*없음)$|미가입|비가입|제외|상실/i.test(v)) w.emp65 = false; else if (/^(o|y|yes|예|1|true|●|○|v|✓|✔)$|계속|가입|승계|유지/i.test(v)) w.emp65 = true; }
+    if (map.unused != null) { const v = numOf(r[map.unused]); if (v != null) w.unused = v; }
+    if (!w.hire && !w.birth) continue;
+    rows.push({ row: i + 1, site, w });
+  }
+  return rows;
+}
+function bkParseLeave(grid) {
+  const G = (grid || []).map(r => r || []);
+  const H = bkHead(G, [['site', BK_SITE_RE], ['name', /성명|이름|근무자/], ['birth', /생년월일|생일/], ['n', /일수|사용량/], ['d', /사용일|사용일자|휴가일|일자|날짜|사용월/], ['sub', /대근|대체근무/], ['memo', /메모|비고|사유/]], ['site', 'name', 'd']);
+  if (!H || H.map.n == null) return null; const { hr, map } = H, rows = [];
+  for (let i = hr + 1; i < G.length; i++) {
+    const r = G[i], name = String(r[map.name] ?? '').trim(), site = String(r[map.site] ?? '').trim(); if (!name || /^예\)/.test(name)) continue;
+    const raw = r[map.d]; let d = toIsoDate(raw), ym = d ? d.slice(0, 7) : ''; if (!d) { const m = /^(\d{4})\s*[-./년]\s*(\d{1,2})/.exec(String(raw ?? '')); if (m) ym = `${m[1]}-${pad(+m[2])}`; }
+    if (!ym) continue;
+    const n = map.n != null ? numOf(r[map.n]) : 1;
+    rows.push({ row: i + 1, site, name, birth: map.birth != null ? toIsoDate(r[map.birth]) : '', e: { k: uid(), d: d || undefined, ym, n: n == null ? 1 : n, sub: map.sub != null ? numOf(r[map.sub]) || 0 : 0, memo: map.memo != null ? String(r[map.memo] ?? '').trim() : '' } });
+  }
+  return rows;
+}
+async function bkUpload(file, done) {
+  busy(true, '인원 파일 읽는 중…');
+  let sh; try { sh = await fileToSheets(file); } catch (e) { busy(false); return toast('파일을 읽지 못했습니다: ' + e.message, 5000); } busy(false);
+  let R = [], L = []; sh.forEach(x => { const b = bkParseLeave(x.grid); if (b && b.length) { L = L.concat(b); return; } const a = bkParseRoster(x.grid); if (a && a.length) R = R.concat(a); });
+  if (!R.length && !L.length) return toast('「사업장 · 성명 · 생년월일 · 입사일」 머리줄이 있는 시트를 찾지 못했습니다 — 「📥 업로드 양식 받기」 양식을 쓰세요', 6000);
+  const pool = bkPool(), by = {}, miss = [];
+  R.forEach(x => { const s = bkSiteOf(x.site, pool); if (!s) return miss.push(`${x.row}행 ${x.site || '(사업장 없음)'} · ${x.w.name}`); (by[s.key] = by[s.key] || { s, ws: [], lv: [] }).ws.push(x.w); });
+  L.forEach(x => { const s = bkSiteOf(x.site, pool); if (!s) return miss.push(`연차 ${x.row}행 ${x.site || '(사업장 없음)'} · ${x.name}`); (by[s.key] = by[s.key] || { s, ws: [], lv: [] }).lv.push(x); });
+  const P = Object.values(by).sort((a, b) => a.s.name.localeCompare(b.s.name, 'ko'));
+  openModal(`<h2>👥 인원 일괄 업로드 확인</h2><div class="sub">${esc(file.name)} — 인원 ${R.length}명 · 연차 사용 ${L.length}건 · 사업장 ${P.length}곳</div>
+    <div class="tblw" style="max-height:46vh"><table class="t"><thead><tr><th>사업장</th><th>기존 명부</th><th>올린 인원</th><th>그중 새 사람</th><th>연차 사용</th><th>단가표</th></tr></thead><tbody>
+    ${P.map(x => { const old = wkOf(x.s.key), nw = x.ws.filter(w => !old.some(o => o.name === w.name && (!o.birth || !w.birth || o.birth === w.birth))).length;
+      return `<tr><td><b>${esc(x.s.name)}</b></td><td class="n">${old.length}명</td><td class="n">${x.ws.length}명</td><td class="n">${nw}명</td><td class="n">${x.lv.length}건</td><td class="c">${upList(x.s.key).length ? '있음' : '<span class="mini">없음(손익은 단가표를 넣은 뒤)</span>'}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${miss.length ? `<div class="sbn" style="margin-top:8px">⚠ 사업장 이름을 찾지 못한 ${miss.length}줄은 건너뜁니다(사업장 이름을 「사업장 목록」 시트와 똑같이 적으세요)<br><span class="mini">${esc(miss.slice(0, 12).join(' · '))}${miss.length > 12 ? ` 외 ${miss.length - 12}줄` : ''}</span></div>` : ''}
+    <div class="field" style="margin-top:8px"><label>기존 명부 처리</label><select id="bkMode"><option value="merge">합치기 — 같은 사람(이름 + 생년월일)은 고치고 새 사람은 추가(올리지 않은 사람은 그대로)</option><option value="replace">바꾸기 — 올린 사업장은 올린 명단으로 교체(연차 사용 기록은 이어받음)</option></select></div>
+    <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="bkOk" ${P.length ? '' : 'disabled'}>💾 ${P.length}개 사업장에 반영 · 손익 다시 계산</button></div>`, md => {
+    md.querySelector('[data-x]').onclick = closeModal;
+    md.querySelector('#bkOk').onclick = () => {
+      const mode = md.querySelector('#bkMode').value; let nW = 0, nL = 0, nS = 0, noW = 0;
+      busy(true, '사업장 명부 반영 중…');
+      P.forEach(({ s, ws, lv }) => {
+        const old = wkOf(s.key), same = (a, b) => a.name === b.name && (!a.birth || !b.birth || a.birth === b.birth);
+        let list;
+        if (!ws.length) list = old.slice();
+        else if (mode === 'replace') list = ws.map(w => { const o = old.find(x => same(x, w)); return o ? Object.assign({}, w, { id: o.id, lu: o.lu }) : w; });
+        else { list = old.slice(); ws.forEach(w => { const i = list.findIndex(x => same(x, w)); if (i >= 0) list[i] = Object.assign({}, list[i], Object.fromEntries(Object.entries(w).filter(([k, v]) => k !== 'id' && v !== '' && v != null))); else list.push(w); }); }
+        nW += ws.length;
+        lv.forEach(x => { const i = list.findIndex(w => same(w, { name: x.name, birth: x.birth })); if (i < 0) { noW++; return; }
+          const lu = (list[i].lu || []).filter(y => !(x.e.d ? y.d === x.e.d : (y.ym === x.e.ym && !y.d)) && !(x.e.d && y.ym === x.e.ym && !y.d)); list[i] = Object.assign({}, list[i], { lu: lu.concat([x.e]) }); nL++; });
+        const r = { id: 'wk_' + s.key, site: s.key, list }; if (s.sample) r.sample = true; putRec('wk', r); nS++;
+      });
+      CALC.clear(); P.forEach(({ s }) => ucSyncSite(s.key)); busy(false); closeModal();
+      toast(`${nS}개 사업장 명부 반영 — 인원 ${nW}명 · 연차 사용 ${nL}건${noW ? ` · 명부에 없는 사람의 연차 ${noW}건 건너뜀` : ''}`, 5200); renderHeroStats(); if (done) done();
+    };
+  }, true);
+}
+/* 업로드 양식 — 작성 방법 · 인원 · 연차사용 · 사업장 목록(드롭다운) / 현재 명부로 채우기 */
+async function bkTemplate(fill) {
+  busy(true, '업로드 양식 만드는 중…');
+  try {
+    const wb = new ExcelJS.Workbook(), sites = bkPool().sort((a, b) => a.name.localeCompare(b.name, 'ko')), F = { name: W_FONT, size: 10 };
+    const head = (ws, H, W, fillc) => { const r = ws.getRow(1); H.forEach((h, i) => { const c = r.getCell(i + 1); c.value = h; c.font = { name: W_FONT, size: 10, bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillc } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; ws.getColumn(i + 1).width = W[i]; }); r.height = 34; ws.views = [{ state: 'frozen', ySplit: 1 }]; };
+    const g = wb.addWorksheet('작성 방법'); g.getColumn(1).width = 110;
+    [['👥 인원 일괄 업로드 양식 — S-Tec Profit Management System', 14, true], [`만든 날 ${today()} · 사업장 ${sites.length}곳`, 10],
+     ['', 10], ['1. 「인원」 시트에 한 줄에 한 사람씩 적습니다. 사업장 칸은 목록에서 고르거나 「사업장 목록」 시트의 이름과 똑같이 적습니다.', 10],
+     ['2. 필수: 사업장 · 성명 · 생년월일 · 입사일. 날짜는 2027-01-02 처럼(엑셀 날짜 · 1965.03.04 · 650304 도 됩니다).', 10],
+     ['3. 직책에 경비 · 미화 · 주차 · 관리(시설 · 기전)를 넣으면 직종별 산재요율이 적용됩니다. 비우면 사업장 업종을 씁니다.', 10],
+     ['4. 생년월일로 만 60세 이상 국민연금 제외, 65세 이후 입사자 실업급여 제외를 자동 계산합니다. 65세 전부터 일하던 사람(고용승계)이 계속 가입하면 「고용보험」 칸에 「계속가입」(또는 O)을 적습니다.', 10],
+     ['5. 보수월액은 선택 — 비우면 단가표 1인 평균으로 1일 통상임금을 계산합니다. 미사용연차는 1년 이상 근무 후 퇴사한 사람만(비우면 연차 사용 기록으로 계산).', 10],
+     ['6. 「연차사용」 시트: 연차를 쓴 날마다 한 줄(사용일 · 일수 0.5/1 · 대근비). 날짜를 모르면 사용일에 2027-03 처럼 월만 적고 일수에 그 달 합계를 적습니다.', 10],
+     ['7. 프로그램 「🗂 조직 설정 › 👥 인원 일괄 업로드 › 📤 인원 파일 올리기」로 올리면 확인 창에서 사업장별 인원을 보고 반영합니다(합치기 / 바꾸기 선택).', 10],
+     ['', 10], ['※ 주민등록번호 · 계좌번호 등은 적지 마세요(생년월일만 필요). 이 파일은 회사 내부 자료입니다.', 10]].forEach(([t, sz, b], i) => { const c = g.getCell(i + 1, 1); c.value = t; c.font = { name: W_FONT, size: sz, bold: !!b }; c.alignment = { wrapText: true, vertical: 'top' }; });
+    const w1 = wb.addWorksheet('인원'); head(w1, ['사업장', '성명', '직책(경비·미화·주차·관리)', '생년월일', '입사일', '퇴사일', '보수월액(선택)', '고용보험(65세 이후 입사자 계속가입)', '미사용연차(1년 이상 퇴사자)'], [26, 12, 16, 13, 13, 13, 14, 20, 16], 'FF0B1F8A');
+    const w2 = wb.addWorksheet('연차사용'); head(w2, ['사업장', '성명', '생년월일(동명이인일 때)', '사용일', '일수', '대근비(원)', '메모'], [26, 12, 16, 13, 8, 14, 30], 'FF1B7A34');
+    const w3 = wb.addWorksheet('사업장 목록'); head(w3, ['사업장', '소속', '현재 명부'], [30, 24, 12], 'FF0E7C86');
+    sites.forEach((s, i) => { const r = w3.getRow(i + 2); r.values = [s.name, brOf(s), wkOf(s.key).length]; r.font = F; });
+    let r1 = 2, r2 = 2; const dcell = (ws, r, cols) => cols.forEach(c => { ws.getCell(r, c).numFmt = 'yyyy-mm-dd'; });
+    const dt = s => { const d = parseD(s); return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null; };
+    if (fill) sites.forEach(s => wkOf(s.key).forEach(w => { w1.getRow(r1).values = [s.name, w.name, w.role || '', dt(w.birth), dt(w.hire), dt(w.quit), +w.pay || null, w.emp65 === true ? '계속가입' : w.emp65 === false ? '미가입' : '', w.unused ?? null]; dcell(w1, r1, [4, 5, 6]); r1++;
+      luOf(w).forEach(x => { w2.getRow(r2).values = [s.name, w.name, dt(w.birth), x.d ? dt(x.d) : x.ym, +x.n, +x.sub || null, x.memo || '']; if (x.d) dcell(w2, r2, [3, 4]); else dcell(w2, r2, [3]); r2++; }); }));
+    if (r1 === 2) { const ex = sites[0] ? sites[0].name : '예시 사업장'; [[ex, '예)홍길동', '경비 반장', dt('1962-04-12'), dt('2019-03-01'), null, null, '', null], [ex, '예)김미화', '미화', dt('1960-11-03'), dt('2026-02-01'), null, null, '', null], [ex, '예)박주차', '주차', dt('1959-07-20'), dt('2025-06-01'), null, null, '계속가입', null]].forEach(v => { w1.getRow(r1).values = v; w1.getRow(r1).font = { name: W_FONT, size: 10, italic: true, color: { argb: 'FF8A8A8A' } }; dcell(w1, r1, [4, 5, 6]); r1++; }); }
+    if (r2 === 2) { const ex = sites[0] ? sites[0].name : '예시 사업장'; [[ex, '예)홍길동', null, dt('2027-03-15'), 1, 0, '개인 휴가'], [ex, '예)김미화', null, dt('2027-03-20'), 0.5, 0, '반차'], [ex, '예)박주차', null, '2027-04', 2, 120000, '4월 합계 · 대근 1일']].forEach(v => { w2.getRow(r2).values = v; w2.getRow(r2).font = { name: W_FONT, size: 10, italic: true, color: { argb: 'FF8A8A8A' } }; dcell(w2, r2, [3]); if (v[3] instanceof Date) dcell(w2, r2, [4]); r2++; }); }
+    const N = Math.max(2, sites.length + 1), dv = { type: 'list', allowBlank: true, formulae: [`'사업장 목록'!$A$2:$A$${N}`], showErrorMessage: false };
+    for (let i = 2; i <= 1500; i++) { w1.getCell(i, 1).dataValidation = dv; w2.getCell(i, 1).dataValidation = dv; w1.getCell(i, 8).dataValidation = { type: 'list', allowBlank: true, formulae: ['"계속가입,미가입"'] }; }
+    [w1, w2].forEach(ws => ws.eachRow((row, i) => { if (i > 1) row.eachCell(c => { if (!c.font || !c.font.italic) c.font = F; }); }));
+    await xlSave(wb, `${fileStamp()}_인원업로드양식${fill ? '_현재명부' : ''}.xlsx`);
+  } catch (e) { console.error(e); toast('양식을 만들지 못했습니다: ' + e.message); } finally { busy(false); }
+}
+function bkCardHtml() {
+  const S = Object.values(SITE), n = S.reduce((a, s) => a + wkOf(s.key).length, 0), has = S.filter(s => wkOf(s.key).length).length;
+  return `<div class="card" style="--c:#0E7C86"><h2>👥 인원 일괄 업로드 — 전 사업장 <span class="r">사업장 · 성명 · 직책 · 생년월일 · 입사일 … 한 파일로 모든 사업장 명부 · 연차 사용 반영</span></h2><div class="body">
+    <p class="mini" style="margin:0 0 8px">지금 명부 ${n}명 · ${has}/${S.length}개 사업장</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="bkT">📥 업로드 양식 받기(빈 양식)</button><button class="btn sm" id="bkTF">📥 현재 명부로 채운 양식 받기</button><label class="btn sm pri" style="cursor:pointer">📤 인원 파일 올리기<input type="file" id="bkF" accept=".xlsx,.xlsm,.xls,.ods,.csv" hidden></label></div>
+    <p class="hint">양식의 「인원」 시트는 사업장별 근무자 명부(4대보험 나이 · 직종별 산재 · 연차 · 퇴사 환입), 「연차사용」 시트는 근무자별 연차 사용일(연차 소진 손익개선 · 대근비)입니다. 올리면 사업장별 인원을 확인한 뒤 「합치기」 또는 「바꾸기」로 반영하고, 단가표가 있는 사업장은 손익을 바로 다시 계산합니다.</p>
+  </div></div>`;
+}
+function bindBK(host, re) {
+  const q = x => host.querySelector(x);
+  if (q('#bkT')) q('#bkT').onclick = () => bkTemplate(false);
+  if (q('#bkTF')) q('#bkTF').onclick = () => bkTemplate(true);
+  if (q('#bkF')) q('#bkF').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) bkUpload(f, re); };
 }
 
 /* =====================================================================
@@ -6694,6 +6894,7 @@ RENDER.ous = function renderOus() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><select id="ouMy" style="min-width:320px">${unitOptions(uKey(mu))}</select><button class="btn pri" id="ouMySave">💾 저장</button></div>
     <p class="hint">회사 · 본부 · 지사는 통합관리 시스템 「회사 · 조직」 표를 따릅니다(사업장 소속은 「⚙ 설정 › 사업장 정보」). 권역 · 기타 지정은 아래에서 직접 만듭니다.</p>
   </div></div>
+  ${bkCardHtml()}
   <div class="card" style="--c:#0E7C86"><h2>🗺 권역 <span class="r">지사 아래 사업장을 지역별로 묶음 — 예: 울산 권역 · 부산 권역</span></h2><div class="body">
     <div class="mrow" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm pri" data-gn="zone">➕ 권역 만들기</button></div>${grpTable('zone')}
   </div></div>
@@ -6701,7 +6902,7 @@ RENDER.ous = function renderOus() {
     <div class="mrow" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm pri" data-gn="etc">➕ 기타 지정 만들기</button></div>${grpTable('etc')}
   </div></div>
   ${ucRateHtml()}`;
-  bindUCRate(host, RENDER.ous);
+  bindUCRate(host, RENDER.ous); bindBK(host, RENDER.ous);
   $('#ouMySave').onclick = () => { UI.myUnit = $('#ouMy').value; saveUI(); OGV.u = null; renderHeroStats(); toast(`내 관리 조직: ${uName(myUnit())}`); RENDER.ous(); };
   host.querySelectorAll('[data-gn]').forEach(b => b.onclick = () => grpEdit(null, b.dataset.gn));
   host.querySelectorAll('[data-ge]').forEach(b => b.onclick = () => grpEdit(PF.grp[b.dataset.ge]));
@@ -6981,6 +7182,8 @@ function loadDemo() {
   const endD = ymEnd(end);
   wk('xdemo1', [['예시 김조장', '조장', ago(63, 2), ago(6, 1)], ['예시 이대원', '대원', ago(58, 5), ago(3, 4)], ['예시 박대원', '대원', ago(67, 1), ago(1, 3)], ['예시 최대원', '대원', ago(61, 8), ago(2, 0)], ['예시 정대원', '대원', ago(45, 3), ago(0, 7), endD.slice(0, 8) + '20'], ['예시 한대원', '대원', ago(52, 9), ago(0, 3)]]);
   wk('xdemo4', [['예시 오반장', '반장', ago(64, 0), ago(8, 2)], ['예시 유반장', '반장', ago(59, 6), ago(4, 6)], ['예시 강요원', '요원', ago(66, 4), ago(0, 10)], ['예시 조요원', '요원', ago(62, 7), ago(5, 0)], ['예시 윤요원', '요원', ago(48, 2), ago(1, 9)], ['예시 장요원', '요원', ago(57, 11), ago(2, 6)], ['예시 임요원', '요원', ago(66, 0), ago(0, 5), null, true], ['예시 신요원', '요원', ago(39, 1), ago(0, 2)]]);
+  /* 예시 연차 사용 기록 */
+  { const W = PF.wk.wk_xdemo1 && PF.wk.wk_xdemo1.list; if (W && W.length) { const y = end.slice(0, 4); W[0].lu = [{ k: uid(), d: `${y}-05-12`, ym: `${y}-05`, n: 1, sub: 0, memo: '개인 휴가' }, { k: uid(), d: `${end}-07`, ym: end, n: 1, sub: 0, memo: '예시' }]; if (W[1]) W[1].lu = [{ k: uid(), ym: end, n: 1.5, sub: 95000, memo: '예시 · 대근 1일' }]; } }
   PF.ua[uaId('xdemo1', end)] = { id: uaId('xdemo1', end), kind: 'ua', site: 'xdemo1', ym: end, heads: '', revAdj: 0, ev: { leaveUse: 2 }, over: {}, extra: [{ n: '정기보수 셧다운 추가근무(예시)', k: 'ot', amt: 320000, bill: 480000 }], gains: [{ n: '고령자 고용지원금 귀속(예시)', g: 'dir', amt: 90000 }], memo: '예시', sample: true, at: now };
   /* 🗂 권역 · 기타 지정(예시) */
   PF.grp.grp_xdemo_z = { id: 'grp_xdemo_z', kind: 'grp', type: 'zone', name: '예시 울산 권역', parent: ou, sites: ['xdemo1', 'xdemo4'], sample: true, at: now };
@@ -7633,6 +7836,8 @@ const MANUAL = {
         { tip: '손익 자료가 없는 조직은 표에서 숨기고 개수만 알려 줍니다. 「사업장 n / m」은 손익 자료가 있는 사업장 / 소속 사업장입니다.' }] },
       { h: '조직 손익 ② — 월별 누계 · 보고서', key: ['1~12월 단가 · 원가 · 손익 · 손익률과 누계 손익 막대', '행을 누르면 그 달 기준으로 다시 계산', '보고서: 요약 · 주요 사항 · 월별 누계(그래프) · 단가표 항목별 원가 · 손익 변화 · 손익개선 원인별 · 단위별 합계 · 사업장별 · 부록(사업장별 항목 상세)', '엑셀: 월별 누계 · 단위별 · 사업장 상세 · 사업장 × 월 손익 · 항목별 원가 · 손익 · 개선 원인별 · 사업장 × 항목 시트', '「사업장별 항목 엑셀」(별도 파일): 맨 앞 「사업장 목록」 시트 + 사업장마다 시트 1장 — 각 시트는 「항목별 원가 · 손익」 시트와 같은 모양(기본급부터 경비 · 소모품 · 장비 · 보험까지, 원가 계 · 매출 · 관리손익). 목록의 사업장 이름을 누르면 그 시트로 이동'], imgs: [{ id: 'u_org2', cap: '월별 단가 · 원가 · 손익 누계' }], blocks: [
         { table: { head: ['보고서', '내용'], rows: [['📕 PDF · 📘 Word', '결재란 · 요약 · 주요 사항 · 월별 그래프와 누계 표 · 3. 단가표 항목별(기본급 · 연차 · 퇴직충당 · 4대보험 · 장애인부담금 … 단가표 원가 / 실제 원가 / 차이 / 이 달 차이 / 주요 원인) · 4. 손익개선 원인별(퇴직충당 환입 · 연차 소진 · 요율 · 나이 · 면제 항목 …) · 단위별 · 사업장별 · 부록 사업장별 항목 상세'], ['📙 PPT', '표지 · 요약 카드와 월별 누계 · 단위별 합계 · 사업장별(14곳씩 나눔)'], ['표 자료 엑셀', '월별 누계 · 단위별 합계 · 사업장 상세 · 사업장 × 월 손익(손익보고서가 아닌 원자료)']] } },
+        { tip: '🌴 연차 소진 관리 — 「🏢 사업장 손익」 근무자 명부 아래 카드. 근무자마다 연차 발생 · 사용(누계) · 잔여가 보이고, 이 달 사용 일수와 대근비를 적고 「💾 이 달 연차 사용 저장」을 누르면 1일 통상임금 × 일수가 「연차 소진」 손익개선으로, 대근비는 비용으로 들어갑니다. 「📅 날짜별」로 사용일을 하나씩 적을 수도 있고, 1년 이상 근무자가 퇴사하면 미사용 연차가 사용 기록으로 자동 계산됩니다.' },
+        { tip: '👥 인원 일괄 업로드 — 「🗂 조직 설정」 맨 위 카드. 「📥 업로드 양식 받기」로 받은 엑셀의 「인원」 시트(사업장 · 성명 · 직책 · 생년월일 · 입사일 · 퇴사일 · 보수월액 · 고용보험 계속가입 · 미사용연차)와 「연차사용」 시트(사업장 · 성명 · 사용일 · 일수 · 대근비)를 채워 「📤 인원 파일 올리기」. 사업장 이름으로 찾아 모든 사업장 명부에 한 번에 넣고(합치기 / 바꾸기) 손익을 다시 계산합니다. 「현재 명부로 채운 양식」을 받아 고쳐 올려도 됩니다.' },
         { tip: '💰 수당 조정 — 「🏢 사업장 손익」 단가표 아래 카드. 고정금(기본급 · 야간 · 연차 · 퇴직) 외의 직책수당 · 조정수당 · 만근수당 · 교통비 · 식대 등을 단가표와 다르게 줄 때 「✎ 조정」에서 적용 시작월 · 1인 실제 지급액 · 인원을 넣습니다(예: 직책수당 단가표 200,000원 × 1명 → 실제 150,000원). 그 달부터 계속 적용되고, 과세 수당은 차이만큼 4대보험 · 퇴직충당(1/12)도 함께 바뀝니다. 단가표에 없이 실제로만 주는 수당은 「➕ 단가표에 없는 수당 추가」. 보고서에는 「수당 조정」 원인으로 나옵니다.' },
         { tip: '장애인고용부담금처럼 단가표로 받지만 실제로 내지 않는 항목은 「🗂 조직 설정 › 회사별 요율」의 「장애인 의무고용 달성」(에스텍베스트는 기본 체크) 또는 단가표 확인 창의 「실제 원가 기준 = 실제 0원(면제)」으로 정합니다. 그러면 받는 금액 전부가 손익으로 잡히고, 보고서 원인별 표에 「면제 항목」으로 나옵니다. 매월 같은 금액만 드는 항목은 「고정 금액」을 고릅니다.' },
         { warn: '보고서는 회사 내부 자료입니다(원가 · 손익 포함). 고객사에 주지 마세요.' }] },

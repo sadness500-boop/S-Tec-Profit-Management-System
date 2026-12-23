@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.5.0 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v1.6.0 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.5.0.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v1.6.0.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -56,6 +56,11 @@
 - **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
 
 ## 변경 이력
+
+#### v1.6.0 — 연차 소진 관리 · 인원 일괄 업로드
+- 「🌴 연차 소진 관리」: 근무자별 연차 발생 · 사용 · 잔여, 이 달 사용 일수 · 대근비(또는 날짜별 기록) → 1일 통상임금 × 일수 손익개선, 대근비 비용
+- 1년 이상 퇴사자 연차 정산: 미사용 연차를 사용 기록으로 자동 계산
+- 「👥 인원 일괄 업로드」(조직 설정): 인원 · 연차사용 시트 양식(사업장 드롭다운, 현재 명부로 채우기), 사업장 이름으로 찾아 전 사업장 명부 반영(합치기 / 바꾸기)
 
 #### v1.5.0 — 수당 조정
 - 「💰 수당 조정」: 직책 · 조정 · 만근수당 · 교통비 · 식대 등 고정금 외 수당을 적용 시작월 · 1인 실제 지급액 × 인원으로 입력(변경 이력 · 해제), 단가표에 없는 수당 추가

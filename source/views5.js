@@ -33,8 +33,9 @@ RENDER.uc = function renderUC() {
   ${R ? ucCompareHtml(R) : ''}
   ${up ? ucMonthHtml(s.key, ym, R, ro) : ''}
   ${ucRosterHtml(s.key, ym, R, ro)}
+  ${wkOf(s.key).length ? ucLeaveHtml(s.key, ym, R, ro) : ''}
   ${up ? ucTrendHtml(s.key, ym) : ''}`;
-  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R); if (up && R) bindUCAdj(host, s, ym, up);
+  bindUCSeg(host); bindSiteBar(host, RENDER.uc); bindNums(host); bindUCSite(host, s, ym, up, R); if (up && R) bindUCAdj(host, s, ym, up); bindUCLeave(host, s, ym);
 };
 /* 사업장 손익 — 단가표 · 원가(기본) / 월 손익 직접 입력(단가표 없는 사업장) */
 function ucSeg(on) { return `<div class="subtabs">${[['uc', '📋 단가표 · 원가 (기본)'], ['site', '✍ 월 손익 직접 입력 (단가표 없는 사업장)']].map(([k, n]) => `<button data-um="${k}" aria-pressed="${on === k}">${n}</button>`).join('')}<button data-um="org">📊 소속 조직 합계 보기</button></div>`; }
@@ -268,7 +269,7 @@ function wkPreview(s, res, src) {
     <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="wkOk">💾 명부 저장 · 손익 반영</button></div>`, md => {
     md.querySelector('[data-x]').onclick = closeModal;
     md.querySelector('#wkOk').onclick = () => {
-      const mode = md.querySelector('#wkMode') ? md.querySelector('#wkMode').value : 'replace'; let L = res.list;
+      const mode = md.querySelector('#wkMode') ? md.querySelector('#wkMode').value : 'replace'; let L = res.list.map(w => { const o = old.find(x => x.name === w.name && (!x.birth || !w.birth || x.birth === w.birth)); return o && o.lu ? Object.assign({}, w, { lu: o.lu }) : w; });
       if (mode === 'merge') { L = old.slice(); res.list.forEach(w => { const i = L.findIndex(x => x.name === w.name && (!x.hire || !w.hire || x.hire === w.hire)); if (i >= 0) L[i] = Object.assign({}, L[i], Object.fromEntries(Object.entries(w).filter(([k, v]) => k !== 'id' && v !== '' && v != null))); else L.push(w); }); }
       closeModal(); wkSave(s, L);
     };
@@ -340,6 +341,54 @@ function adjEdit(s, ym, up, id) {
     if (q('#aNone')) q('#aNone').onclick = () => { const o = base(); if (!o) return; o.none = 1; save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
     q('#aOk').onclick = () => { const o = base(); if (!o) return; o.per = numV(q('#aP').value) || 0; o.cnt = +q('#aC').value || 0;
       save((rec.adj || []).filter(z => !(z.id === o.id && z.from === o.from)).concat([o]), o.from); };
+  });
+}
+/* =====================================================================
+ * 🌴 연차 소진 관리 — 근무자별 연차 사용(날짜 · 일수 · 대근비)을 적으면
+ *   1일 통상임금 × 일수만큼 「연차 소진」 손익개선, 대근비는 비용, 1년 이상 퇴사 정산의 미사용 연차도 자동
+ * ===================================================================== */
+function ucLeaveHtml(key, ym, R, ro) {
+  const L = wkOf(key).map(w => ({ w, S: leaveStat(w, ym) })).filter(x => x.S);
+  const ev = R ? R.ev.find(e => e.k === 'leaveUse' && /근무자/.test(e.n)) : null, sub = R ? R.ev.find(e => e.n === '연차 대근비(연차 사용자 대체근무)') : null;
+  const tot = L.reduce((a, x) => a + luMonth(x.w, ym).reduce((b, y) => b + (+y.n || 0), 0), 0);
+  return `<div class="card" style="--c:#1B7A34"><h2>🌴 연차 소진 관리 — ${ymLabel(ym)} <span class="r">근무자별 연차 사용 → 수당 미지급분 손익개선 · 잔여 연차 · 퇴사 정산 자동</span></h2><div class="body">
+    <div class="kpis" style="margin-bottom:8px"><div class="kpi" style="--c:#1B7A34"><small>이 달 연차 사용</small><b>${nf(tot, 1)}일</b><span>${L.filter(x => luMonth(x.w, ym).length).length}명</span></div>
+      <div class="kpi" style="--c:#E8750A"><small>손익개선(수당 미지급)</small><b>${ev ? '+' + man(-ev.amt) : '0'}</b><span>1일 통상임금 × 일수</span></div>
+      <div class="kpi" style="--c:#C0392B"><small>대근비</small><b>${sub ? '−' + man(sub.amt) : '0'}</b><span>대체근무가 있었던 날</span></div></div>
+    <div class="tblw"><table class="t" style="min-width:980px"><thead><tr><th>이름</th><th>연차 연도</th><th>발생</th><th>사용(누계)</th><th>잔여</th><th>${+ym.slice(5)}월 사용(일)</th><th>${+ym.slice(5)}월 대근비(원)</th><th></th></tr></thead><tbody>
+    ${L.map(({ w, S }) => { const M = luMonth(w, ym), n = M.reduce((a, y) => a + (+y.n || 0), 0), sb = M.reduce((a, y) => a + (+y.sub || 0), 0), dated = M.some(y => y.d);
+      return `<tr><td><b>${esc(w.name)}</b><span class="mini">${esc(w.role || '')}</span></td><td class="c mini">${S.st ? S.st.replace(/-/g, '.') + ' ~' : '-'}${S.m.y1 ? '<br>1년 미만(월 1일)' : ''}</td><td class="n">${nf(S.granted, 1)}일</td><td class="n">${nf(S.used, 1)}일</td><td class="n"><b style="color:${S.left < 0 ? '#C0392B' : 'inherit'}">${nf(S.left, 1)}일</b></td>
+        <td class="c">${dated || ro ? `${nf(n, 1)}일` : `<input data-lun="${w.id}" inputmode="decimal" value="${n || ''}" placeholder="0" style="width:70px;text-align:right">`}</td>
+        <td class="c">${dated || ro ? won(sb) : `<input data-lus="${w.id}" inputmode="decimal" value="${sb ? nf(sb) : ''}" placeholder="0" style="width:100px;text-align:right">`}</td>
+        <td style="white-space:nowrap">${ro ? '' : `<button class="btn sm" data-lud="${w.id}">📅 날짜별</button>`}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    ${ro ? '' : '<div class="mrow"><button class="btn pri" id="luSave">💾 이 달 연차 사용 저장 · 다시 계산</button></div>'}
+    <p class="hint">휴가로 쉰 날은 연차수당을 주지 않아도 되므로 1일 통상임금(보수월액 ÷ 209 × 8, 없으면 단가표 기준) × 일수가 손익개선으로 잡힙니다. 그날 대체근무(대근)를 썼다면 대근비를 넣으세요 — 비용으로 빠집니다. 「📅 날짜별」로 사용일을 하나씩 적으면 그 칸은 날짜 기록 합계로 바뀝니다. 1년 이상 근무자가 퇴사하면 미사용 연차 = 발생 − 사용 기록으로 정산이 자동 계산됩니다(명부에 미사용 연차를 적으면 그 값 우선). 여러 사업장을 한 번에 넣으려면 「🗂 조직 설정 › 👥 인원 일괄 업로드」의 「연차사용」 시트를 쓰세요.</p>
+  </div></div>`;
+}
+function bindUCLeave(host, s, ym) {
+  const sv = host.querySelector('#luSave');
+  if (sv) sv.onclick = () => {
+    const L = wkOf(s.key).map(w => { const n = host.querySelector(`[data-lun="${w.id}"]`), b = host.querySelector(`[data-lus="${w.id}"]`); if (!n) return w;
+      const nv = numV(n.value), bv = numV(b ? b.value : ''), rest = luOf(w).filter(x => !(x.ym === ym && !x.d));
+      return Object.assign({}, w, { lu: nv || bv ? rest.concat([{ k: uid(), ym, n: nv, sub: bv }]) : rest }); });
+    wkSave(s, L);
+  };
+  host.querySelectorAll('[data-lud]').forEach(b => b.onclick = () => luEdit(s, ym, b.dataset.lud));
+}
+function luEdit(s, ym, wid) {
+  const w = wkOf(s.key).find(x => x.id === wid); if (!w) return;
+  const H = luOf(w).slice().sort((a, b) => String(b.d || b.ym).localeCompare(String(a.d || a.ym)));
+  openModal(`<h2>📅 연차 사용 — ${esc(w.name)}</h2><div class="sub">사용일 · 일수(반차 0.5) · 대근비(대체근무가 있었으면)</div>
+    <div class="grid2"><div class="field"><label>사용일</label><input type="date" id="lD" value="${ym}-01"></div><div class="field"><label>일수</label><select id="lN"><option value="1">1일</option><option value="0.5">0.5일(반차)</option><option value="2">2일</option><option value="3">3일</option></select></div>
+    <div class="field"><label>대근비(원, 없으면 0)</label>${numIn('lS', '')}</div><div class="field"><label>메모</label><input id="lM" placeholder="예: 여름휴가"></div></div>
+    ${H.length ? `<div class="tblw" style="margin-top:6px;max-height:260px;overflow:auto"><table class="t"><thead><tr><th>사용일</th><th>일수</th><th>대근비</th><th>메모</th><th></th></tr></thead><tbody>${H.map(x => `<tr><td class="c">${x.d ? x.d.replace(/-/g, '.') : (x.ym || '').replace('-', '.') + '(월 합계)'}</td><td class="n">${nf(+x.n, 1)}</td><td class="n">${won(+x.sub || 0)}</td><td class="mini">${esc(x.memo || '')}</td><td><button class="btn sm" data-lk="${x.k}">🗑</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="lOk">추가 · 다시 계산</button></div>`, md => {
+    bindNums(md); md.querySelector('[data-x]').onclick = closeModal;
+    const put = lu => { closeModal(); wkSave(s, wkOf(s.key).map(x => x.id === wid ? Object.assign({}, x, { lu }) : x)); };
+    md.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => put(luOf(w).filter(x => x.k !== b.dataset.lk)));
+    md.querySelector('#lOk').onclick = () => { const d = md.querySelector('#lD').value; if (!d) return toast('사용일을 넣으세요');
+      put(luOf(w).filter(x => !(x.ym === d.slice(0, 7) && !x.d)).concat([{ k: uid(), d, ym: d.slice(0, 7), n: +md.querySelector('#lN').value, sub: numV(md.querySelector('#lS').value), memo: md.querySelector('#lM').value.trim() }])); };
   });
 }
 function wkEdit(s, w) {

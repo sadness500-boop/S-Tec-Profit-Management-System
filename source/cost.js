@@ -86,6 +86,19 @@ function workerMonth(w, ym) {
   return { w, frac, age, hireAge, pen, ui, t, days, annual, y1, quitIn: !!(quit && quit >= ms && quit <= me), hireIn: hire >= ms && hire <= me };
 }
 
+/* 연차 사용 기록(명부 근무자별 lu: [{k, ym, d?, n, sub, memo}]) */
+const luOf = w => (w && w.lu) || [];
+const luMonth = (w, ym) => luOf(w).filter(x => (x.ym || String(x.d || '').slice(0, 7)) === ym);
+/* 연차 연도(입사기념일 ~ 다음 기념일 전) — 그 달 기준 시작일 */
+function leaveYearStart(hire, ym) { const h = parseD(hire); if (!h) return null; const me = parseD(ymEnd(ym)); let y = me.getFullYear(); let st = new Date(y, h.getMonth(), h.getDate()); if (st > me) st = new Date(y - 1, h.getMonth(), h.getDate()); if (st < h) st = h; return isoD(st); }
+/* 근무자 연차 현황 — 발생 · 사용 · 잔여(그 달 말 기준) */
+function leaveStat(w, ym) {
+  const m = workerMonth(w, ym); if (!m) return null;
+  const st = leaveYearStart(w.hire, ym), me = ymEnd(ym), used = luOf(w).filter(x => { const d = x.d || ((x.ym || '') + '-15'); return d >= st && d <= me; }).reduce((a, x) => a + (+x.n || 0), 0);
+  const granted = m.y1 ? Math.min(11, Math.floor(monthsSpan(w.hire, me))) : m.annual;
+  return { m, st, granted, used, left: granted - used };
+}
+
 /* ---------- 사업장 × 월 — 계약 단가 vs 실제 적용원가 ---------- */
 function siteCost(key, ym) {
   const ck = 'uc|' + key + '|' + ym; if (CALC.has(ck)) return CALC.get(ck);
@@ -183,8 +196,8 @@ function siteCost(key, ym) {
     if (x.t < 12) retBack += retPH * x.t;
     else {   /* 1년 이상 퇴사 — 미사용 연차를 수당으로 받고 퇴사: 정산액 − 올해(마지막 입사기념일 이후) 쌓은 연차 충당 */
       const p = x.t - 12 * Math.floor(x.t / 12), granted = x.annual;
-      const un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : granted, acc = x.annual / 12 * p;
-      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? '(미입력 → 부여 ' + granted + '일 전부)' : ''} − 충당 ${nf(acc, 1)}일`);
+      const LS = luOf(x.w).length ? leaveStat(x.w, ym) : null, un = x.w.unused !== '' && x.w.unused != null ? +x.w.unused : LS ? Math.max(0, granted - LS.used) : granted, acc = x.annual / 12 * p;
+      settle += (un - acc) * dl; setN.push(`${x.w.name} 미사용 ${nf(un, 1)}일${x.w.unused === '' || x.w.unused == null ? (LS ? `(사용 기록 ${nf(LS.used, 1)}일 반영)` : '(미입력 → 부여 ' + granted + '일 전부)') : ''} − 충당 ${nf(acc, 1)}일`);
     }
   });
   const pick = (k, auto) => E[k] != null && E[k] !== '' ? { v: +E[k], m: true } : { v: auto, m: false };
@@ -192,6 +205,10 @@ function siteCost(key, ym) {
   if (rb.v) ev.push({ k: 'retBack', g: 'dir', n: '1년 미만 퇴사자 퇴직충당금 환입', amt: -rb.v, note: rb.m ? '✍ 수기' : `퇴사 ${quitters.filter(x => x.t < 12).length}명 · 근속개월 × 월 충당`, m: ['leg', 'retBack'], gain: 1 });
   if (lb.v) ev.push({ k: 'leaveBack', g: 'dir', n: '연차 충당 환입', amt: -lb.v, note: '✍ 수기', m: ['lab', 'legal'], gain: 1 });
   if (st.v) ev.push({ k: 'settle', g: 'dir', n: '1년 이상 퇴사자 연차 정산(수당 지급 − 쌓은 충당)', amt: st.v, note: st.m ? '✍ 수기' : setN.join(' · '), m: ['lab', 'legal'], gain: st.v < 0 ? 1 : 0 });
+  /* 연차 소진 — 명부 근무자별 사용 기록(1일 통상임금 × 일수, 대근비는 비용) */
+  { let d = 0, amt = 0, sub = 0; const who = []; W.forEach(x => { const L = luMonth(x.w, ym); if (!L.length) return; const n = L.reduce((a, y) => a + (+y.n || 0), 0), sb = L.reduce((a, y) => a + (+y.sub || 0), 0); d += n; amt += n * dayOf(x); sub += sb; who.push(`${x.w.name} ${nf(n, 1)}일`); });
+    if (d) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(d, 1)}일(근무자 ${who.length}명 · 수당 미지급)`, amt: -amt, note: who.slice(0, 6).join(' · ') + (who.length > 6 ? ` 외 ${who.length - 6}명` : '') + ' · 1일 통상임금 기준', m: ['lab', 'legal'], gain: 1 });
+    if (sub) ev.push({ k: 'extra', g: 'dir', n: '연차 대근비(연차 사용자 대체근무)', amt: sub, note: '연차 소진 기록의 대근비', m: ['lab', 'sub'] }); }
   const lu = +E.leaveUse || 0; if (lu) ev.push({ k: 'leaveUse', g: 'dir', n: `연차 소진 ${nf(lu, 1)}일(수당 미지급)`, amt: -lu * avgDaily, note: `1일 ${won(avgDaily)} 기준`, m: ['lab', 'legal'], gain: 1 });
   (ua.gains || []).forEach(x => { if (+x.amt) ev.push({ k: 'gain', g: x.g || 'dir', n: x.n || '기타 손익개선', amt: -Math.abs(+x.amt), note: '✍ 수기', m: ['leg', 'subsidy'], gain: 1, neg: true }); });
   (ua.extra || []).forEach(x => { if (+x.amt) ev.push({ k: 'extra', g: x.k === 'opx' ? 'ind' : 'dir', n: x.n || (x.k === 'sub' ? '대근 · 대체근무' : x.k === 'opx' ? '기타 비용' : '추가근무'), amt: +x.amt, note: (+x.bill ? `고객 청구 ${won(x.bill)}` : '청구 없음') + ' · ✍ 수기', m: x.k === 'sub' ? ['lab', 'sub'] : x.k === 'opx' ? ['opx', 'misc'] : ['lab', 'legal'], bill: +x.bill || 0 }); });

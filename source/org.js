@@ -229,6 +229,7 @@ RENDER.ous = function renderOus() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><select id="ouMy" style="min-width:320px">${unitOptions(uKey(mu))}</select><button class="btn pri" id="ouMySave">💾 저장</button></div>
     <p class="hint">회사 · 본부 · 지사는 통합관리 시스템 「회사 · 조직」 표를 따릅니다(사업장 소속은 「⚙ 설정 › 사업장 정보」). 권역 · 기타 지정은 아래에서 직접 만듭니다.</p>
   </div></div>
+  ${bkCardHtml()}
   <div class="card" style="--c:#0E7C86"><h2>🗺 권역 <span class="r">지사 아래 사업장을 지역별로 묶음 — 예: 울산 권역 · 부산 권역</span></h2><div class="body">
     <div class="mrow" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm pri" data-gn="zone">➕ 권역 만들기</button></div>${grpTable('zone')}
   </div></div>
@@ -236,7 +237,7 @@ RENDER.ous = function renderOus() {
     <div class="mrow" style="justify-content:flex-start;margin:0 0 8px"><button class="btn sm pri" data-gn="etc">➕ 기타 지정 만들기</button></div>${grpTable('etc')}
   </div></div>
   ${ucRateHtml()}`;
-  bindUCRate(host, RENDER.ous);
+  bindUCRate(host, RENDER.ous); bindBK(host, RENDER.ous);
   $('#ouMySave').onclick = () => { UI.myUnit = $('#ouMy').value; saveUI(); OGV.u = null; renderHeroStats(); toast(`내 관리 조직: ${uName(myUnit())}`); RENDER.ous(); };
   host.querySelectorAll('[data-gn]').forEach(b => b.onclick = () => grpEdit(null, b.dataset.gn));
   host.querySelectorAll('[data-ge]').forEach(b => b.onclick = () => grpEdit(PF.grp[b.dataset.ge]));
