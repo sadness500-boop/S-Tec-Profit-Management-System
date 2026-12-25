@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=2.0.2">
-<link rel="icon" href="icons/favicon-48.png?v=2.0.2">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.2">
+<link rel="manifest" href="manifest.webmanifest?v=2.0.3">
+<link rel="icon" href="icons/favicon-48.png?v=2.0.3">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.3">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3941,7 +3941,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v2.0.2',
+  version: 'v2.0.3',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -7248,8 +7248,10 @@ function ezPersonCost(key, y, tb, col, p, ym) {
   /* 경비 — 사업장 운영 기준(1인 월) → 회사 기준원가 → 계약 */
   tb.rows.filter(r => r.sec === 'exp').forEach(r => { const c = X.v(r), k = r.label, ov = cfg.exp[k]; let a = c;
     if (ov != null && ov !== '') a = c ? +ov : 0;
-    else if (STD && STD.head) { const nm = k.replace(/\s/g, ''), hit = Object.keys(STD_HEAD).filter(h => +STD.head[h] > 0 && STD_HEAD[h][1].test(nm)); if (hit.length && c) a = hit.reduce((s, h) => s + (+STD.head[h]), 0); }
+    else if (STD && STD.head) { const nm = k.replace(/\s/g, ''), hit = Object.keys(STD_HEAD).filter(h => +STD.head[h] > 0 && STD_HEAD[h][1].test(nm)); if (hit.length && (c || STD.add)) a = hit.reduce((s, h) => s + (+STD.head[h]), 0); }
     out[r.id] = a; });
+  /* 단가표에 없는 회사 기준원가(피복 · 교육 · 위험) — 받지 않는데 쓰는 돈 */
+  if (STD && STD.head && STD.add) Object.keys(STD_HEAD).filter(h => +STD.head[h] > 0 && !tb.rows.some(r => r.sec === 'exp' && STD_HEAD[h][1].test(r.label.replace(/\s/g, '')))).forEach(h => out['std_' + h] = +STD.head[h]);
   const direct = Object.values(out).reduce((a, x) => a + (+x || 0), 0);
   const daily = tongP * 8;
   return { rows: out, direct, tong: tongP, daily, note, age, hireAge, ret: tb.rows.filter(r => r.kind === 'ret').reduce((a, r) => a + out[r.id], 0), leave: tb.rows.filter(r => r.kind === 'leave').reduce((a, r) => a + out[r.id], 0), extra: ex };
@@ -7307,6 +7309,7 @@ function ezViewTable(R, V, ym) {
   /* 개인 추가 수당 */
   const xr = {}; ezPeople(key).filter(p => p.tb === tb.id && V.cols.some(c => c.c === p.col)).forEach(p => { const f = ezFrac(p, ym); (p.extra || []).forEach(x => { if (!+x.amt) return; const k = x.n; xr[k] = xr[k] || { n: k, by: {} }; xr[k].by[p.col] = (xr[k].by[p.col] || 0) + (+x.amt) * f; }); });
   Object.values(xr).forEach(x => rows.splice(rows.filter(z => z.r.sec === 'dir' && z.r.kind !== 'ret').length, 0, { r: { id: 'x:' + x.n, label: x.n + '(개인 추가)', kind: 'allow', sec: 'dir' }, c: cc.map(() => 0), o: cc.map(c => (x.by[c.col.c] || 0) / c.eff), cT: 0, oT: Object.values(x.by).reduce((a, v) => a + v, 0) }));
+  [...new Set(cc.flatMap(x => Object.keys(x.S.rows).filter(k => k.startsWith('std_'))))].forEach(k => { const h = k.slice(4); rows.push({ r: { id: k, label: `${STD_HEAD[h][0]}(기준원가)`, kind: 'std', sec: 'exp' }, c: cc.map(() => 0), o: cc.map(x => (x.S.rows[k] || 0) / x.eff), cT: 0, oT: cc.reduce((a, x) => a + (x.S.rows[k] || 0), 0) }); });
   const sum = (sec, f) => rows.filter(z => z.r.sec === sec).reduce((a, z) => a + f(z), 0);
   return { M, cc, rows, sum };
 }
@@ -7318,11 +7321,12 @@ function ezWhy(R, V, z) {
   if (r.kind === 'emp') return `계약 ${nf(r.rate, 2)}% → 실제 ${nf(RA.emp, 2)}%(실업 ${nf(RA.ui, 2)} + 안정 · 직능 ${nf(RA.stab, 2)})`;
   if (r.kind === 'ltc') return `계약 ${nf(r.rate, 2)}% → 실제 ${nf(RA.ltc, 2)}%`;
   if (r.kind === 'hea') return r.rate && Math.abs(r.rate - RA.hea) > 0.001 ? `${nf(r.rate, 3)}% → ${nf(RA.hea, 3)}%` : '보수 차이(수당 조정)';
-  if (['ind', 'wc', 'asb'].includes(r.kind)) return '직종별 회사 요율 · 보수 차이';
+  if (['ind', 'wc', 'asb'].includes(r.kind)) { const STD = coStd(co, R.y), J = STD && STD.job && STD.job[({ 보안: 'sec', 미화: 'cln', 시설: 'fac', 주차: 'prk' })[V.part] || 'sec']; return J && J[r.kind] != null ? `계약 ${nf(r.rate, 3)}% → 회사 기준원가 ${nf(+J[r.kind], 3)}%${r.kind === 'ind' ? '(임금채권 · 석면 줄이 없으면 합산)' : ''}` : '직종별 회사 요율 · 보수 차이'; }
   if (r.kind === 'allow') return '개인별 수당 조정';
   if (r.kind === 'hourly' || r.kind === 'leave') return '수당 조정에 따른 통상시급 차이';
   if (r.kind === 'ret') return '급여 · 연차 합계 ÷ 12';
   if (r.kind === 'dis') return '장애인 의무고용 달성(부담금 0)';
+  if (r.kind === 'std') return `단가표에 없음 — 회사 기준원가 1인 ${won(z.o.find(x => x) || 0)}`;
   if (r.sec === 'exp') { const o = V.cols.length ? z.o.find((x, i) => z.c[i]) : 0, c = z.c.find(x => x); return c ? `1인 ${won(c)} → ${won(o)}` : ''; }
   if (r.id && String(r.id).startsWith('x:')) return '단가표에 없는 개인 수당';
   return '인원 · 근무 기간 차이';
@@ -7341,7 +7345,7 @@ RENDER.easy = function renderEasy() {
   const s = SITE[EZ.key], key = EZ.key, y = EZ.y, ro = !s || siteRO(key), T = ezTabs(key, y), R = ezCalc(key, y), P = ezPeople(key);
   const opts = all.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(x => `<option value="${x.key}" ${x.key === key ? 'selected' : ''}>${esc(x.name)}${upList(x.key).some(u => u.ez) ? ' ✓' : ''}</option>`).join('');
   host.innerHTML = `
-  <div class="ezhead"><h2>🧾 사업장 손익</h2><span class="mini">① 계약단가표 올리기 → ② 인원(생년월일 · 수당 · 연차 · 입퇴사) → ③ 운영원가 · 월별 · 연간 관리손익 → 엑셀</span></div>
+  <div class="ezhead"><h2>🧾 사업장 손익</h2><span class="mini">① 계약단가표 → ② 원가 기준(회사 기준원가) → ③ 인원(생년월일 · 수당 · 연차 · 입퇴사) → ④ 운영원가 · 월별 · 연간 관리손익 → 엑셀</span></div>
   <div class="card ezbar" style="--c:#0B1F8A"><div class="body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <b style="font-size:15px">🏢 사업장</b><select id="ezS" style="min-width:260px">${opts}</select>
     <span class="pill" style="--c:#0E7C86">${esc(s ? brOf(s) : '')}</span>
@@ -7354,10 +7358,11 @@ RENDER.easy = function renderEasy() {
     </tbody></table></div>` : `<div class="empty" style="padding:22px">사업장 계약단가표(견적서) 엑셀을 올리세요 — 「2027 ○○ 보안」 「2027 ○○ 미화」처럼 직종별로 따로 있어도 되고, 관리 · 보안 · 미화가 한 시트에 있어도 됩니다.</div>`}
     ${ro ? '<p class="hint">👁 이 사업장은 보기만 할 수 있습니다.</p>' : `<div class="row" style="margin-top:8px;gap:6px"><label class="btn pri" style="cursor:pointer">📤 단가표 엑셀 올리기<input type="file" id="ezUp" accept=".xlsx,.xlsm,.xls" multiple hidden></label><span class="mini">한 사업장에 여러 장(보안 · 미화) 올려도 됩니다. 같은 직종 표를 다시 올리면 바꿉니다.</span></div>`}
   </div></div>
+  ${s ? ezStdHtml(key, y) : ''}
   ${T.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
   ${R ? ezResultHtml(R) : ''}
   ${T.length ? ezCfgHtml(key, y, R, ro) : ''}`;
-  bindEasy(host);
+  bindEasy(host); bindEzStd(host, key, y);
 };
 const ezStepHtml = (n, t, sub) => `<div class="ezstep"><span class="ezn">${n}</span><b>${t}</b><span class="mini">${esc(sub || '')}</span></div>`;
 function ezColOpts(T, sel) { return `<option value="">— 근무지 고르기 —</option>` + T.map(tb => tb.cols.map(c => `<option value="${tb.id}|${c.c}" ${sel === tb.id + '|' + c.c ? 'selected' : ''}>${esc(c.part)} · ${esc(c.label)}</option>`).join('')).join(''); }
@@ -7365,7 +7370,7 @@ function ezPeopleHtml(key, y, T, P, ro, R) {
   const me = `${y}-01-31`, colName = p => { const tb = T.find(t => t.id === p.tb), c = tb && tb.cols.find(x => x.c === p.col); return c ? `${c.part} · ${c.label}` : ''; };
   const place = T.map(tb => tb.cols.map(c => { const n = P.filter(p => p.tb === tb.id && p.col === c.c && (!p.quit || p.quit >= `${y}-01-01`)).length; return `<span class="pill" style="--c:${n === +c.heads ? '#1B7A34' : n ? '#E8750A' : '#8A8A8A'}">${esc(c.part)} ${esc(c.label)} ${n}/${nf(c.heads)}</span>`; }).join(' ')).join(' ');
   const L = P.slice().sort((a, b) => colName(a).localeCompare(colName(b), 'ko') || String(a.name).localeCompare(String(b.name), 'ko'));
-  return `${ezStepHtml(2, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동`)}
+  return `${ezStepHtml(3, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동`)}
   <div class="card" style="--c:#0E7C86"><div class="body">
     <div style="margin-bottom:8px;line-height:2">${place}</div>
     ${L.length ? `<div class="tblw" style="max-height:560px"><table class="t" style="min-width:1100px"><thead><tr><th>이름</th><th>근무지 · 직무</th><th>직책</th><th>생년월일(나이)</th><th>입사일</th><th>퇴사일</th><th>국민연금</th><th>고용보험</th><th>수당 조정</th><th>연차 사용</th><th></th></tr></thead><tbody>
@@ -7385,7 +7390,7 @@ function ezResultHtml(R) {
   const V = ezViews(R), Y = R.Y, M0 = R.months.find(m => m.ym === EZ.ym) || R.months[0];
   const k = (t, v, s, c) => `<div class="kpi" style="--c:${c}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
   const vt = V.map(v => ({ v, t: ezViewTable(R, v, EZ.ym) }));
-  return `${ezStepHtml(3, '운영원가 · 관리손익', '계약단가표와 같은 모양으로 실제 원가를 계산 — 월별 · 연간')}
+  return `${ezStepHtml(4, '운영원가 · 관리손익', '계약단가표와 같은 모양으로 실제 원가를 계산 — 월별 · 연간')}
   <div class="card" style="--c:#1B7A34"><div class="body">
     <div class="kpis">${k('견적금액(월)', man(M0.rev), `연 ${man(Y.rev)}`, '#0B1F8A')}${k('실제 직접원가(월)', man(M0.net), `연 ${man(Y.net)}`, '#C0392B')}${k('관리손익(월)', man(M0.prof), `${pct(M0.rate)} · ${+EZ.ym.slice(5)}월 기준`, '#1B7A34')}${k('관리손익(연)', man(Y.prof), `${pct(Y.rate)} · 연차소진 ${man(Y.lu)} · 퇴사 정산 ${man(Y.ret + Y.lvs)}`, '#E8750A')}</div>
     <div class="row" style="gap:6px;margin:10px 0;flex-wrap:wrap"><button class="btn pri" data-ezx1="s">📗 간소화 엑셀</button><button class="btn pri" data-ezx1="d">📗 요율반영 상세 엑셀</button><span class="mini" style="margin-left:auto">기준 월</span><select id="ezM">${R.months.map(m => `<option value="${m.ym}" ${m.ym === EZ.ym ? 'selected' : ''}>${+m.ym.slice(5)}월</option>`).join('')}</select></div>
@@ -7417,9 +7422,9 @@ function ezCfgHtml(key, y, R, ro) {
   const co = (ezUp(key, y) || {}).co || coNameOf(SITE[key]), RA = insRates(co, y), STD = coStd(co, y), cfg = ezCfg(key, y);
   const expRows = [...new Map(ezTabs(key, y).flatMap(tb => tb.rows.filter(r => r.sec === 'exp').map(r => [r.label, { r, tb }]))).values()];
   const stdOf = lab => { if (!STD || !STD.head) return null; const nm = lab.replace(/\s/g, ''), hit = Object.keys(STD_HEAD).filter(h => +STD.head[h] > 0 && STD_HEAD[h][1].test(nm)); return hit.length ? hit.reduce((a, h) => a + (+STD.head[h]), 0) : null; };
-  return `${ezStepHtml(4, '운영 기준', `${co} · ${y}년 요율 · 경비 1인 금액`)}
+  return `${ezStepHtml(5, '사업장 운영 기준', `${co} · ${y}년 · 이 사업장만 다른 경비 1인 금액`)}
   <div class="card" style="--c:#7A2E8E"><div class="body">
-    <p class="mini" style="margin:0 0 8px">4대보험(회사 부담) — 건강 ${nf(RA.hea, 3)}% · 장기요양 건보의 ${nf(RA.ltc, 2)}% · 국민연금 ${nf(RA.pen, 2)}%(만 60세 이상 제외) · 고용 ${nf(RA.emp, 2)}%(실업 ${nf(RA.ui, 2)} — 65세 이후 입사자 제외 + 안정 · 직능 ${nf(RA.stab, 2)}) · 산재 · 임금채권 · 석면 = ${STD && Object.keys(STD.job || {}).length ? '회사 기준원가 직종별' : '계약단가표 요율 그대로'}. 바꾸려면 「⚙ 설정」 회사별 요율 · 기준원가.</p>
+    <p class="mini" style="margin:0 0 8px">4대보험(회사 부담) — 건강 ${nf(RA.hea, 3)}% · 장기요양 건보의 ${nf(RA.ltc, 2)}% · 국민연금 ${nf(RA.pen, 2)}%(만 60세 이상 제외) · 고용 ${nf(RA.emp, 2)}%(실업 ${nf(RA.ui, 2)} — 65세 이후 입사자 제외 + 안정 · 직능 ${nf(RA.stab, 2)}) · 산재 · 임금채권 · 석면 = ${STD && Object.keys(STD.job || {}).length ? '회사 기준원가 직종별' : '계약단가표 요율 그대로'}. 바꾸려면 위 ② 원가 기준.</p>
     <div class="tblw"><table class="t" style="min-width:640px"><thead><tr><th>경비 항목</th><th>계약 1인 월(평균)</th><th>회사 기준원가</th><th>이 사업장 실제 1인 월</th></tr></thead><tbody>
       ${expRows.map(({ r, tb }) => { const cv = tb.cols.reduce((a, c) => a + (+r.vals[c.c] || 0) * (+c.heads || 0), 0) / (tb.cols.reduce((a, c) => a + (+c.heads || 0), 0) || 1), sv = stdOf(r.label);
         return `<tr><td>${esc(r.label)}</td><td class="n">${won(cv)}</td><td class="n">${sv != null ? won(sv) : '-'}</td><td class="c"><input data-ezexp="${esc(r.label)}" inputmode="decimal" value="${cfg.exp[r.label] != null && cfg.exp[r.label] !== '' ? nf(cfg.exp[r.label]) : ''}" placeholder="${sv != null ? '기준원가' : '계약대로'}" style="width:120px;text-align:right" ${ro ? 'disabled' : ''}></td></tr>`; }).join('')}
@@ -7568,6 +7573,125 @@ async function ezPeopleTemplate(key, y) {
   ws.columns.forEach((c, i) => c.width = i === 1 ? 30 : i < 7 ? 13 : i === 6 ? 18 : 11); ws.views = [{ state: 'frozen', xSplit: 1, ySplit: 1 }];
   const g = wb.addWorksheet('작성 방법'); g.getColumn(1).width = 100; ['성명 · 근무지(목록에서 고르기) · 직책 · 생년월일 · 입사일 · 퇴사일을 적습니다. 생년월일로 국민연금(만 60세 이상 제외) · 고용보험(65세 이후 입사자 실업급여 제외)을 자동 계산합니다.', '주황 칸 = 이 사업장 단가표의 수당(1인 월). 사람마다 실제로 주는 금액으로 고칩니다(같으면 그대로).', '초록 칸 = 그 달 쓴 연차 일수(반차 0.5). 연차를 쓴 날만큼 연차수당이 손익으로 바뀝니다.', '퇴사일을 넣으면 1년 미만 퇴사 퇴직충당금 미지급, 퇴사 연차 정산이 그 달 손익에 들어갑니다.', '주민등록번호는 적지 마세요(생년월일만).'].forEach((t, i) => { g.getCell(i + 1, 1).value = t; g.getCell(i + 1, 1).font = F; g.getCell(i + 1, 1).alignment = { wrapText: true }; });
   await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${y}_인원양식.xlsx`);
+}
+
+/* =====================================================================
+ * 🧾 간편 손익 — 회사 기준원가(실제 손익의 원가 근거)
+ *  · 회사가 배포하는 「○○○○년 4대보험 요율 및 원가반영(○○ 기준원가)」 PDF · 엑셀을 올리면
+ *    4대보험 회사 부담 요율, 직종별 산재 · 임금채권 · 석면, 1인 월 원가반영(피복 · 교육 · 위험)을 읽어
+ *    회사 기록(co_회사)에만 저장 — 공개 저장소에는 실제 값이 들어가지 않음
+ *  · 운영원가(실제) 계산은 이 값을 씀: ezPersonCost → insRates(over) · coStd(job · head)
+ * ===================================================================== */
+const EZ_STD_JOBS = [['sec', /경비|보안/], ['cln', /미화|청소/], ['fac', /관리|시설/], ['prk', /주차/]];
+const ezStdAdm = () => !window.STPF_AUTH || !STPF_AUTH.profile || isAdminUser();
+
+/* 파일 → 줄 글자 */
+async function ezStdLines(file) {
+  const ab = await file.arrayBuffer();
+  if (/\.pdf$/i.test(file.name)) {
+    const lib = await pdfjsLoad(), doc = await lib.getDocument({ data: new Uint8Array(ab), isEvalSupported: false }).promise, out = [];
+    for (let p = 1; p <= Math.min(doc.numPages, 10); p++) {
+      const tc = await (await doc.getPage(p)).getTextContent(), its = tc.items.filter(i => String(i.str || '').trim()).map(i => ({ s: String(i.str), x: i.transform[4], y: i.transform[5], w: i.width || 0 }));
+      its.sort((a, b) => b.y - a.y || a.x - b.x); let cur = null;
+      its.forEach(i => { if (!cur || Math.abs(cur.y - i.y) > 3) { cur = { y: i.y, t: [] }; out.push(cur); } cur.t.push(i); });
+    }
+    return out.map(r => r.t.sort((a, b) => a.x - b.x).map(t => t.s).join(' ').replace(/\s+/g, ' ').trim());
+  }
+  const sh = await fileToSheets(file); return sh.flatMap(s => (s.grid || s.rows || []).map(r => (r || []).filter(v => v != null && v !== '').map(v => typeof v === 'number' && v < 1 && v > 0 ? `${+(v * 100).toFixed(4)}%` : String(v)).join(' ')));
+}
+/* 줄 글자 → 기준원가 */
+function ezStdParse(lines, y0) {
+  const L = lines.map(s => s.replace(/(\d)\s+대보험/g, '$1대보험').replace(/(\d)\s+(년|%)/g, '$1$2').replace(/(\d)\s+(\d{3})(?!\d)/g, '$1$2'));
+  const T = L.join('\n'), pc = s => (s.match(/-?\d+(?:\.\d+)?%/g) || []).map(v => parseFloat(v));
+  const ym = T.match(/(20\d{2})\s*년\s*4\s*대보험/); const y = ym ? +ym[1] : y0;
+  const co = (Object.keys(CO_BASE).find(c => T.includes(c))) || '';
+  const src = (T.match(/(20\d{2})\s*년\s*4\s*대보험[^\n]*/) || [''])[0].trim(), at = (T.match(/(20\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*기준/) || []);
+  const o = { y, co, src: (src || `${y}년 기준원가`) + (at[0] ? ` · ${at[1]}.${pad(+at[2])}.${pad(+at[3])} 기준` : ''), rate: {}, job: {}, head: {}, found: [] };
+  /* 1. 4대보험 — 「2026 회사 | 2027 회사 | 변동 | 2027 근로자」 중 그 해 회사 */
+  const hd = L.filter(s => !/건강보험/.test(s)).map(s => [s, (s.match(/\d{4}년?\s*회사/g) || []).length]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).map(x => x[0])[0] || '', ys = [...hd.matchAll(/(\d{4})년?\s*회사/g)].map(m => +m[1]), ci = Math.max(0, ys.indexOf(y));
+  const rowP = re => { const s = L.find(x => re.test(x)); return s ? pc(s) : []; };
+  const hea = rowP(/^건강보험/), pen = rowP(/^국민연금/), emp = rowP(/^고용보험/);
+  if (hea.length) { o.rate.hea = hea[ci] != null ? hea[ci] : hea[0]; o.found.push('건강보험'); }
+  if (pen.length) { o.rate.pen = pen[ci] != null ? pen[ci] : pen[0]; o.found.push('국민연금'); }
+  const ltc = T.match(/장기요양보험료는\s*건강보험료의\s*(\d+(?:\.\d+)?)%/); if (ltc) { o.rate.ltc = +ltc[1]; o.found.push('장기요양'); }
+  const sp = T.match(/실업급여\s*(\d+(?:\.\d+)?)%\s*와\s*고용안정[^\d]*(\d+(?:\.\d+)?)%/); if (sp) { o.rate.ui = +sp[1]; o.rate.stab = +sp[2]; o.found.push('고용보험(실업 · 안정직능)'); }
+  else if (emp.length) { const e = emp[ci] != null ? emp[ci] : emp[0], w = emp[emp.length - 1]; o.rate.ui = w; o.rate.stab = +(e - w).toFixed(4); o.found.push('고용보험'); }
+  /* 2. 직종별 산재 — 「직종 일반+출퇴근 임금채권 석면 산재최종 …」 */
+  L.forEach(s => { const m = s.match(/^(경비|미화|관리|주차|보안|청소|시설)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?%|미적용|-)/); if (!m) return;
+    const j = (EZ_STD_JOBS.find(([, re]) => re.test(m[1])) || [])[0]; if (!j || o.job[j]) return;
+    o.job[j] = { ind: +m[2], wc: +m[3], asb: /%/.test(m[4]) ? parseFloat(m[4]) : 0 }; });
+  if (Object.keys(o.job).length) o.found.push(`직종별 산재 ${Object.keys(o.job).map(j => STD_JOB[j]).join(' · ')}`);
+  /* 3. 1인 월 원가반영 */
+  L.forEach(s => { Object.entries(STD_HEAD).forEach(([k, [n, re]]) => { if (o.head[k] != null) return; const m = s.match(/^([가-힣·\s]{2,12}?)\s+([\d,]+)\s*원/); if (m && re.test(m[1].replace(/\s/g, '')) && !/합계/.test(m[1])) o.head[k] = +m[2].replace(/,/g, ''); }); });
+  if (Object.keys(o.head).length) o.found.push(`1인 원가반영 ${Object.keys(o.head).map(k => STD_HEAD[k][0]).join(' · ')}`);
+  return o;
+}
+/* 확인 · 고치기 → 저장 */
+function ezStdEdit(key, y, P) {
+  const co0 = (ezUp(key, y) || {}).co || coNameOf(SITE[key]), S0 = coStd(co0, y) || { job: {}, head: {}, add: true }, R0 = insRates(co0, y);
+  P = P || { y, co: co0, src: S0.src || '', rate: {}, job: S0.job || {}, head: S0.head || {}, found: [] };
+  const yy = P.y || y, co = P.co || co0, rv = k => P.rate[k] != null ? P.rate[k] : R0[k];
+  const inp = (id, v, w) => `<input data-es="${id}" inputmode="decimal" value="${v == null ? '' : v}" style="width:${w || 76}px;text-align:right">`;
+  const def = insYear(yy);
+  openModal(`<h3>🧾 회사 기준원가 — 운영원가(실제 손익)에 쓰는 값</h3>
+    ${P.found.length ? `<p class="mini" style="color:#1B7A34">파일에서 읽은 것: ${esc(P.found.join(' · '))}</p>` : ''}
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div class="field"><label>회사</label><select id="esCo">${Object.keys(CO_BASE).map(c => `<option ${c === co ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field"><label>연도</label><input id="esY" value="${yy}" style="width:80px"></div><div class="field" style="flex:1"><label>근거(문서 이름)</label><input id="esSrc" value="${esc(P.src || '')}"></div></div>
+    <h4 style="margin:10px 0 4px">1. 4대보험 회사 부담 요율(%)</h4>
+    <div class="tblw"><table class="t"><thead><tr><th>건강보험</th><th>장기요양<br><span class="mini">건강보험료 대비</span></th><th>국민연금<br><span class="mini">만 60세 이상 제외</span></th><th>실업급여<br><span class="mini">65세 이후 입사 제외</span></th><th>고용안정 · 직능</th><th>고용보험 계</th></tr></thead><tbody><tr>
+      <td class="c">${inp('hea', rv('hea'))}</td><td class="c">${inp('ltc', rv('ltc'))}</td><td class="c">${inp('pen', rv('pen'))}</td><td class="c">${inp('ui', rv('ui'))}</td><td class="c">${inp('stab', rv('stab'))}</td><td class="c mini" id="esEmp"></td></tr></tbody></table></div>
+    <p class="mini">법정 기본값(${yy}년): 건강 ${nf(def.health, 3)} · 장기요양 ${nf(def.ltc, 2)} · 국민연금 ${nf(def.pension, 2)} · 실업급여 ${nf(def.ui, 2)}</p>
+    <h4 style="margin:10px 0 4px">2. 직종별 산재(%) — 개별요율 · 경감 반영</h4>
+    <div class="tblw"><table class="t"><thead><tr><th>직종</th><th>산재(일반 + 출퇴근)</th><th>임금채권</th><th>석면</th><th>회사 부담 합계</th></tr></thead><tbody>
+      ${Object.entries(STD_JOB).map(([j, n]) => { const J = P.job[j] || {}; return `<tr><td><b>${n}</b></td><td class="c">${inp(j + '.ind', J.ind)}</td><td class="c">${inp(j + '.wc', J.wc)}</td><td class="c">${inp(j + '.asb', J.asb)}</td><td class="c" data-est="${j}"></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <h4 style="margin:10px 0 4px">3. 1인 월 원가반영(원)</h4>
+    <div class="tblw"><table class="t"><thead><tr>${Object.values(STD_HEAD).map(([n]) => `<th>${n}</th>`).join('')}<th>합계</th></tr></thead><tbody><tr>${Object.keys(STD_HEAD).map(k => `<td class="c">${inp('h.' + k, P.head[k], 96)}</td>`).join('')}<td class="c" id="esH"></td></tr></tbody></table></div>
+    <label class="mini" style="display:block;margin-top:6px"><input type="checkbox" id="esAdd" ${S0.add !== false ? 'checked' : ''}> 단가표에 없는 항목(피복 · 교육 · 위험)도 원가에 넣기 — 받지 않는데 쓰는 돈은 손익 −</label>
+    <p class="hint">저장하면 이 회사의 모든 사업장 운영원가가 이 값으로 다시 계산됩니다(공유 서버에만 저장). 산재 · 고용보험 요율이 고시되면 새 파일을 다시 올리거나 여기서 고치세요.</p>
+    <div class="mrow"><button class="btn" id="esNo">닫기</button><button class="btn pri" id="esOk">💾 저장 · 다시 계산</button></div>`, md => {
+    const g = id => { const el = md.querySelector(`[data-es="${id}"]`); return el && el.value.trim() !== '' ? numV(el.value) : null; };
+    const upd = () => { const hea = g('hea') || 0, ltc = g('ltc') || 0, pen = g('pen') || 0, emp = (g('ui') || 0) + (g('stab') || 0); md.querySelector('#esEmp').textContent = nf(emp, 2) + '%';
+      Object.keys(STD_JOB).forEach(j => { md.querySelector(`[data-est="${j}"]`).innerHTML = `<b>${nf(hea + hea * ltc / 100 + pen + emp + (g(j + '.ind') || 0) + (g(j + '.wc') || 0) + (g(j + '.asb') || 0), 2)}%</b>`; });
+      md.querySelector('#esH').innerHTML = `<b>${won(Object.keys(STD_HEAD).reduce((a, k) => a + (g('h.' + k) || 0), 0))}</b>`; };
+    md.querySelectorAll('input').forEach(i => i.oninput = upd); upd();
+    md.querySelector('#esNo').onclick = closeModal;
+    md.querySelector('#esOk').onclick = () => {
+      const c = md.querySelector('#esCo').value, Y = +md.querySelector('#esY').value || yy, old = PF.co['co_' + c] || {}, std = Object.assign({}, old.std || {}), over = Object.assign({}, old.over || {});
+      const job = {}; Object.keys(STD_JOB).forEach(j => { const J = {}; ['ind', 'wc', 'asb'].forEach(k => { const v = g(j + '.' + k); if (v != null) J[k] = v; }); if (Object.keys(J).length) job[j] = J; });
+      const head = {}; Object.keys(STD_HEAD).forEach(k => { const v = g('h.' + k); if (v != null) head[k] = v; });
+      std[Y] = { job, head, add: md.querySelector('#esAdd').checked, src: md.querySelector('#esSrc').value.trim(), at: new Date().toISOString() };
+      const ov = Object.assign({}, over[Y] || {}); ['hea', 'ltc', 'pen', 'ui', 'stab'].forEach(k => { const v = g(k); if (v != null) ov[k] = v; else delete ov[k]; }); delete ov.emp; over[Y] = ov;
+      putRec('co', Object.assign({}, old, { id: 'co_' + c, name: c, empSize: old.empSize || (CO_BASE[c] || {}).empSize, indBase: old.indBase != null ? old.indBase : (CO_BASE[c] || {}).indBase, std, over }));
+      CALC.clear(); if (typeof ucSyncAll === 'function') ucSyncAll(); closeModal(); toast(`${c} ${Y}년 기준원가를 저장했습니다 — 운영원가 · 관리손익을 다시 계산했습니다`, 4000); renderHeroStats(); RENDER.easy();
+    };
+  }, true);
+}
+async function ezStdUpload(key, y, file) {
+  busy(true, '기준원가 파일을 읽는 중…');
+  try { const L = await ezStdLines(file), P = ezStdParse(L, y); busy(false);
+    if (!P.found.length) { toast('파일에서 요율 · 원가반영 금액을 찾지 못했습니다 — 직접 입력 창을 엽니다', 4000); }
+    ezStdEdit(key, y, P);
+  } catch (e) { busy(false); console.error(e); toast('파일을 읽지 못했습니다: ' + e.message, 4000); }
+}
+/* 화면 — ② 원가 기준 */
+function ezStdHtml(key, y) {
+  const co = (ezUp(key, y) || {}).co || coNameOf(SITE[key]), S = coStd(co, y), RA = insRates(co, y), adm = ezStdAdm(), ok = S && (Object.keys(S.job || {}).length || Object.keys(S.head || {}).length);
+  const tot = j => { const J = (S && S.job[j]) || {}; return RA.hea + RA.hea * RA.ltc / 100 + RA.pen + RA.emp + (+J.ind || 0) + (+J.wc || 0) + (+J.asb || 0); };
+  return `${ezStepHtml(2, '원가 기준', ok ? `${co} 기준원가 ${S.y}년${S.fb ? '(앞 해 값)' : ''} — 운영원가(실제 손익)에 적용` : `${co} 기준원가가 아직 없음 — 계약단가표 요율로 계산 중`)}
+  <div class="card" style="--c:${ok ? '#1B7A34' : '#E8750A'}"><div class="body">
+    ${ok ? `<p class="mini" style="margin:0 0 6px">✅ <b>${esc(S.src || '회사 기준원가')}</b></p>` : `<p style="margin:0 0 6px;color:#B35900"><b>⚠ 운영원가의 근거가 되는 「${y}년 4대보험 요율 및 원가반영(${esc(co)} 기준원가)」 파일을 올려 주세요.</b> 올리기 전에는 산재 · 피복 · 교육 · 위험부담금을 계약단가표 금액 그대로 씁니다.</p>`}
+    <div class="tblw"><table class="t" style="min-width:820px"><thead><tr><th>4대보험(회사)</th><th>건강</th><th>장기요양<br><span class="mini">건보 대비</span></th><th>국민연금</th><th>고용<br><span class="mini">실업 + 안정 · 직능</span></th><th>직종</th><th>산재</th><th>임금채권</th><th>석면</th><th>회사 부담 계</th></tr></thead><tbody>
+      ${Object.entries(STD_JOB).map(([j, n], i) => { const J = (S && S.job[j]) || {}; return `<tr>${i ? '' : `<td rowspan="4"><b>${y}년</b></td><td rowspan="4" class="c">${nf(RA.hea, 3)}%</td><td rowspan="4" class="c">${nf(RA.ltc, 2)}%</td><td rowspan="4" class="c">${nf(RA.pen, 2)}%<br><span class="mini">만 60세 이상 제외</span></td><td rowspan="4" class="c">${nf(RA.emp, 2)}%<br><span class="mini">${nf(RA.ui, 2)} + ${nf(RA.stab, 2)} · 65세 이후 입사 실업 제외</span></td>`}
+        <td><b>${n}</b></td><td class="c">${J.ind != null ? nf(J.ind, 3) + '%' : '<span class="mini">계약대로</span>'}</td><td class="c">${J.wc != null ? nf(J.wc, 3) + '%' : '-'}</td><td class="c">${J.asb != null ? (+J.asb ? nf(J.asb, 3) + '%' : '미적용') : '-'}</td><td class="c"><b>${J.ind != null ? nf(tot(j), 2) + '%' : '-'}</b></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${Object.entries(STD_HEAD).map(([k, [n]]) => `<span class="pill" style="--c:${S && S.head[k] != null ? '#1B7A34' : '#8A8A8A'}">${n} ${S && S.head[k] != null ? won(+S.head[k]) + ' / 1인 월' : '계약대로'}</span>`).join('')}${S && S.head ? `<span class="pill" style="--c:#0B1F8A">합계 ${won(Object.values(S.head).reduce((a, v) => a + (+v || 0), 0))}</span>` : ''}${S ? `<span class="mini">${S.add ? '단가표에 없는 항목도 원가에 넣음' : '단가표에 있는 항목만'}</span>` : ''}</div>
+    ${adm ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><label class="btn pri" style="cursor:pointer">📄 기준원가 파일 올리기(PDF · 엑셀)<input type="file" id="ezSu" accept=".pdf,.xlsx,.xlsm,.xls" hidden></label><button class="btn" id="ezSe">✎ 직접 고치기</button><span class="mini">회사 전체에 한 번만 올리면 모든 사업장에 적용 · 공유 서버에만 저장</span></div>` : '<p class="hint">기준원가는 제작자 · 관리자가 올립니다.</p>'}
+  </div></div>`;
+}
+function bindEzStd(host, key, y) {
+  const u = host.querySelector('#ezSu'); if (u) u.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezStdUpload(key, y, f); };
+  const b = host.querySelector('#ezSe'); if (b) b.onclick = () => ezStdEdit(key, y);
 }
 
 /* =====================================================================
@@ -7762,6 +7886,13 @@ async function ezXlsDetail(key, y) {
     ezxHead(w5, r5++, ['항목', '계약단가 적용(첫 표)', '운영원가 적용', '차이', '근거']);
     const t0 = R.T[0], rc = k => { const rw = t0.rows.find(q => q.kind === k); return rw && rw.rate ? rw.rate : ''; };
     [['건강보험', 'hea', RA.hea, ''], ['장기요양(건강보험료 대비)', 'ltc', RA.ltc, ''], ['국민연금', 'pen', RA.pen, '만 60세 이상 제외(생년월일)'], ['고용보험', 'emp', RA.emp, `실업 ${nf(RA.ui, 2)}%(65세 이후 입사자 제외) + 안정 · 직능 ${nf(RA.stab, 2)}%`], ['산재보험', 'ind', STD && STD.job && STD.job.sec ? +STD.job.sec.ind : rc('ind'), STD && Object.keys(STD.job || {}).length ? '회사 기준원가 직종별' : '계약 요율 그대로']].forEach(([n, k, v, why]) => { const c = rc(k); const row = ezxRow(w5, r5++, [n, c === '' ? '' : c / 100, v === '' ? '' : v / 100, c !== '' && v !== '' ? (v - c) / 100 : '', why]); [2, 3, 4].forEach(i => row.getCell(i).numFmt = '0.000%'); });
+    if (STD) { w5.getCell(r5++, 1).value = `근거: ${STD.src || '회사 기준원가'}${STD.fb ? ` (${STD.y}년 값)` : ''}`; ezxFont(w5.getCell(r5 - 1, 1), { color: { argb: EZC.minus }, size: 9 }); }
+    r5++; w5.getCell(r5++, 1).value = '1-2. 직종별 산재 · 회사 부담 합계(회사 기준원가)'; w5.getCell(r5 - 1, 1).font = { name: W_FONT, bold: true, size: 12 };
+    ezxHead(w5, r5++, ['직종', '산재(일반 + 출퇴근)', '임금채권', '석면', '회사 부담 합계']);
+    Object.entries(STD_JOB).forEach(([j, n]) => { const J = (STD && STD.job[j]) || {}, has = J.ind != null; const row = ezxRow(w5, r5++, [n, has ? J.ind / 100 : '계약대로', has && J.wc != null ? J.wc / 100 : '', has ? (+J.asb ? J.asb / 100 : '미적용') : '', has ? (RA.hea + RA.hea * RA.ltc / 100 + RA.pen + RA.emp + (+J.ind || 0) + (+J.wc || 0) + (+J.asb || 0)) / 100 : '']); [2, 3, 4, 5].forEach(i => { const c = row.getCell(i); if (typeof c.value === 'number') { c.numFmt = '0.000%'; ezxFont(c, { color: { argb: EZC.blue } }); } }); row.getCell(5).numFmt = '0.00%'; ezxFont(row.getCell(5), { bold: true }); });
+    r5++; w5.getCell(r5++, 1).value = '1-3. 1인 월 원가반영(회사 기준원가)'; w5.getCell(r5 - 1, 1).font = { name: W_FONT, bold: true, size: 12 };
+    ezxHead(w5, r5++, ['항목', '1인 월 금액', '', '', '적용']);
+    Object.entries(STD_HEAD).forEach(([k, [n, re]]) => { const v = STD && STD.head[k]; const inC = R.T.some(tb => tb.rows.some(q => q.sec === 'exp' && re.test(q.label.replace(/\s/g, '')))); ezxRow(w5, r5++, [n, v != null ? +v : '계약대로', '', '', v == null ? '' : inC ? '단가표 항목을 이 금액으로 바꿔 계산' : STD.add ? '단가표에 없음 → 원가에 추가(손익 −)' : '단가표에 없음 → 넣지 않음']); });
     r5++; w5.getCell(r5++, 1).value = '2. 경비 — 1인 월 운영 기준'; w5.getCell(r5 - 1, 1).font = { name: W_FONT, bold: true, size: 12 };
     ezxHead(w5, r5++, ['항목', '계약(1인 평균)', '운영 적용(1인)', '', '근거']);
     const cfg = ezCfg(key, y); [...new Map(R.T.flatMap(tb => tb.rows.filter(q => q.sec === 'exp').map(q => [q.label, { q, tb }]))).values()].forEach(({ q, tb }) => { const h = tb.cols.reduce((a, c) => a + (+c.heads || 0), 0) || 1, cv = tb.cols.reduce((a, c) => a + (+q.vals[c.c] || 0) * (+c.heads || 0), 0) / h; const pc = ezPersonCost(key, y, tb, tb.cols[0], null, ym), ov = pc.rows[q.id]; ezxRow(w5, r5++, [q.label, ezxR(cv), ezxR(ov), '', cfg.exp[q.label] != null ? '사업장 운영 기준' : Math.abs(ov - (+q.vals[tb.cols[0].c] || 0)) > 0.5 ? '회사 기준원가' : '계약대로']); });
@@ -8462,10 +8593,11 @@ const MANUAL = {
           ['내 관리 조직', '이 기기에서 처음 보여 줄 조직 — 「🗂 조직 설정」에서 정함']] } },
         { tip: '모든 금액은 원 단위 · 부가세 제외입니다. 표에서 「만」은 만원 단위입니다(예: 3,077만 = 30,770,000원).' },
         { p: '화면 왼쪽 아래 「메인」 단추를 누르면 언제든 통합관리 시스템 메인화면으로 돌아갑니다.' }] },
-      { h: '🧾 간편 손익 — 단가표 · 인원만 넣으면 끝 (v2.0)', key: ['첫 화면 「🧾 사업장 손익(간편)」 하나로 사업장 손익을 봅니다', '① 계약단가표 엑셀 올리기 → ② 인원(생년월일 · 근무지 · 수당 · 연차 · 입퇴사) → ③ 운영원가 · 월별 · 연간 관리손익 → 엑셀 2종', '예전 메뉴(조직 손익 · 상세 손익 · 조직 설정)는 오른쪽 「☰ 전체 기능」을 누르면 다시 보입니다'], blocks: [
+      { h: '🧾 간편 손익 — 단가표 · 인원만 넣으면 끝 (v2.0)', key: ['첫 화면 「🧾 사업장 손익(간편)」 하나로 사업장 손익을 봅니다', '① 계약단가표 엑셀 올리기 → ② 원가 기준(회사 기준원가 파일) → ③ 인원(생년월일 · 근무지 · 수당 · 연차 · 입퇴사) → ④ 운영원가 · 월별 · 연간 관리손익 → 엑셀 2종', '예전 메뉴(조직 손익 · 상세 손익 · 조직 설정)는 오른쪽 「☰ 전체 기능」을 누르면 다시 보입니다'], blocks: [
         { ol: ['위쪽에서 사업장과 연도(◀ 2027년 ▶)를 고릅니다.', '① 「📤 단가표 엑셀 올리기」 — 「2027 ○○ 보안」 「2027 ○○ 미화」처럼 직종별로 따로 있어도, 관리 · 보안 · 미화가 한 시트에 있어도 됩니다(여러 시트면 그 해 시트를 고름). 확인 창에서 근무지 이름 · 직종을 보고 저장합니다.', '② 「📥 이 사업장 인원 양식 받기」 → 성명 · 근무지(목록에서) · 직책 · 생년월일 · 입사일 · 퇴사일과 개인별 수당(조정 · 만근 · 식대 · 교통비 …) · 1~12월 연차 사용을 채워 「📤 인원 엑셀 올리기」. 어떤 명부 양식이든 성명 · 생년월일 칸이 있으면 읽고, 근무지는 직책 · 업무 글자로 자동 배치합니다.', '③ 아래에 계약단가표와 같은 모양의 운영원가표(직종별)와 월별 · 연간 관리손익이 바로 나옵니다. 「📗 간소화 엑셀」 「📗 요율반영 상세 엑셀」로 내려받습니다.', '④ 운영 기준 — 경비 항목(피복 · 교육 · 위험부담금 · 선물대 …)의 실제 1인 월 금액을 넣으면 반영됩니다.'] },
         { table: { head: ['자동으로 반영되는 것', '방법'], rows: [['국민연금', '생년월일로 그 달 만 60세 이상이면 제외'], ['고용보험', '65세 이후 입사자는 실업급여 제외(고용승계로 계속 가입하면 사람 편집에서 「계속가입」)'], ['4대보험 요율', '회사별 요율(2027: 건강 3.595 · 장기요양 13.90% · 연금 5.0 · 고용 1.65) — 산재는 회사 기준원가가 있으면 직종별, 없으면 계약 요율'], ['개인 수당', '사람마다 직책 · 조정 · 만근 · 식대 · 교통비 등 실제 금액 → 통상시급 · 심야 · 연차 · 퇴직충당 · 보험까지 다시 계산'], ['연차 소진', '그 달 쓴 연차 일수 × 1일 통상임금 = 손익(연차수당 미지급)'], ['입사 · 퇴사', '근무 일수만큼 원가 · 1년 미만 퇴사 시 쌓은 퇴직충당금 미지급(손익) · 퇴사 연차 정산(쌓은 연차수당 − 지급할 미사용 연차)'], ['빈자리', '명부 인원이 단가표보다 적으면 계약 기준 인원으로 채워 계산(운영 기준에서 끌 수 있음)']] } },
         { table: { head: ['엑셀', '시트'], rows: [['📗 간소화', '직종별 시트(관리손익 요약 · 계약단가 | 운영원가 | 차이 · 사유) + 월별 손익'], ['📗 요율반영 상세', '관리손익 총괄(관리손익 · 전환 항목 · 월별 · 근무지별 1인 손익 · 확인 사항) · 항목별 차이(직종별) · 계약/운영원가표(직종별) · 인원별 원가 · 적용기준']] } },
+        { table: { head: ['② 원가 기준 — 운영원가(실제 손익)의 근거', '내용'], rows: [['올리는 파일', '회사가 배포하는 「○○○○년 4대보험 요율 및 원가반영(○○ 기준원가)」 PDF 또는 엑셀 — 「📄 기준원가 파일 올리기」(제작자 · 관리자)'], ['읽는 값', '4대보험 회사 부담(건강 · 장기요양 · 국민연금 · 실업급여 + 고용안정 · 직능), 직종별 산재(일반 + 출퇴근) · 임금채권 · 석면(경비 · 미화 · 관리 · 주차), 1인 월 원가반영(피복비 · 교육훈련비 · 위험부담금)'], ['적용', '확인 창에서 값을 보고 저장 → 그 회사 모든 사업장의 운영원가를 다시 계산. 근무자 직책(경비 · 미화 · 관리 · 주차)으로 직종 요율을 고름'], ['단가표에 없는 항목', '피복 · 교육 · 위험부담금이 단가표에 없으면 「(기준원가)」 줄로 원가에 넣음(받지 않는데 쓰는 돈 → 손익 −)'], ['요율이 바뀌면', '산재 · 고용보험 요율이 고시되면 새 파일을 다시 올리거나 「✎ 직접 고치기」']] } },
         { tip: '관리손익 = 견적금액 − 실제 직접원가(일반관리비 · 기업이윤 포함). 명부가 없으면 단가표 인원 그대로(국민연금 가입 기준) 계산하므로, 생년월일이 든 명부를 올려야 실제와 맞습니다.' }] },
       { h: '프로그램 여는 방법 · 설치', key: ['통합관리 시스템 메인 → 「손익관리 시스템」 카드', '웹 주소 · 윈도우 PC 프로그램 · 안드로이드 앱', '어느 기기에서 열어도 같은 아이디로 같은 자료', '「다운로드 QR」에서 설치 파일 주소를 받음'], imgs: [{ id: 'u_qr', cap: '다운로드 QR 창 — 위쪽 막대의 QR 단추',
         marks: ['웹 버전 — 사이트 주소. 휴대폰 카메라로 QR을 찍으면 바로 열립니다.', '안드로이드 앱(APK) — 휴대폰에 설치하는 파일.', '윈도우 PC 프로그램 — 바탕화면 아이콘으로 쓰는 설치 파일(.exe).', 'QR 코드 — 고른 종류의 주소가 QR로 바뀝니다.', '주소 복사 — 주소를 복사해 카카오톡 · 문자로 보냅니다.'] }], blocks: [
