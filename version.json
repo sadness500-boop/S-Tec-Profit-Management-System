@@ -1,9 +1,9 @@
 {
-  "version": "2.0.4",
+  "version": "2.0.5",
   "date": "2026-12-25",
-  "note": "간편 손익 — 인사 사원명부(전체 사업장)를 한 번에 올려 소속부서별 사업장 명부로 저장, 단가표를 올리면 직책 · 직무로 근무지 자동 배치",
-  "html": "releases/S-Tec-Profit-Management-System_v2.0.4.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.0.4.apk",
+  "note": "사원명부 올리기 — 고용보험 승계는 「승계 반영」 체크 시에만 반영(기본 미반영)",
+  "html": "releases/S-Tec-Profit-Management-System_v2.0.5.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.0.5.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }

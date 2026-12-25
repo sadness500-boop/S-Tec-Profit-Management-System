@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=2.0.4">
-<link rel="icon" href="icons/favicon-48.png?v=2.0.4">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.4">
+<link rel="manifest" href="manifest.webmanifest?v=2.0.5">
+<link rel="icon" href="icons/favicon-48.png?v=2.0.5">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.5">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3941,7 +3941,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v2.0.4',
+  version: 'v2.0.5',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -7740,7 +7740,7 @@ async function ezRosterUpload(file) {
       const p = { name, no: String(v(r, 'no') || '').trim(), dept, role, work, part: ezrPart(dept, role, work, job), birth, hire, quit: dt(v(r, 'quit')) };
       if (job) p.job = job;
       /* 고용승계 — 그룹 입사가 먼저이고 그때 65세 미만이면 실업급여 계속가입 */
-      if (gh && hire && gh < hire && birth && ageAt(birth, gh) < 65) p.emp65 = true;
+      if (hire && birth && ageAt(birth, hire) >= 65) { p.succ = 1; if (gh && gh < hire && ageAt(birth, gh) < 65) p.succG = gh; }
       L.push(p); });
     ezRosterConfirm(L);
   } catch (e) { busy(false); console.error(e); toast('사원명부를 읽지 못했습니다: ' + e.message, 4500); }
@@ -7760,12 +7760,16 @@ function ezRosterConfirm(L) {
     </tbody></table></div>
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><div class="field"><label>기존 명부</label><select id="ezrM"><option value="merge">합치기 — 같은 사람(사번 · 이름 + 생년월일)은 고치고 새 사람은 추가</option><option value="month">○월부터 바뀐 명단 — 명부에서 빠진 사람은 전달 말 퇴사</option></select></div>
       <div class="field" id="ezrMM" style="display:none"><label>바뀐 달</label><select id="ezrY">${Array.from({ length: 12 }, (_, i) => `${y}-${pad(i + 1)}`).map(k => `<option value="${k}" ${k === ym0 ? 'selected' : ''}>${k.slice(0, 4)}년 ${+k.slice(5)}월</option>`).join('')}</select></div></div>
+    ${L.some(p => p.succ) ? `<div style="margin-top:8px;padding:8px 10px;border:1px solid #E8750A;border-radius:8px"><label><input type="checkbox" id="ezrSucc"> <b>고용보험 승계 반영</b></label> <span class="mini">— 65세 이후 입사자 ${L.filter(p => p.succ).length}명. 체크하지 않으면 미반영(실업급여 제외). 체크하면 아래에서 고른 사람을 고용승계(계속가입)로 보고 실업급여 보험료를 계속 냄. 나중에 ✎ 편집의 「계속가입」으로도 고칠 수 있음</span>
+      <div id="ezrSL" style="display:none;max-height:180px;overflow:auto;margin-top:6px;columns:2;font-size:12px">${L.map((p, i) => p.succ ? `<label style="display:block"><input type="checkbox" data-ezrs="${i}" ${p.succG ? 'checked' : ''}> ${esc(p.name)} <span class="mini" style="display:inline">${esc(p.dept)} · 입사 ${fmtDs(p.hire)}(만 ${ageAt(p.birth, p.hire)}세)${p.succG ? ` · 그룹입사 ${fmtDs(p.succG)}` : ''}</span></label>` : '').join('')}</div></div>` : ''}
     <p class="hint">단가표가 아직 없는 사업장은 명부만 저장됩니다. 나중에 그 사업장 단가표를 올리면 직책 · 직무(보안 · 미화 · 반장 · 소장 …)로 근무지에 자동 배치되어 원가분석에 바로 들어갑니다.</p>
     <div class="mrow"><button class="btn" id="ezrNo">닫기</button><button class="btn pri" id="ezrOk">💾 사업장별 명부에 저장</button></div>`, md => {
     md.querySelector('#ezrM').onchange = e => md.querySelector('#ezrMM').style.display = e.target.value === 'month' ? '' : 'none';
+    const sb = md.querySelector('#ezrSucc'); if (sb) sb.onchange = () => { md.querySelector('#ezrSL').style.display = sb.checked ? '' : 'none'; if (sb.checked && !md.querySelector('[data-ezrs]:checked')) md.querySelectorAll('[data-ezrs]').forEach(c => c.checked = true); };
     md.querySelector('#ezrNo').onclick = closeModal;
     md.querySelector('#ezrOk').onclick = () => {
       depts.forEach((d, i) => d.key = md.querySelector(`[data-ezrd="${i}"]`).value);
+      const succ = !!(md.querySelector('#ezrSucc') || {}).checked; L.forEach((p, i) => { const c = md.querySelector(`[data-ezrs="${i}"]`); if (p.succ && succ && c && c.checked) p.emp65 = true; delete p.succ; delete p.succG; });
       const mode = md.querySelector('#ezrM').value, M = md.querySelector('#ezrY').value, st = `${M}-01`, pe = isoD(new Date(parseD(st) - 864e5));
       const same = (a, b) => (a.no && b.no) ? a.no === b.no : a.name === b.name && (!a.birth || !b.birth || a.birth === b.birth);
       const bySite = {}; depts.filter(d => d.key && !siteRO(d.key)).forEach(d => { (bySite[d.key] = bySite[d.key] || { depts: new Set(), ps: [] }).depts.add(d.dept); bySite[d.key].ps.push(...L.filter(p => p.dept === d.dept)); });

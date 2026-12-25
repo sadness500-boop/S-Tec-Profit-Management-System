@@ -43,7 +43,7 @@ async function ezRosterUpload(file) {
       const p = { name, no: String(v(r, 'no') || '').trim(), dept, role, work, part: ezrPart(dept, role, work, job), birth, hire, quit: dt(v(r, 'quit')) };
       if (job) p.job = job;
       /* 고용승계 — 그룹 입사가 먼저이고 그때 65세 미만이면 실업급여 계속가입 */
-      if (gh && hire && gh < hire && birth && ageAt(birth, gh) < 65) p.emp65 = true;
+      if (hire && birth && ageAt(birth, hire) >= 65) { p.succ = 1; if (gh && gh < hire && ageAt(birth, gh) < 65) p.succG = gh; }
       L.push(p); });
     ezRosterConfirm(L);
   } catch (e) { busy(false); console.error(e); toast('사원명부를 읽지 못했습니다: ' + e.message, 4500); }
@@ -63,12 +63,16 @@ function ezRosterConfirm(L) {
     </tbody></table></div>
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><div class="field"><label>기존 명부</label><select id="ezrM"><option value="merge">합치기 — 같은 사람(사번 · 이름 + 생년월일)은 고치고 새 사람은 추가</option><option value="month">○월부터 바뀐 명단 — 명부에서 빠진 사람은 전달 말 퇴사</option></select></div>
       <div class="field" id="ezrMM" style="display:none"><label>바뀐 달</label><select id="ezrY">${Array.from({ length: 12 }, (_, i) => `${y}-${pad(i + 1)}`).map(k => `<option value="${k}" ${k === ym0 ? 'selected' : ''}>${k.slice(0, 4)}년 ${+k.slice(5)}월</option>`).join('')}</select></div></div>
+    ${L.some(p => p.succ) ? `<div style="margin-top:8px;padding:8px 10px;border:1px solid #E8750A;border-radius:8px"><label><input type="checkbox" id="ezrSucc"> <b>고용보험 승계 반영</b></label> <span class="mini">— 65세 이후 입사자 ${L.filter(p => p.succ).length}명. 체크하지 않으면 미반영(실업급여 제외). 체크하면 아래에서 고른 사람을 고용승계(계속가입)로 보고 실업급여 보험료를 계속 냄. 나중에 ✎ 편집의 「계속가입」으로도 고칠 수 있음</span>
+      <div id="ezrSL" style="display:none;max-height:180px;overflow:auto;margin-top:6px;columns:2;font-size:12px">${L.map((p, i) => p.succ ? `<label style="display:block"><input type="checkbox" data-ezrs="${i}" ${p.succG ? 'checked' : ''}> ${esc(p.name)} <span class="mini" style="display:inline">${esc(p.dept)} · 입사 ${fmtDs(p.hire)}(만 ${ageAt(p.birth, p.hire)}세)${p.succG ? ` · 그룹입사 ${fmtDs(p.succG)}` : ''}</span></label>` : '').join('')}</div></div>` : ''}
     <p class="hint">단가표가 아직 없는 사업장은 명부만 저장됩니다. 나중에 그 사업장 단가표를 올리면 직책 · 직무(보안 · 미화 · 반장 · 소장 …)로 근무지에 자동 배치되어 원가분석에 바로 들어갑니다.</p>
     <div class="mrow"><button class="btn" id="ezrNo">닫기</button><button class="btn pri" id="ezrOk">💾 사업장별 명부에 저장</button></div>`, md => {
     md.querySelector('#ezrM').onchange = e => md.querySelector('#ezrMM').style.display = e.target.value === 'month' ? '' : 'none';
+    const sb = md.querySelector('#ezrSucc'); if (sb) sb.onchange = () => { md.querySelector('#ezrSL').style.display = sb.checked ? '' : 'none'; if (sb.checked && !md.querySelector('[data-ezrs]:checked')) md.querySelectorAll('[data-ezrs]').forEach(c => c.checked = true); };
     md.querySelector('#ezrNo').onclick = closeModal;
     md.querySelector('#ezrOk').onclick = () => {
       depts.forEach((d, i) => d.key = md.querySelector(`[data-ezrd="${i}"]`).value);
+      const succ = !!(md.querySelector('#ezrSucc') || {}).checked; L.forEach((p, i) => { const c = md.querySelector(`[data-ezrs="${i}"]`); if (p.succ && succ && c && c.checked) p.emp65 = true; delete p.succ; delete p.succG; });
       const mode = md.querySelector('#ezrM').value, M = md.querySelector('#ezrY').value, st = `${M}-01`, pe = isoD(new Date(parseD(st) - 864e5));
       const same = (a, b) => (a.no && b.no) ? a.no === b.no : a.name === b.name && (!a.birth || !b.birth || a.birth === b.birth);
       const bySite = {}; depts.filter(d => d.key && !siteRO(d.key)).forEach(d => { (bySite[d.key] = bySite[d.key] || { depts: new Set(), ps: [] }).depts.add(d.dept); bySite[d.key].ps.push(...L.filter(p => p.dept === d.dept)); });
