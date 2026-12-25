@@ -26,14 +26,15 @@ const ezSum = L => { const t = { rev: 0, cc: 0, cost: 0, con: 0, dif: 0, lu: 0, 
 
 /* ---------- 화면 — 📊 전체 사업장 손익 ---------- */
 function ezAllHtml(y) {
-  const LA = ezSitesAll(y), L = UI.ezAllE ? LA : LA.filter(x => x.R || x.P), hid = LA.length - L.length, on = L.filter(x => x.R), T = ezSum(on.map(x => x.B)), op = !!UI.ezAll;
+  const LA = ezSitesAll(y), L = UI.ezAllE ? LA : LA.filter(x => x.R || x.P), sel = ezSel(LA), nOn = LA.filter(x => x.R).length, hid = LA.length - L.length, on = L.filter(x => x.R), T = ezSum(on.map(x => x.B)), op = !!UI.ezAll;
   const cell = v => `<td class="n">${v ? wonC(v) : '-'}</td>`;
   return `<details class="card" id="ezAllBox" style="--c:#0B1F8A" ${op ? 'open' : ''}><summary style="cursor:pointer;padding:12px 16px;font-weight:800;font-size:15px">📊 사업장별 손익 한눈에 — ${y}년 · 단가표 ${on.length}곳 / ${LA.length}곳 <span class="mini" style="display:inline;font-weight:600">관리손익 ${man(T.prof)}(${pct(T.rate)}) · 연차 소진 ${man(T.lu)} · 퇴사 연차 ${man(T.lvs)} · 퇴직충당 환입 ${man(T.ret)}</span></summary><div class="body">
-    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><b>📑 전체 사업장 손익보고서</b><button class="btn sm pri" data-eza="pdf">PDF</button><button class="btn sm pri" data-eza="docx">Word</button><button class="btn sm pri" data-eza="pptx">PPT</button><button class="btn sm" data-eza="xlsx">📗 엑셀</button><button class="btn sm" data-ezq0="1" style="border-color:#C0392B;color:#C0392B">👤 1년 미만 퇴직자 현황</button><label class="mini" style="margin-left:auto"><input type="checkbox" id="ezAllE" ${UI.ezAllE ? 'checked' : ''}> 단가표 · 명부 없는 사업장${hid ? ` ${hid}곳` : ''}도 보기</label><span class="mini">· 줄을 누르면 그 사업장으로 갑니다</span></div>
-    <div class="tblw" style="max-height:520px"><table class="t" style="min-width:1250px"><thead><tr><th>사업장</th><th>단가표 · 명부</th><th>견적금액(연)</th><th>실제 직접원가(연)</th><th>① 계약상 손익</th><th>② 단가 vs 원가 차이</th><th>③ 연차 소진</th><th>④ 퇴사 연차</th><th>⑤ 퇴직충당 환입</th><th>관리손익(연)</th><th>손익률</th></tr></thead><tbody>
-      ${L.map(x => `<tr data-ezgo="${x.s.key}" style="cursor:pointer${x.s.key === EZ.key ? ';background:var(--soft)' : ''}"><td><b>${esc(x.s.name)}</b> <span class="mini" style="display:inline">${esc(brOf(x.s))}</span></td><td class="c mini">${x.R ? `✅ 단가표 · ${x.P}명` : x.P ? `<span style="color:#E8750A">단가표 없음 · ${x.P}명</span>` : '<span style="color:#8A8A8A">없음</span>'}</td>
-        ${x.B ? `<td class="n">${won(x.B.rev)}</td><td class="n">${won(x.B.cost - x.B.lu - x.B.lvs - x.B.ret)}</td>${cell(x.B.con)}${cell(x.B.dif)}${cell(x.B.lu)}${cell(x.B.lvs)}${cell(x.B.ret)}<td class="n"><b>${wonC(x.B.prof)}</b></td><td class="n">${pctC(x.B.rate)}</td>` : '<td colspan="9" class="mini c">단가표를 올리면 계산됩니다</td>'}</tr>`).join('')}
-      <tr class="tot"><td>합계(${on.length}곳)</td><td></td><td class="n">${won(T.rev)}</td><td class="n">${won(T.cost - T.lu - T.lvs - T.ret)}</td>${cell(T.con)}${cell(T.dif)}${cell(T.lu)}${cell(T.lvs)}${cell(T.ret)}<td class="n"><b>${wonC(T.prof)}</b></td><td class="n">${pctC(T.rate)}</td></tr>
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><b>📑 전체 사업장 손익보고서</b><button class="btn sm pri" data-eza="pdf">PDF</button><button class="btn sm pri" data-eza="docx">Word</button><button class="btn sm pri" data-eza="pptx">PPT</button><button class="btn sm" data-eza="xlsx">📗 엑셀</button><button class="btn sm" data-ezq0="1" style="border-color:#C0392B;color:#C0392B">👤 1년 미만 퇴직자 현황</button></div>
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap;padding:6px 10px;border:1px dashed #0B1F8A;border-radius:8px"><b>☑ 선택한 사업장 손익보고서</b><span class="mini" id="ezSelN" style="display:inline">${sel.length ? `${sel.length}곳 선택 — ${sel.length === 1 ? '사업장 손익보고서' : '여러 사업장을 한 파일로(요약 + 사업장별)'}` : '왼쪽 칸을 체크하세요(단가표가 있는 사업장)'}</span><button class="btn sm pri" data-ezs="pdf" ${sel.length ? '' : 'disabled'}>PDF</button><button class="btn sm pri" data-ezs="docx" ${sel.length ? '' : 'disabled'}>Word</button><button class="btn sm pri" data-ezs="pptx" ${sel.length ? '' : 'disabled'}>PPT</button><button class="btn sm" data-ezs="clr" ${sel.length ? '' : 'disabled'}>선택 지우기</button><label class="mini" style="margin-left:auto"><input type="checkbox" id="ezAllE" ${UI.ezAllE ? 'checked' : ''}> 단가표 · 명부 없는 사업장${hid ? ` ${hid}곳` : ''}도 보기</label><span class="mini">· 줄을 누르면 그 사업장으로 갑니다</span></div>
+    <div class="tblw" style="max-height:520px"><table class="t" style="min-width:1250px"><thead><tr><th style="width:34px"><input type="checkbox" id="ezSelAll" title="단가표가 있는 사업장 모두 선택" ${nOn && sel.length === nOn ? 'checked' : ''} ${nOn ? '' : 'disabled'}></th><th>사업장</th><th>단가표 · 명부</th><th>견적금액(연)</th><th>실제 직접원가(연)</th><th>① 계약상 손익</th><th>② 단가 vs 원가 차이</th><th>③ 연차 소진</th><th>④ 퇴사 연차</th><th>⑤ 퇴직충당 환입</th><th>관리손익(연)</th><th>손익률</th><th>이 사업장 손익보고서</th></tr></thead><tbody>
+      ${L.map(x => `<tr data-ezgo="${x.s.key}" style="cursor:pointer${x.s.key === EZ.key ? ';background:var(--soft)' : ''}"><td class="c" data-ezck="1">${x.R ? `<input type="checkbox" data-ezsel="${x.s.key}" ${sel.includes(x.s.key) ? 'checked' : ''}>` : ''}</td><td><b>${esc(x.s.name)}</b> <span class="mini" style="display:inline">${esc(brOf(x.s))}</span></td><td class="c mini">${x.R ? `✅ 단가표 · ${x.P}명` : x.P ? `<span style="color:#E8750A">단가표 없음 · ${x.P}명</span>` : '<span style="color:#8A8A8A">없음</span>'}</td>
+        ${x.B ? `<td class="n">${won(x.B.rev)}</td><td class="n">${won(x.B.cost - x.B.lu - x.B.lvs - x.B.ret)}</td>${cell(x.B.con)}${cell(x.B.dif)}${cell(x.B.lu)}${cell(x.B.lvs)}${cell(x.B.ret)}<td class="n"><b>${wonC(x.B.prof)}</b></td><td class="n">${pctC(x.B.rate)}</td><td class="c" style="white-space:nowrap">${['pdf', 'docx', 'pptx'].map(f => `<button class="btn sm pri" style="padding:2px 7px;font-size:11px" data-ezrs="${x.s.key}|${f}">${{ pdf: 'PDF', docx: 'Word', pptx: 'PPT' }[f]}</button>`).join(' ')}</td>` : '<td colspan="10" class="mini c">단가표를 올리면 계산됩니다</td>'}</tr>`).join('')}
+      <tr class="tot"><td></td><td>합계(${on.length}곳)</td><td></td><td class="n">${won(T.rev)}</td><td class="n">${won(T.cost - T.lu - T.lvs - T.ret)}</td>${cell(T.con)}${cell(T.dif)}${cell(T.lu)}${cell(T.lvs)}${cell(T.ret)}<td class="n"><b>${wonC(T.prof)}</b></td><td class="n">${pctC(T.rate)}</td><td></td></tr>
     </tbody></table></div>
     <p class="hint">관리손익 = ① 계약상 손익 + ② 계약단가 vs 운영원가 차이 + ③ 연차 소진 + ④ 퇴사 연차 정산 + ⑤ 퇴직충당금 환입. 실제 직접원가는 ③ ~ ⑤를 뺀 금액입니다.</p>
   </div></details>`;
@@ -52,6 +53,11 @@ function ezCompHtml(R) {
 function bindEzAll(host) {
   const ae = host.querySelector('#ezAllE'); if (ae) ae.onchange = () => { UI.ezAllE = ae.checked; saveUI(); RENDER.easy(); };
   const box = host.querySelector('#ezAllBox'); if (box) box.ontoggle = () => { UI.ezAll = box.open; saveUI(); };
+  host.querySelectorAll('[data-ezrs]').forEach(b => b.onclick = e => { e.stopPropagation(); const [k, f] = b.dataset.ezrs.split('|'); ezSiteReport(k, EZ.y, f); });
+  host.querySelectorAll('[data-ezsel]').forEach(c => c.onchange = () => { const S = new Set(UI.ezSel || []); c.checked ? S.add(c.dataset.ezsel) : S.delete(c.dataset.ezsel); UI.ezSel = [...S]; saveUI(); RENDER.easy(); });
+  host.querySelectorAll('[data-ezck]').forEach(td => td.onclick = e => e.stopPropagation());
+  const sa = host.querySelector('#ezSelAll'); if (sa) sa.onchange = () => { UI.ezSel = sa.checked ? ezSitesAll(EZ.y).filter(x => x.R).map(x => x.s.key) : []; saveUI(); RENDER.easy(); };
+  host.querySelectorAll('[data-ezs]').forEach(b => b.onclick = () => { if (b.dataset.ezs === 'clr') { UI.ezSel = []; saveUI(); return RENDER.easy(); } ezSelReport(EZ.y, ezSel(ezSitesAll(EZ.y)), b.dataset.ezs); });
   host.querySelectorAll('[data-ezgo]').forEach(tr => tr.onclick = () => { EZ.key = tr.dataset.ezgo; UI.ezSite = EZ.key; saveUI(); RENDER.easy(); });
   host.querySelectorAll('[data-eza]').forEach(b => b.onclick = () => b.dataset.eza === 'xlsx' ? ezAllXlsx(EZ.y) : ezAllReport(EZ.y, b.dataset.eza));
   const q0 = host.querySelector('[data-ezq0]'); if (q0) q0.onclick = () => ezRetOpen(EZ.y);
@@ -213,4 +219,19 @@ function ezRetOut(y, fm, only) {
   return outBlocks([{ k: 'title', t: '1년 미만 퇴직자 현황', approval: APPROVAL.slice(0, 3), sub: `${org} · ${y}년 · 퇴직충당금 환입 · 연차 정산(손익 전환)` },
     { k: 'box', title: `${L.length}명 · 손익 전환 ${ezWs(tot.ret + tot.lvs)}원`, items: [`⑤ 퇴직충당금 환입 ${ezWs(tot.ret)}원 · ④ 연차 정산 ${ezWs(tot.lvs)}원`, '기준: 입사일부터 1년 되는 날(366일째)까지 근무하지 못하고 퇴사 — 퇴직금 · 연차 15일이 생기지 않음'] },
     L.length ? { k: 'table', head: ['퇴사월', '사업장 · 직종 · 근무지', '성명', '입사일 → 퇴사일', '근무일수', '⑤ 퇴직충당 환입', '④ 연차 정산', '합계'], rows: L.map(r => [`${+r.quit.slice(5, 7)}월`, `${r.site}\n${[r.part, r.work].filter(Boolean).join(' · ')}`, r.name, `${sd(r.hire)} → ${sd(r.quit)}`, `${nf(r.days)}일`, r.ok ? ezWs(r.ret) : '계산 전', r.ok ? ezWs(r.lvs) : '-', r.ok ? ezWs(r.ret + r.lvs) : '-']).concat([{ tot: 1, cells: ['합계', `${L.length}명`, '', '', '', ezWs(tot.ret), ezWs(tot.lvs), ezWs(tot.ret + tot.lvs)] }]), w: [.5, 2.1, .7, 1.45, .65, 1.1, 1, 1.1], align: ['c', '', 'c', 'c', 'r', 'r', 'r', 'r'] } : { k: 'p', t: '해당하는 퇴직자가 없습니다.' }], name, fm);
+}
+
+/* ---------- ☑ 선택한 사업장 손익보고서 — 1곳은 사업장 보고서, 여러 곳은 한 파일(요약 + 사업장별) ---------- */
+function ezSel(LA) { const ok = new Set(LA.filter(x => x.R).map(x => x.s.key)); return (UI.ezSel || []).filter(k => ok.has(k)); }
+function ezSelReport(y, keys, fm) {
+  if (!keys.length) return toast('보고서에 넣을 사업장을 체크하세요');
+  if (keys.length === 1) return ezSiteReport(keys[0], y, fm);
+  const A = ezAllData(y), on = A.on.filter(x => keys.includes(x.s.key)), D = { y, L: on, on, off: [], T: ezSum(on.map(x => x.B)) };
+  const name = `${fileStamp()}_선택${on.length}곳_${String(y).slice(2)}년_사업장손익보고서`;
+  const sites = on.map(x => ezSiteData(x.s.key, y)).filter(Boolean);
+  if (fm === 'pptx') { const S0 = ezAllSlides(D); S0[0] = S0[0].map(e => e && e.t === 'text' && /사업장별 손익보고/.test(e.text || '') ? Object.assign({}, e, { text: `${y}년\n선택 사업장 손익보고` }) : e);
+    return outSlides(S0.concat(...sites.map(d => ezSiteSlides(d))), name, 'pptx'); }
+  const B = ezAllBlocks(D); B[0] = Object.assign({}, B[0], { t: '선택 사업장 손익보고서', sub: `${on.map(x => x.s.name).join(' · ')} · ${y}년 운영원가 기준 관리손익` });
+  sites.forEach(d => { B.push({ k: 'pb' }); ezSiteBlocks(d).forEach(b => B.push(b.k === 'title' ? { k: 'h', t: `■ ${d.s.name} — 사업장 손익보고` } : b)); });
+  return outBlocks(B, name, fm);
 }
