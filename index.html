@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=2.1.1">
-<link rel="icon" href="icons/favicon-48.png?v=2.1.1">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.1.1">
+<link rel="manifest" href="manifest.webmanifest?v=2.1.2">
+<link rel="icon" href="icons/favicon-48.png?v=2.1.2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.1.2">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3941,7 +3941,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v2.1.1',
+  version: 'v2.1.2',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -6282,7 +6282,7 @@ async function wkImportFile(s, file) {
 /* v2.1 👥 인원명부(통합관리 콘솔에 올린 사원명부) → 이 사업장 근무자 명부 (관리범위 안 인원만) */
 async function wkFromRoster(s) {
   const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
-  let R; try { R = await M.roster('stpf', true); } catch (e) { return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  let R; try { R = await ezRosterGet(); } catch (e) { return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
   if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
   const g = M.rosterBySite(R.rows, SITE_LIST, 'name').filter(x => x.site === s);
   const rows = g.flatMap(x => x.rows);
@@ -7816,7 +7816,7 @@ async function ezrIsMulti(file) {
 async function ezRosterFromMaster() {
   const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
   busy(true, '인원명부를 읽는 중…'); let R;
-  try { R = await M.roster('stpf', true); } catch (e) { busy(false); return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  try { R = await ezRosterGet(); } catch (e) { busy(false); return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
   busy(false); if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
   if (!(R.rows || []).length) return toast('통합관리 콘솔 「👥 인원명부」에 올린 사원명부가 없습니다', 4200);
   const pre = {}, L = [], seen = new Set();
@@ -7827,6 +7827,12 @@ async function ezRosterFromMaster() {
   G.forEach(x => (x.rows || []).forEach(r => put(r, x.site)));
   (R.rows || []).forEach(r => put(r, null));
   ezRosterConfirm(L, pre);
+}
+/* 인원명부 읽기 — 이 프로그램 로그인(자동 갱신되는 세션)으로 roster_get 호출, 안 되면 공통 도구 */
+async function ezRosterGet() {
+  const sb = sbClient();
+  if (sb) { const { data, error } = await sb.rpc('roster_get', { p_app: 'stpf' }); if (!error) { const d = data && data.ok ? data : { ok: false, rows: [], meta: [] }; d.rows = d.rows || []; return d; } if (!window.StecMaster) throw error; }
+  return window.StecMaster.roster('stpf', true);
 }
 
 /* =====================================================================

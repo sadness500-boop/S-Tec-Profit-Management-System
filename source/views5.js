@@ -262,7 +262,7 @@ async function wkImportFile(s, file) {
 /* v2.1 👥 인원명부(통합관리 콘솔에 올린 사원명부) → 이 사업장 근무자 명부 (관리범위 안 인원만) */
 async function wkFromRoster(s) {
   const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
-  let R; try { R = await M.roster('stpf', true); } catch (e) { return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  let R; try { R = await ezRosterGet(); } catch (e) { return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
   if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
   const g = M.rosterBySite(R.rows, SITE_LIST, 'name').filter(x => x.site === s);
   const rows = g.flatMap(x => x.rows);

@@ -100,7 +100,7 @@ async function ezrIsMulti(file) {
 async function ezRosterFromMaster() {
   const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
   busy(true, '인원명부를 읽는 중…'); let R;
-  try { R = await M.roster('stpf', true); } catch (e) { busy(false); return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  try { R = await ezRosterGet(); } catch (e) { busy(false); return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
   busy(false); if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
   if (!(R.rows || []).length) return toast('통합관리 콘솔 「👥 인원명부」에 올린 사원명부가 없습니다', 4200);
   const pre = {}, L = [], seen = new Set();
@@ -111,4 +111,10 @@ async function ezRosterFromMaster() {
   G.forEach(x => (x.rows || []).forEach(r => put(r, x.site)));
   (R.rows || []).forEach(r => put(r, null));
   ezRosterConfirm(L, pre);
+}
+/* 인원명부 읽기 — 이 프로그램 로그인(자동 갱신되는 세션)으로 roster_get 호출, 안 되면 공통 도구 */
+async function ezRosterGet() {
+  const sb = sbClient();
+  if (sb) { const { data, error } = await sb.rpc('roster_get', { p_app: 'stpf' }); if (!error) { const d = data && data.ok ? data : { ok: false, rows: [], meta: [] }; d.rows = d.rows || []; return d; } if (!window.StecMaster) throw error; }
+  return window.StecMaster.roster('stpf', true);
 }

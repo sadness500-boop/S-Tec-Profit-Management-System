@@ -1,9 +1,9 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "date": "2026-12-25",
-  "note": "👤 1년(366일) 미만 퇴직자 현황(엑셀 · PDF · Word · PPT) · 간편 손익 「👥 인원명부에서 불러오기(통합관리)」",
-  "html": "releases/S-Tec-Profit-Management-System_v2.1.1.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.1.1.apk",
+  "note": "인원명부 불러오기 — 로그인 세션 만료(JWT expired) 오류 고침",
+  "html": "releases/S-Tec-Profit-Management-System_v2.1.2.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.1.2.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
