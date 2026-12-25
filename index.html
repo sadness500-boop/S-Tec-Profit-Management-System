@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=2.0.7">
-<link rel="icon" href="icons/favicon-48.png?v=2.0.7">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.7">
+<link rel="manifest" href="manifest.webmanifest?v=2.1.0">
+<link rel="icon" href="icons/favicon-48.png?v=2.1.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.1.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -3941,7 +3941,7 @@ const APP = {
   ko: '에스텍 손익관리·손익개선 시스템',
   sub: '사업장별 · 고객사별 · 계약별 수익성 관리',
   code: 'stpf',
-  version: 'v2.0.7',
+  version: 'v2.1.0',
   build: '2026-12-07',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Profit-Management-System/',
   apkUrl: 'https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk',
@@ -6128,7 +6128,7 @@ function ucRosterHtml(key, ym, R, ro) {
   const L = wkOf(key), W = L.map(w => ({ w, m: workerMonth(w, ym) }));
   const me = ymEnd(ym), act = W.filter(x => x.m), n60 = act.filter(x => x.m.age != null && x.m.age >= 60).length, n65 = act.filter(x => x.m.hireAge != null && x.m.hireAge >= 65).length, n1 = act.filter(x => x.m.t < 12).length;
   return `<div class="card" style="--c:#0E7C86"><h2>👥 근무자 명부 <span class="r">생년월일 → 나이별 국민연금 · 고용보험 / 입사일 → 연차 · 퇴사 환입</span></h2><div class="body">
-    ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm pri" style="cursor:pointer">📂 명부 불러오기 (엑셀 · CSV)<input type="file" id="wkFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt,.tsv" hidden></label><button class="btn sm" id="wkPaste">📋 붙여넣기</button><button class="btn sm" id="wkAdd">➕ 근무자 추가</button></div>`}
+    ${ro ? '' : `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><label class="btn sm pri" style="cursor:pointer">📂 명부 불러오기 (엑셀 · CSV)<input type="file" id="wkFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.txt,.tsv" hidden></label><button class="btn sm" id="wkPaste">📋 붙여넣기</button><button class="btn sm xl" id="wkRoster" title="통합관리 콘솔 「👥 인원명부」에 올린 사원명부에서 이 사업장 인원(생년월일 · 입사 · 퇴사)을 가져옵니다">👥 인원명부에서 불러오기</button><button class="btn sm" id="wkAdd">➕ 근무자 추가</button></div>`}
     ${L.length ? `<p class="mini" style="margin:0 0 6px">${ymLabel(ym)} 근무 ${act.length}명 · 만 60세 이상(국민연금 제외) ${n60}명 · 65세 이후 입사(실업급여 제외 대상) ${n65}명 · 입사 1년 미만 ${n1}명</p>
     <div class="tblw"><table class="t" style="min-width:1050px"><thead><tr><th>이름</th><th>직책 · 산재 직종</th><th>생년월일 · 나이</th><th>입사일 · 근속</th><th>퇴사일</th><th>보수월액</th><th>국민연금</th><th>고용(실업급여)</th><th>이 달 연차 발생</th><th></th></tr></thead><tbody>
     ${W.sort((a, b) => (!!b.m - !!a.m) || (a.w.hire || '').localeCompare(b.w.hire || '')).map(({ w, m }) => { const age = w.birth ? ageAt(w.birth, me) : null, hA = w.birth && w.hire ? ageAt(w.birth, w.hire) : null, t = w.hire ? monthsSpan(w.hire, w.quit && w.quit < me ? w.quit : me) : 0;
@@ -6174,6 +6174,7 @@ function bindUCSite(host, s, ym, up, R) {
   if ($('#upTpl')) $('#upTpl').onclick = upTemplate;
   const wf = $('#wkFile'); if (wf) wf.onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (file) wkImportFile(s, file); };
   if ($('#wkPaste')) $('#wkPaste').onclick = () => pasteModal('근무자 명부 붙여넣기', '머리줄(성명 · 생년월일 · 입사일 …)까지 함께 복사해 붙여 넣으세요.', t => wkPreview(s, parseRoster(textToGrid(t)), '붙여넣기'));
+  if ($('#wkRoster')) $('#wkRoster').onclick = () => wkFromRoster(s);
   if ($('#wkAdd')) $('#wkAdd').onclick = () => wkEdit(s, null);
   host.querySelectorAll('[data-wke]').forEach(b => b.onclick = () => wkEdit(s, wkOf(s.key).find(w => w.id === b.dataset.wke)));
   host.querySelectorAll('[data-wkd]').forEach(b => b.onclick = () => { const w = wkOf(s.key).find(x => x.id === b.dataset.wkd); if (w && confirmBox(`${w.name} 님을 명부에서 지웁니다.`)) wkSave(s, wkOf(s.key).filter(x => x.id !== w.id)); });
@@ -6277,6 +6278,17 @@ async function wkImportFile(s, file) {
   busy(true, '명부를 읽는 중…');
   try { const sh = await fileToSheets(file); busy(false); const res = sh.map(x => parseRoster(x.grid)).sort((a, b) => b.list.length - a.list.length)[0]; wkPreview(s, res || { list: [] }, file.name); }
   catch (e) { busy(false); toast('읽지 못했습니다: ' + (e.message || e), 5000); }
+}
+/* v2.1 👥 인원명부(통합관리 콘솔에 올린 사원명부) → 이 사업장 근무자 명부 (관리범위 안 인원만) */
+async function wkFromRoster(s) {
+  const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
+  let R; try { R = await M.roster('stpf', true); } catch (e) { return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
+  const g = M.rosterBySite(R.rows, SITE_LIST, 'name').filter(x => x.site === s);
+  const rows = g.flatMap(x => x.rows);
+  if (!rows.length) return toast('인원명부에 이 사업장 인원이 없습니다 — 통합관리 콘솔 「👥 인원명부」를 확인하세요', 4200);
+  const list = rows.map(r => ({ id: uid(), name: r.name, birth: r.birth || '', hire: r.hire || '', quit: r.leave || '', pay: '', role: [r.duty, r.job_kind].filter(Boolean).join(' · ') })).filter(w => w.birth || w.hire);
+  wkPreview(s, { list, map: {} }, '👥 인원명부 (' + ((R.meta || []).map(m => m.org + ' ' + String(m.updated_at || '').slice(0, 10)).join(', ')) + ')');
 }
 function wkPreview(s, res, src) {
   if (!res.list.length) return toast(res.err || '근무자를 찾지 못했습니다 — 머리줄에 성명 · 생년월일 · 입사일이 있어야 합니다', 5000);

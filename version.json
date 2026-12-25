@@ -1,9 +1,9 @@
 {
-  "version": "2.0.7",
+  "version": "2.1.0",
   "date": "2026-12-25",
-  "note": "사업장별 손익 한눈에 · 관리손익 구성(계약상 · 단가 vs 원가 · 연차 소진 · 퇴사 연차 · 퇴직충당 환입) · 사업장 / 전체 손익보고서(PDF · Word · PPT · 엑셀) · 366일 기준 퇴사 정산",
-  "html": "releases/S-Tec-Profit-Management-System_v2.0.7.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.0.7.apk",
+  "note": "👥 인원명부 연동 — 근무자 명부 「👥 인원명부에서 불러오기」: 통합관리 콘솔에 올린 사원명부에서 이 사업장 인원의 생년월일 · 입사일 · 퇴사일 · 직책을 그대로 가져와 나이별 4대보험 · 연차 · 퇴사 환입에 반영",
+  "html": "releases/S-Tec-Profit-Management-System_v2.1.0.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.1.0.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
