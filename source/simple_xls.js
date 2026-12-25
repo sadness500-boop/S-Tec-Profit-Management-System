@@ -99,11 +99,11 @@ function ezxMonthly(ws, R, start) {
   return r;
 }
 /* ---------- 간소화 ---------- */
-async function ezXlsSimple(key, y, ctx) {
-  const R = ezCalc(key, y); if (!R) return ctx ? null : toast('단가표를 먼저 올리세요');
-  if (!ctx) busy(true, '간소화 엑셀 만드는 중…');
+async function ezXlsSimple(key, y) {
+  const R = ezCalc(key, y); if (!R) return toast('단가표를 먼저 올리세요');
+  busy(true, '간소화 엑셀 만드는 중…');
   try {
-    const wb = ctx ? ezxWrap(ctx, SITE[key]) : new ExcelJS.Workbook(), s = SITE[key], S = ezSummary(R), ym = EZ.ym || `${y}-01`, M = R.months.find(m => m.ym === ym) || R.months[0];
+    const wb = new ExcelJS.Workbook(), s = SITE[key], S = ezSummary(R), ym = EZ.ym || `${y}-01`, M = R.months.find(m => m.ym === ym) || R.months[0];
     S.forEach((x, k) => {
       const ws = wb.addWorksheet(x.v.name.slice(0, 28)); ezxTitle(ws, `${y}년 ${s.name} ${x.v.name} 운영원가 및 관리손익`, `단위: 원, 월 기준(${+ym.slice(5)}월 인원 · 1인 평균). 운영원가 = 인원별 생년월일(국민연금 · 고용보험) · 수당 조정 · 회사 요율 · 운영 기준 반영. 만든 날 ${today()}`, 12);
       let r = 4;
@@ -122,15 +122,15 @@ async function ezXlsSimple(key, y, ctx) {
     });
     ezxNamesSheet(wb, R);
     const wm = wb.addWorksheet('월별 손익'); ezxTitle(wm, `${y}년 ${s.name} 월별 · 연간 관리손익`, '관리손익 = 견적금액 − 실제 직접원가 + 연차 소진 + 퇴사 정산(1년 미만 퇴직충당금 미지급 · 연차 정산)', 10); ezxMonthly(wm, R, 4); ezxStyle(wm);
-    if (!ctx) await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${String(y).slice(2)}년_운영원가_관리손익_간소화.xlsx`);
-  } catch (e) { console.error(e); if (ctx) throw e; toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { if (!ctx) busy(false); }
+    await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${String(y).slice(2)}년_운영원가_관리손익_간소화.xlsx`);
+  } catch (e) { console.error(e); toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { busy(false); }
 }
 /* ---------- 요율반영 상세 ---------- */
-async function ezXlsDetail(key, y, ctx) {
-  const R = ezCalc(key, y); if (!R) return ctx ? null : toast('단가표를 먼저 올리세요');
-  if (!ctx) busy(true, '요율반영 상세 엑셀 만드는 중…');
+async function ezXlsDetail(key, y) {
+  const R = ezCalc(key, y); if (!R) return toast('단가표를 먼저 올리세요');
+  busy(true, '요율반영 상세 엑셀 만드는 중…');
   try {
-    const wb = ctx ? ezxWrap(ctx, SITE[key]) : new ExcelJS.Workbook(), s = SITE[key], S = ezSummary(R), ym = EZ.ym || `${y}-01`, co = (ezUp(key, y) || {}).co || coNameOf(s), RA = insRates(co, y), STD = coStd(co, y), P = ezPeople(key);
+    const wb = new ExcelJS.Workbook(), s = SITE[key], S = ezSummary(R), ym = EZ.ym || `${y}-01`, co = (ezUp(key, y) || {}).co || coNameOf(s), RA = insRates(co, y), STD = coStd(co, y), P = ezPeople(key);
     /* 1. 관리손익 총괄 */
     const w1 = wb.addWorksheet('관리손익 총괄'); ezxTitle(w1, `${y}년 ${s.name} 관리손익 총괄`, `관리손익 = 견적금액 − 실제 직접원가(일반관리비 · 기업이윤 · 항목별 손익 전환분 포함). 단위: 원, 월 기준(${+ym.slice(5)}월). 만든 날 ${today()}`, 8);
     let r = 4; w1.getCell(r++, 1).value = '1. 관리손익'; w1.getCell(r - 1, 1).font = { name: W_FONT, bold: true, size: 12 };
@@ -204,28 +204,6 @@ async function ezXlsDetail(key, y, ctx) {
     ezxHead(w5, r5++, ['근무지 · 직무', '단가표 인원', '명부 인원', '국민연금 가입(만 60세 미만)', '실업급여 제외(65세 이후 입사)']);
     R.T.forEach(tb => tb.cols.forEach(col => { const ps = P.filter(p => p.tb === tb.id && p.col === col.c && (!p.quit || p.quit >= `${y}-01-01`)); ezxRow(w5, r5++, [`${col.part} · ${col.label}`, +col.heads, ps.length, ps.filter(p => !p.birth || ageAt(p.birth, `${y}-01-31`) < 60).length, ps.filter(p => p.birth && p.hire && ageAt(p.birth, p.hire) >= 65 && !p.emp65).length]); }));
     [30, 16, 16, 18, 50].forEach((w, i) => w5.getColumn(i + 1).width = w); ezxStyle(w5);
-    if (!ctx) await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${String(y).slice(2)}년_운영원가표_요율반영_관리손익.xlsx`);
-  } catch (e) { console.error(e); if (ctx) throw e; toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { if (!ctx) busy(false); }
-}
-
-/* ---------- ☑ 선택한 사업장 — 한 엑셀에 여러 사업장(간소화 · 요율반영 상세) ---------- */
-function ezxWrap(ctx, site) {
-  const pre = String(site.name).replace(/[\[\]:*?\/\\]/g, '').replace(/주식회사|㈜|\(주\)/g, '').trim().slice(0, 12);
-  return { addWorksheet: n => { let nm = `${pre} ${n}`.replace(/[\[\]:*?\/\\]/g, '').slice(0, 31), i = 2; while (ctx.used.has(nm)) nm = `${pre} ${n}`.slice(0, 28) + `(${i++})`; ctx.used.add(nm); return ctx.wb.addWorksheet(nm); } };
-}
-async function ezSelXlsx(y, keys, kind) {
-  if (!keys.length) return toast('엑셀에 넣을 사업장을 체크하세요');
-  if (keys.length === 1) return kind === 'd' ? ezXlsDetail(keys[0], y) : ezXlsSimple(keys[0], y);
-  busy(true, `선택 ${keys.length}곳 ${kind === 'd' ? '요율반영 상세' : '간소화'} 엑셀 만드는 중…`);
-  try {
-    const wb = new ExcelJS.Workbook(), ctx = { wb, used: new Set() }, A = ezAllData(y), on = A.on.filter(x => keys.includes(x.s.key)), T = ezSum(on.map(x => x.B));
-    const ws = wb.addWorksheet('선택 사업장 관리손익'); ctx.used.add('선택 사업장 관리손익');
-    ezxTitle(ws, `${y}년 선택 사업장 관리손익 현황 — ${on.length}곳`, '관리손익 = ① 계약상 손익 + ② 계약단가 vs 운영원가 차이 + ③ 연차 소진 + ④ 퇴사 연차 정산 + ⑤ 퇴직충당금 환입 · 뒤쪽 시트는 사업장별(사업장 이름으로 시작)', 12);
-    ezxHead(ws, 4, ['사업장', '소속', '명부(명)', '견적금액(연)', '실제 직접원가(연)', '① 계약상 손익', '② 단가 vs 원가 차이', '③ 연차 소진', '④ 퇴사 연차 정산', '⑤ 퇴직충당 환입', '관리손익(연)', '손익률'], 'FF1F3864');
-    let r = 5; on.forEach(x => { const b = x.B, row = ezxRow(ws, r++, [x.s.name, brOf(x.s), x.P, ezxR(b.rev), ezxR(b.cost - b.lu - b.lvs - b.ret), ezxR(b.con), ezxR(b.dif), ezxR(b.lu), ezxR(b.lvs), ezxR(b.ret), ezxR(b.prof), b.rate / 100]); row.getCell(12).numFmt = '0.0%'; for (let k = 1; k <= 12; k++) ezxBox(row.getCell(k)); [7, 8, 9, 10].forEach(k => ezxDiff(row.getCell(k))); const p = row.getCell(11); ezxFont(p, { bold: true, color: { argb: b.prof < 0 ? EZC.minus : EZC.plus } }); ezxFill(p, EZC.prof); });
-    const tr = ezxRow(ws, r++, ['합계', `${on.length}곳`, on.reduce((a, x) => a + x.P, 0), ezxR(T.rev), ezxR(T.cost - T.lu - T.lvs - T.ret), ezxR(T.con), ezxR(T.dif), ezxR(T.lu), ezxR(T.lvs), ezxR(T.ret), ezxR(T.prof), T.rate / 100], { bold: true, fill: EZC.tot }); tr.getCell(12).numFmt = '0.0%'; for (let k = 1; k <= 12; k++) ezxBox(tr.getCell(k));
-    [26, 12, 9, 15, 15, 14, 15, 13, 13, 13, 15, 9].forEach((w, i) => ws.getColumn(i + 1).width = w); ws.views = [{ state: 'frozen', ySplit: 4, xSplit: 1, showGridLines: false }]; ezxStyle(ws);
-    for (const x of on) await (kind === 'd' ? ezXlsDetail(x.s.key, y, ctx) : ezXlsSimple(x.s.key, y, ctx));
-    await xlSave(wb, `${fileStamp()}_선택${on.length}곳_${String(y).slice(2)}년_${kind === 'd' ? '운영원가표_요율반영_관리손익' : '운영원가_관리손익_간소화'}.xlsx`);
+    await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${String(y).slice(2)}년_운영원가표_요율반영_관리손익.xlsx`);
   } catch (e) { console.error(e); toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { busy(false); }
 }
