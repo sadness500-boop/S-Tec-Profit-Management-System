@@ -7632,8 +7632,8 @@ async function ezXlsSimple(key, y) {
         const L = [['견적금액', z => z.fee], ['실제 직접원가', z => z.oT], ['관리손익(월)', z => z.prof], ['관리손익률', z => z.prof / (z.fee || 1)], ['관리손익(연)', null]];
         L.forEach(([lab, f], i) => { const vals = lab === '관리손익(연)' ? [...S.map(z => ''), ezxR(R.Y.prof)] : [...S.map(z => f(z)), i === 3 ? prof / (tot(z => z.fee) || 1) : tot(f)].map(v => i === 3 ? v : ezxR(v));
           const b = brL[i] || ['합계', prof]; const row = ezxRow(ws, r++, [lab, '', ...vals, '', b[0], '', ezxR(b[1]), b[1] / (prof || 1)], { bold: i === 2 || i === 4 });
-          row.eachCell((c, ci) => { if (i === 3 && ci >= 3 && ci <= 3 + S.length) c.numFmt = '0.0%'; }); row.getCell(7 + S.length).numFmt = '0.0%'; });
-        ezxRow(ws, r++, ['합계', '', ...S.map(() => ''), '', '', '합계', '', ezxR(prof), 1]).getCell(7 + S.length).numFmt = '0%';
+          row.eachCell((c, ci) => { if (i === 3 && ci >= 3 && ci <= 3 + S.length) c.numFmt = '0.0%'; }); row.getCell(8 + S.length).numFmt = '0.0%'; });
+        ezxRow(ws, r++, ['', '', ...S.map(() => ''), '', '', '합계', '', ezxR(prof), 1], { bold: true }).getCell(8 + S.length).numFmt = '0%';
         r++; }
       r = ezxCompareSheet(ws, R, x.v, x.t, r); ezxStyle(ws); ws.views = [{ state: 'frozen', ySplit: k === 0 ? 0 : 4 }];
       ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
