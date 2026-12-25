@@ -79,7 +79,7 @@ function ezSave(key, y, patch) {
   delete rec._fb; putRec('up', rec); CALC.clear();
 }
 const ezPeople = key => wkOf(key);
-function ezSavePeople(key, list) { const r = { id: 'wk_' + key, site: key, list }; if (SITE[key] && SITE[key].sample) r.sample = true; putRec('wk', r); CALC.clear(); }
+function ezSavePeople(key, list) { const o = PF.wk['wk_' + key] || {}, r = Object.assign({}, o, { id: 'wk_' + key, site: key, list }); if (SITE[key] && SITE[key].sample) r.sample = true; putRec('wk', r); CALC.clear(); }
 
 /* ---------- 개인 원가(한 달, 그 사람이 한 달 꽉 근무 기준) ---------- */
 function ezColCtx(tb, col) {
@@ -226,7 +226,7 @@ RENDER.easy = function renderEasy() {
   <div class="card ezbar" style="--c:#0B1F8A"><div class="body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <b style="font-size:15px">🏢 사업장</b><select id="ezS" style="min-width:260px">${opts}</select>
     <span class="pill" style="--c:#0E7C86">${esc(s ? brOf(s) : '')}</span>
-    <span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn sm" id="ezYp">◀</button><b style="font-size:16px">${y}년</b><button class="btn sm" id="ezYn">▶</button></span>
+    ${ezStdAdm() ? '<label class="btn sm" style="cursor:pointer" title="인사 사원명부(전체 사업장)를 한 번에 올려 사업장별 명부로 나눕니다">👥 사원명부 올리기(전체 사업장)<input type="file" id="ezRu" accept=".xlsx,.xlsm,.xls,.csv" hidden></label>' : ''}<span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn sm" id="ezYp">◀</button><b style="font-size:16px">${y}년</b><button class="btn sm" id="ezYn">▶</button></span>
   </div></div>
   ${ezStepHtml(1, '계약단가표', T.length ? `${T.length}개 표 · ${T.reduce((a, t) => a + t.cols.length, 0)}개 근무지 · ${nf(T.reduce((a, t) => a + t.cols.reduce((b, c) => b + (+c.heads || 0), 0), 0))}명` : '아직 없음')}
   <div class="card" style="--c:#0B1F8A"><div class="body">
@@ -236,10 +236,10 @@ RENDER.easy = function renderEasy() {
     ${ro ? '<p class="hint">👁 이 사업장은 보기만 할 수 있습니다.</p>' : `<div class="row" style="margin-top:8px;gap:6px"><label class="btn pri" style="cursor:pointer">📤 단가표 엑셀 올리기<input type="file" id="ezUp" accept=".xlsx,.xlsm,.xls" multiple hidden></label><span class="mini">한 사업장에 여러 장(보안 · 미화) 올려도 됩니다. 같은 직종 표를 다시 올리면 바꿉니다.</span></div>`}
   </div></div>
   ${s ? ezStdHtml(key, y) : ''}
-  ${T.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
+  ${T.length || P.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
   ${R ? ezResultHtml(R) : ''}
   ${T.length ? ezCfgHtml(key, y, R, ro) : ''}`;
-  bindEasy(host); bindEzStd(host, key, y);
+  bindEasy(host); bindEzStd(host, key, y); const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
 };
 const ezStepHtml = (n, t, sub) => `<div class="ezstep"><span class="ezn">${n}</span><b>${t}</b><span class="mini">${esc(sub || '')}</span></div>`;
 function ezColOpts(T, sel) { return `<option value="">— 근무지 고르기 —</option>` + T.map(tb => tb.cols.map(c => `<option value="${tb.id}|${c.c}" ${sel === tb.id + '|' + c.c ? 'selected' : ''}>${esc(c.part)} · ${esc(c.label)}</option>`).join('')).join(''); }
@@ -247,12 +247,12 @@ function ezPeopleHtml(key, y, T, P, ro, R) {
   const me = `${y}-01-31`, colName = p => { const tb = T.find(t => t.id === p.tb), c = tb && tb.cols.find(x => x.c === p.col); return c ? `${c.part} · ${c.label}` : ''; };
   const place = T.map(tb => tb.cols.map(c => { const n = P.filter(p => p.tb === tb.id && p.col === c.c && (!p.quit || p.quit >= `${y}-01-01`)).length; return `<span class="pill" style="--c:${n === +c.heads ? '#1B7A34' : n ? '#E8750A' : '#8A8A8A'}">${esc(c.part)} ${esc(c.label)} ${n}/${nf(c.heads)}</span>`; }).join(' ')).join(' ');
   const L = P.slice().sort((a, b) => colName(a).localeCompare(colName(b), 'ko') || String(a.name).localeCompare(String(b.name), 'ko'));
-  return `${ezStepHtml(3, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동`)}
+  return `${ezStepHtml(3, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동${P.some(p => !p.tb || !T.some(t => t.id === p.tb)) ? ` · 근무지 미배치 ${P.filter(p => !p.tb || !T.some(t => t.id === p.tb)).length}명${T.length ? '' : '(단가표를 올리면 자동 배치)'}` : ''}`)}
   <div class="card" style="--c:#0E7C86"><div class="body">
     <div style="margin-bottom:8px;line-height:2">${place}</div>
     ${L.length ? `<div class="tblw" style="max-height:560px"><table class="t" style="min-width:1100px"><thead><tr><th>이름</th><th>근무지 · 직무</th><th>직책</th><th>생년월일(나이)</th><th>입사일</th><th>퇴사일</th><th>국민연금</th><th>고용보험</th><th>수당 조정</th><th>연차 사용</th><th></th></tr></thead><tbody>
     ${L.map(p => { const age = p.birth ? ageAt(p.birth, me) : null, ha = p.birth && p.hire ? ageAt(p.birth, p.hire) : null, ex65 = ha != null && ha >= 65 && !p.emp65, lv = Object.values(p.lv || {}).reduce((a, v) => a + (+v || 0), 0), na = Object.keys(p.allow || {}).filter(k => p.allow[k] !== '' && p.allow[k] != null).length + (p.extra || []).filter(x => +x.amt).length;
-      return `<tr${p.quit && p.quit < `${y}-01-01` ? ' style="opacity:.45"' : ''}><td><b>${esc(p.name)}</b></td><td>${ro ? esc(colName(p)) : `<select data-ezc="${p.id}" style="max-width:220px">${ezColOpts(T, p.tb ? p.tb + '|' + p.col : '')}</select>`}</td><td class="c">${esc(p.role || '')}</td>
+      return `<tr${p.quit && p.quit < `${y}-01-01` ? ' style="opacity:.45"' : ''}><td><b>${esc(p.name)}</b></td><td>${ro ? esc(colName(p)) : `<select data-ezc="${p.id}" style="max-width:220px">${ezColOpts(T, p.tb ? p.tb + '|' + p.col : '')}</select>`}</td><td class="c">${esc(p.role || '')}${p.work || p.dept ? `<span class="mini">${esc([p.work, p.dept].filter(Boolean).join(' · '))}</span>` : ''}</td>
         <td class="c">${p.birth ? fmtDs(p.birth) : '<span style="color:#C0392B">없음</span>'}<span class="mini">${age != null ? '만 ' + age + '세' : ''}</span></td><td class="c">${p.hire ? fmtDs(p.hire) : '-'}</td><td class="c">${p.quit ? fmtDs(p.quit) : ''}</td>
         <td class="c">${age == null ? '<span class="mini">가입(나이 모름)</span>' : age >= 60 ? '<b style="color:#1B7A34">제외</b><span class="mini">만 60세 이상</span>' : '가입'}</td>
         <td class="c">${ex65 ? '<b style="color:#1B7A34">실업급여 제외</b><span class="mini">65세 이후 입사</span>' : ha != null && ha >= 65 ? '계속가입' : '가입'}</td>
@@ -321,7 +321,7 @@ function bindEasy(host) {
   host.querySelectorAll('[data-eze]').forEach(b => b.onclick = () => ezPersonEdit(key, y, b.dataset.eze));
   host.querySelectorAll('[data-ezx]').forEach(b => b.onclick = () => { ezSavePeople(key, ezPeople(key).filter(p => p.id !== b.dataset.ezx)); re(); });
   if (q('#ezPa')) q('#ezPa').onclick = () => ezPersonEdit(key, y, null);
-  if (q('#ezPu')) q('#ezPu').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezPeopleUpload(key, y, f); };
+  if (q('#ezPu')) q('#ezPu').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (await ezrIsMulti(f)) { toast('여러 사업장이 든 사원명부입니다 — 소속부서별로 사업장에 나눠 넣습니다', 3500); return ezRosterUpload(f); } ezPeopleUpload(key, y, f); };
   if (q('#ezPt')) q('#ezPt').onclick = () => ezPeopleTemplate(key, y);
   if (q('#ezM')) q('#ezM').onchange = e => { EZ.ym = e.target.value; re(); };
   host.querySelectorAll('[data-ezmo]').forEach(tr => tr.onclick = () => { EZ.ym = tr.dataset.ezmo; re(); });
@@ -358,7 +358,8 @@ function ezMatch(T, txt, part, load) {
   const ex = C.filter(x => `${x.c.part}·${x.c.label}`.replace(/\s/g, '') === t || x.c.label.replace(/\s/g, '') === t); if (ex.length === 1) { if (load) { const k = ex[0].tb.id + '|' + ex[0].c.c; load[k] = (load[k] || 0) + 1; } return ex[0]; }
   let cand = pt ? C.filter(x => x.c.part === pt) : C; if (!cand.length) cand = C;
   if (cand.length === 1) { if (load) { const k = cand[0].tb.id + '|' + cand[0].c.c; load[k] = (load[k] || 0) + 1; } return cand[0]; }
-  const sc = x => { const L = (x.c.label + x.c.part).replace(/\s|\(|\)/g, ''); let s = 0; for (let n = 4; n >= 2; n--) for (let i = 0; i + n <= t.length; i++) if (L.includes(t.substr(i, n))) s += n; if (/반장|대장|소장|조장/.test(t) && /반장|대장|소장|조장/.test(L)) s += 6; if (!/반장|대장|소장|조장/.test(t) && /반장|대장|소장|조장/.test(L)) s -= 3; return s; };
+  const sc = x => { const L = (x.c.label + x.c.part).replace(/\s|\(|\)/g, ''); let s = 0; for (let n = 4; n >= 2; n--) for (let i = 0; i + n <= t.length; i++) if (L.includes(t.substr(i, n))) s += n; if (/반장|대장|소장|조장/.test(t) && /반장|대장|소장|조장/.test(L)) s += 6; if (!/반장|대장|소장|조장|팀장/.test(t) && /반장|대장|소장|조장|팀장/.test(L)) s -= 3; if (/팀장/.test(t) && /반장|대장|소장|조장|팀장/.test(L)) s += 6;
+    const gT = /여(미화|안내|성|직원|사원)|女|\(여\)/.test(t) ? 'f' : /남(미화|성|직원|사원)|男|\(남\)/.test(t) ? 'm' : '', gL = /女|\(여\)|여미화|여성/.test(L) ? 'f' : /男|\(남\)|남미화|남성/.test(L) ? 'm' : ''; if (gT && gL) s += gT === gL ? 8 : -8; return s; };
   const room = x => { if (!load) return 0; const k = x.tb.id + '|' + x.c.c, n = load[k] || 0; return n < (+x.c.heads || 0) ? 2 + ((+x.c.heads || 0) - n) * 0.01 : -4; };
   const best = cand.map(x => ({ x, s: sc(x), r: room(x) })).sort((a, b) => (b.s + b.r) - (a.s + a.r));
   const pick = best[0] && (best[0].s > 0 || pt || load) ? best[0].x : null;

@@ -1,9 +1,9 @@
 {
-  "version": "2.0.3",
+  "version": "2.0.4",
   "date": "2026-12-25",
-  "note": "간편 손익 ② 원가 기준 — 회사 기준원가(4대보험 요율 · 직종별 산재 · 1인 원가반영) 파일을 올리면 운영원가(실제 손익)에 적용",
-  "html": "releases/S-Tec-Profit-Management-System_v2.0.3.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.0.3.apk",
+  "note": "간편 손익 — 인사 사원명부(전체 사업장)를 한 번에 올려 소속부서별 사업장 명부로 저장, 단가표를 올리면 직책 · 직무로 근무지 자동 배치",
+  "html": "releases/S-Tec-Profit-Management-System_v2.0.4.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.0.4.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
