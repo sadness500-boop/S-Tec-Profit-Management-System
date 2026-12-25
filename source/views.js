@@ -46,16 +46,17 @@ function bindDemo(host) { host.querySelectorAll('[data-demo]').forEach(b => b.on
 
 const RENDER = {};
 /* v1.3.0 메뉴 — 조직 손익 · 사업장 손익(단가표 · 원가 / 월 손익 직접 입력) · 조직 설정 · 설정 */
-const TABS = ['org', 'uc', 'site', 'ous', 'set'], TAB_ON = { site: 'uc' };
+const TABS = ['easy', 'org', 'uc', 'site', 'ous', 'set'], TAB_ON = { site: 'uc' };
 function setTab(t) {
-  if (!TABS.includes(t) || !RENDER[t]) t = 'org';
-  UI.tab = t; saveUI();
+  if (!TABS.includes(t) || !RENDER[t]) t = 'easy';
+  if (['org', 'uc', 'site', 'ous'].includes(t) && !UI.full) { UI.full = true; }
+  UI.tab = t; saveUI(); { const nv = document.querySelector('nav.tabs'); if (nv) nv.classList.toggle('full', !!UI.full); document.body.classList.toggle('ezmode', !UI.full); }
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === (TAB_ON[t] || t))));
   $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   RENDER[t]();
   $$('#p-' + t + ' select[data-outree]').forEach(ouTreeMount);
 }
-function renderAll() { buildSites(); CALC.clear(); renderHeroStats(); setTab(UI.tab || 'org'); }
+function renderAll() { buildSites(); CALC.clear(); renderHeroStats(); setTab(UI.full ? (UI.tab || 'easy') : (['easy', 'set'].includes(UI.tab) ? UI.tab : 'easy')); }
 function renderHeroStats() {
   if (typeof aggSites !== 'function') return;
   const u = myUnit(), ym = defaultYm(), A = aggSites(uSites(u), ym), M = A.M, C = A.C, mo = +ym.slice(5);
@@ -162,7 +163,8 @@ async function init() {
   $('#ver').textContent = APP.version;
   $('#mgrCard').onclick = openMgr; $('#qrCard').onclick = openQR; $('#refCard').onclick = openRef; $('#btnGuide').onclick = e => { e.preventDefault(); openGuide(); };
   $$('[data-theme-set]').forEach(b => b.onclick = () => applyTheme(b.dataset.themeSet));
-  $$('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $$('.tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  { const tf = $('#tabFull'); if (tf) tf.onclick = () => { UI.full = !UI.full; saveUI(); if (!UI.full && !['easy', 'set'].includes(UI.tab)) setTab('easy'); else { document.querySelector('nav.tabs').classList.toggle('full', !!UI.full); document.body.classList.toggle('ezmode', !UI.full); } }; }
   $$('[data-go]').forEach(b => b.onclick = () => { setTab(b.dataset.go); $('.tabs').scrollIntoView({ behavior: 'smooth' }); });
   if (!UI.F || typeof UI.F !== 'object') UI.F = {};
   applyTheme(UI.theme); renderHeader(); showGate(); renderAll(); renderShareState();

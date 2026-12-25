@@ -8,9 +8,9 @@
 <title>S-Tec Profit Management System · 에스텍 손익관리·손익개선 시스템</title>
 <meta name="description" content="에스텍 손익관리·손익개선 시스템 — 사업장별 · 고객사별 · 계약별 월 손익을 산출하고 적자 원인 분석 · 손익개선 과제 · 적정 계약금액 · 재계약 인상률 · 최저임금 인상 예측 · 경영 손익보고서(Word·PPT·PDF·엑셀)를 만듭니다.">
 <meta name="theme-color" content="#0C2350">
-<link rel="manifest" href="manifest.webmanifest?v=1.6.0">
-<link rel="icon" href="icons/favicon-48.png?v=1.6.0">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.6.0">
+<link rel="manifest" href="manifest.webmanifest?v=2.0.0">
+<link rel="icon" href="icons/favicon-48.png?v=2.0.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.0.0">
 <style>
 /* =====================================================================
    S-Tec Safety & Health Management System — 화면 디자인 (성과관리 시스템과 같은 에스텍 공통 디자인)
@@ -481,6 +481,16 @@ input.num{font-variant-numeric:tabular-nums}
 .pfflow div{border:1px solid var(--line);border-radius:14px;padding:9px 11px;background:var(--soft)}
 .pfflow b{display:block;font-size:13px}.pfflow small{color:var(--mute);font-size:11.6px;line-height:1.4;display:block}
 @media(max-width:640px){.pfflow{grid-template-columns:1fr 1fr}}
+
+nav.tabs:not(.full) button[data-adv]{display:none}
+nav.tabs .tabfull{margin-left:auto;background:transparent;border:1px dashed #9aa3b8;color:#55607a;font-size:12px}
+nav.tabs.full .tabfull{background:#eef1f8}
+.ezstep{display:flex;align-items:center;gap:10px;margin:18px 2px 6px;font-size:16px}
+.ezstep .ezn{width:28px;height:28px;border-radius:50%;background:#0B1F8A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+.ezstep .mini{color:#6b7280}
+.ezbar select{font-size:15px;padding:6px 8px}
+body.ezmode .hero,body.ezmode .mediarow.pf{display:none}
+.ezhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}.ezhead h2{margin:0;font-size:20px;color:#0B1F8A}.ezhead .mini{color:#6b7280}
 </style>
 </head>
 <body>
@@ -533,13 +543,16 @@ input.num{font-variant-numeric:tabular-nums}
   </section>
 
   <nav class="tabs" role="tablist" aria-label="메뉴">
-    <button role="tab" data-tab="org" aria-selected="true">📊 조직 손익 · 보고서</button>
-    <button role="tab" data-tab="uc" aria-selected="false">🏢 사업장 손익</button>
-    <button role="tab" data-tab="ous" aria-selected="false">🗂 조직 설정</button>
+    <button role="tab" data-tab="easy" aria-selected="true">🧾 사업장 손익(간편)</button>
+    <button role="tab" data-tab="org" data-adv aria-selected="false">📊 조직 손익 · 보고서</button>
+    <button role="tab" data-tab="uc" data-adv aria-selected="false">🏢 사업장 손익(상세)</button>
+    <button role="tab" data-tab="ous" data-adv aria-selected="false">🗂 조직 설정</button>
     <button role="tab" data-tab="set" aria-selected="false">⚙ 설정</button>
+    <button type="button" id="tabFull" class="tabfull" title="예전 메뉴(조직 손익 · 상세 손익 · 조직 설정) 보기/숨기기">☰ 전체 기능</button>
   </nav>
 
-  <section class="pane on" id="p-org"></section>
+  <section class="pane on" id="p-easy"></section>
+  <section class="pane" id="p-org"></section>
   <section class="pane" id="p-uc"></section>
   <section class="pane" id="p-site"></section>
   <section class="pane" id="p-ous"></section>
