@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v2.0.5 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v2.0.6 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v2.0.5.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v2.0.6.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -56,6 +56,9 @@
 - **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
 
 ## 변경 이력
+
+#### v2.0.6 — 사용자 매뉴얼 보강
+- 「👥 사원명부 · 근무자 이름 · 엑셀 보는 법」 장 추가, 고용보험 승계(기본 미반영) 설명 반영
 
 #### v2.0.5 — 고용보험 승계 선택
 - 사원명부 올리기 확인 창에 「고용보험 승계 반영」 체크 — 기본 미반영, 체크하면 65세 이후 입사자 목록에서 고른 사람을 고용승계(계속가입)로 계산(그룹입사일이 먼저인 사람은 미리 골라 둠)
