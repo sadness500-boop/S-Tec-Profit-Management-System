@@ -133,7 +133,7 @@ function ezPersonCost(key, y, tb, col, p, ym) {
 }
 const ezContract = (tb, col) => { const o = {}; tb.rows.filter(r => r.sec !== 'tot').forEach(r => o[r.id] = +r.vals[col.c] || 0); return { rows: o, direct: Object.values(o).reduce((a, x) => a + x, 0) }; };
 /* 그 달 근무 비율(입사 · 퇴사일) */
-function ezFrac(p, ym) { const s = `${ym}-01`, e = ymEnd(ym), h = p.hire || '0000-01-01', q = p.quit || '9999-12-31'; if (h > e || q < s) return 0; const a = h > s ? h : s, b = q < e ? q : e; const dim = +e.slice(8); return (parseD(b) - parseD(a)) / 864e5 / dim + 1 / dim; }
+function ezFrac(p, ym) { const s = `${ym}-01`, e = ymEnd(ym), h = [p.hire || '0000-01-01', p.from || ''].sort().pop(), q = p.quit || '9999-12-31'; if (h > e || q < s) return 0; const a = h > s ? h : s, b = q < e ? q : e; const dim = +e.slice(8); return (parseD(b) - parseD(a)) / 864e5 / dim + 1 / dim; }
 
 /* ---------- 사업장 · 연도 계산 — 열별 · 월별 ---------- */
 function ezCalc(key, y) {
@@ -148,7 +148,7 @@ function ezCalc(key, y) {
       let cost = 0, n = 0, tg = 0; const rows = {};
       ps.forEach(p => { const f = ezFrac(p, ym); if (!f) return; const pc = ezPersonCost(key, y, tb, col, p, ym); cost += pc.direct * f; n += f; tg += pc.tong * f; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * f);
         const lv = +((p.lv || {})[ym] || 0); if (lv) { M.lu += lv * pc.daily; M.luD += lv; M.ev.push({ k: 'lu', n: `${p.name} 연차 ${nf(lv, 1)}일`, a: lv * pc.daily, part: col.part }); }
-        if (p.quit && p.quit.slice(0, 7) === ym) ezQuit(key, y, tb, col, p, ym, pc, M); });
+        if (p.quit && p.quit.slice(0, 7) === ym && !p.moved) ezQuit(key, y, tb, col, p, ym, pc, M); });
       const vc = cfg.fill ? Math.max(0, heads - n) : 0;
       if (vc > 0.001) { const pc = ezPersonCost(key, y, tb, col, null, ym); cost += pc.direct * vc; tg += pc.tong * vc; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * vc); }
       const rev = (+col.fee || 0) * heads, cc = ezContract(tb, col).direct * heads;
@@ -277,11 +277,11 @@ function ezResultHtml(R) {
 }
 function ezCompareHtml(R, V, t) {
   const cc = t.cc, sec = { dir: '급여', ind: '보험', exp: '경비' }, H = cc.map(x => `<th>${esc(x.col.label)}<br><span class="mini">${nf(x.h)}명</span></th>`).join('');
-  const line = z => `<tr><td>${esc(z.r.label)}</td>${z.c.map(v => `<td class="n">${v ? nf(Math.round(v)) : '-'}</td>`).join('')}<td class="n">${nf(Math.round(z.cT))}</td>${z.o.map(v => `<td class="n">${v ? nf(Math.round(v)) : '-'}</td>`).join('')}<td class="n">${nf(Math.round(z.oT))}</td><td class="n">${dC(z.cT - z.oT)}</td><td class="mini">${esc(ezWhy(R, V, z))}</td></tr>`;
+  const line = z => `<tr><td>${esc(z.r.label)}</td>${z.c.map(v => `<td class="n" style="color:#0000FF">${v ? nf(Math.round(v)) : '-'}</td>`).join('')}<td class="n">${nf(Math.round(z.cT))}</td>${z.o.map((v, i) => `<td class="n"${Math.abs(v - z.c[i]) >= 1 ? ' style="background:#FFFF99;color:#0000FF;font-weight:700"' : ''}>${v ? nf(Math.round(v)) : '-'}</td>`).join('')}<td class="n"${Math.abs(z.oT - z.cT) >= 1 ? ' style="background:#FFFF99;font-weight:700"' : ''}>${nf(Math.round(z.oT))}</td><td class="n">${dC(z.cT - z.oT)}</td><td class="mini">${esc(ezWhy(R, V, z))}</td></tr>`;
   const sub = (s, n) => { const c = t.rows.filter(z => z.r.sec === s); return `<tr class="tot"><td>${n} 소계</td>${cc.map((x, i) => `<td class="n">${nf(Math.round(c.reduce((a, z) => a + z.c[i], 0)))}</td>`).join('')}<td class="n">${nf(Math.round(c.reduce((a, z) => a + z.cT, 0)))}</td>${cc.map((x, i) => `<td class="n">${nf(Math.round(c.reduce((a, z) => a + z.o[i], 0)))}</td>`).join('')}<td class="n">${nf(Math.round(c.reduce((a, z) => a + z.oT, 0)))}</td><td class="n">${dC(c.reduce((a, z) => a + z.cT - z.oT, 0))}</td><td></td></tr>`; };
   const cT = t.rows.reduce((a, z) => a + z.cT, 0), oT = t.rows.reduce((a, z) => a + z.oT, 0), fee = cc.reduce((a, x) => a + (+x.col.fee || 0) * x.h, 0);
   return `<h3 style="margin:14px 0 6px">📑 ${esc(V.name)} — 계약단가 vs 운영원가 <span class="mini">(${+t.M.ym.slice(5)}월 · 1인 평균, 월 합계)</span></h3>
-  <div class="tblw"><table class="t" style="min-width:${700 + cc.length * 220}px"><thead><tr><th rowspan="2">항목</th><th colspan="${cc.length + 1}">계약단가</th><th colspan="${cc.length + 1}">운영원가(실제)</th><th rowspan="2">차이(월)<br>계약 − 운영</th><th rowspan="2">사유</th></tr><tr>${H}<th>월 합계</th>${H}<th>월 합계</th></tr></thead><tbody>
+  <div class="tblw"><table class="t" style="min-width:${700 + cc.length * 220}px"><thead><tr><th rowspan="2">항목</th><th colspan="${cc.length + 1}">계약단가</th><th colspan="${cc.length + 1}">운영원가(실제)</th><th rowspan="2">차이(월)<br>계약 − 운영</th><th rowspan="2">사유</th></tr><tr>${H}<th>월 합계</th>${H}<th>월 합계</th></tr><tr style="background:#FFF2CC"><td class="c mini"><b>근무자</b></td>${cc.map(x => `<td class="c mini" style="color:#1F3864;font-weight:700">${esc(ezNamesTxt(R, V.tb, x.col, t.M.ym))}</td>`).join('')}<td></td>${cc.map(x => `<td class="c mini" style="color:#1F3864;font-weight:700">${esc(ezNamesTxt(R, V.tb, x.col, t.M.ym))}</td>`).join('')}<td></td><td></td><td></td></tr></thead><tbody>
     ${['dir', 'ind', 'exp'].map(s => { const c = t.rows.filter(z => z.r.sec === s); return c.length ? `<tr class="grp"><td colspan="${cc.length * 2 + 5}"><b>${sec[s]}</b></td></tr>${c.map(line).join('')}${sub(s, sec[s])}` : ''; }).join('')}
     <tr class="tot"><td>직접원가 합계</td>${cc.map((x, i) => `<td class="n">${nf(Math.round(t.rows.reduce((a, z) => a + z.c[i], 0)))}</td>`).join('')}<td class="n">${nf(Math.round(cT))}</td>${cc.map((x, i) => `<td class="n">${nf(Math.round(t.rows.reduce((a, z) => a + z.o[i], 0)))}</td>`).join('')}<td class="n">${nf(Math.round(oT))}</td><td class="n">${dC(cT - oT)}</td><td></td></tr>
     <tr><td>견적금액</td>${cc.map(x => `<td class="n">${nf(x.col.fee)}</td>`).join('')}<td class="n">${nf(fee)}</td>${cc.map(x => `<td class="n">${nf(x.col.fee)}</td>`).join('')}<td class="n">${nf(fee)}</td><td></td><td class="mini">천원 미만 절사</td></tr>
@@ -289,6 +289,7 @@ function ezCompareHtml(R, V, t) {
     <tr><td>관리손익률</td>${cc.map((x, i) => `<td class="n">${pct((x.col.fee - t.rows.reduce((a, z) => a + z.c[i], 0)) / (x.col.fee || 1) * 100)}</td>`).join('')}<td class="n">${pct((fee - cT) / (fee || 1) * 100)}</td>${cc.map((x, i) => `<td class="n">${pct((x.col.fee - t.rows.reduce((a, z) => a + z.o[i], 0)) / (x.col.fee || 1) * 100)}</td>`).join('')}<td class="n"><b>${pct((fee - oT) / (fee || 1) * 100)}</b></td><td></td><td></td></tr>
   </tbody></table></div>`;
 }
+const ezNamesTxt = (R, tb, col, ym) => ezNames(R, tb, col, ym).join(', ') || '(명부 없음)';
 function ezCfgHtml(key, y, R, ro) {
   const co = (ezUp(key, y) || {}).co || coNameOf(SITE[key]), RA = insRates(co, y), STD = coStd(co, y), cfg = ezCfg(key, y);
   const expRows = [...new Map(ezTabs(key, y).flatMap(tb => tb.rows.filter(r => r.sec === 'exp').map(r => [r.label, { r, tb }]))).values()];
@@ -386,10 +387,17 @@ async function ezPeopleUpload(key, y, file) {
     <div class="tblw" style="max-height:50vh"><table class="t"><thead><tr><th>이름</th><th>근무지 · 직무(자동)</th><th>직책</th><th>생년월일</th><th>입사일</th><th>퇴사일</th><th>수당 · 연차</th></tr></thead><tbody>
     ${got.map(p => { const tb = T.find(t => t.id === p.tb), c = tb && tb.cols.find(x => x.c === p.col); return `<tr><td>${esc(p.name)}</td><td>${c ? esc(c.part + ' · ' + c.label) : '<span style="color:#C0392B">못 찾음</span>'}</td><td>${esc(p.role)}</td><td class="c">${p.birth || '<span style="color:#C0392B">없음</span>'}</td><td class="c">${p.hire || ''}</td><td class="c">${p.quit || ''}</td><td class="mini">${Object.keys(p.allow || {}).length ? '수당 ' + Object.keys(p.allow).length : ''} ${p.lv ? '연차 ' + nf(Object.values(p.lv).reduce((a, v) => a + v, 0), 1) + '일' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <div class="field" style="margin-top:8px"><label>기존 명부</label><select id="ezPm"><option value="merge">합치기 — 같은 사람(이름 + 생년월일)은 고치고 새 사람은 추가</option><option value="replace">바꾸기 — 올린 명단으로 교체</option></select></div>
+    <div class="field" style="margin-top:8px"><label>기존 명부</label><select id="ezPm"><option value="month">○월부터 바뀐 명단 — 빠진 사람은 전달 말 퇴사, 새 사람은 그 달부터 근무</option><option value="merge">합치기 — 같은 사람(이름 + 생년월일)은 고치고 새 사람은 추가</option><option value="replace">바꾸기 — 올린 명단으로 교체(처음부터)</option></select></div><div class="field" id="ezPmM"><label>바뀐 달</label><select id="ezPmY">${Array.from({ length: 12 }, (_, i) => `<option value="${y}-${pad(i + 1)}" ${`${y}-${pad(i + 1)}` === (old.length ? ymOf(today()) : `${y}-01`) ? 'selected' : ''}>${y}년 ${i + 1}월</option>`).join('')}</select><span class="mini">이 달 1일부터 올린 명단으로 근무 — 생성물의 근무자 이름도 이 달부터 바뀝니다</span></div>
     <div class="mrow"><button class="btn" data-x>닫기</button><button class="btn pri" id="ezPok">💾 반영 · 손익 다시 계산</button></div>`, md => {
     md.querySelector('[data-x]').onclick = closeModal;
+    const sync = () => { md.querySelector('#ezPmM').style.display = md.querySelector('#ezPm').value === 'month' ? '' : 'none'; }; md.querySelector('#ezPm').onchange = sync; if (!old.length) md.querySelector('#ezPm').value = 'merge'; sync();
     md.querySelector('#ezPok').onclick = () => { const mode = md.querySelector('#ezPm').value; let L;
+      if (mode === 'month') { const M = md.querySelector('#ezPmY').value, st = `${M}-01`, pe = isoD(new Date(parseD(st) - 864e5));
+        L = old.map(o => { if (o.quit && o.quit < st) return o; if (got.some(p => same(o, p))) return o; return Object.assign({}, o, { quit: pe }); });
+        got.forEach(p => { const i = L.findIndex(x => same(x, p)); const clean = Object.fromEntries(Object.entries(p).filter(([k, v]) => k !== 'id' && v !== '' && v != null));
+          if (i >= 0) { const o = L[i], chCol = o.col !== p.col || o.tb !== p.tb; L[i] = Object.assign({}, o, clean, { lv: Object.assign({}, o.lv || {}, p.lv || {}), allow: Object.assign({}, o.allow || {}, p.allow || {}) }); if (chCol && p.col) { L[i] = Object.assign({}, o, { quit: pe, id: o.id, moved: 1 }); L.push(Object.assign({}, o, clean, { id: uid(), from: st, quit: p.quit || '' })); } }
+          else L.push(Object.assign({}, p, { from: (!p.hire || p.hire < st) ? st : '' })); });
+        ezSavePeople(key, L); closeModal(); toast(`${+M.slice(5)}월부터 명단을 바꿨습니다 — 빠진 ${old.filter(o => (!o.quit || o.quit >= st) && !got.some(p => same(o, p))).length}명은 ${+pe.slice(5, 7)}.${+pe.slice(8)} 퇴사, 새 ${got.filter(p => !old.some(o => same(o, p))).length}명`, 4500); renderHeroStats(); RENDER.easy(); return; }
       if (mode === 'replace') L = got.map(p => { const o = old.find(x => same(x, p)); return o ? Object.assign({}, o, Object.fromEntries(Object.entries(p).filter(([k, v]) => k !== 'id' && v !== '' && v != null)), { id: o.id }) : p; });
       else { L = old.slice(); got.forEach(p => { const i = L.findIndex(x => same(x, p)); if (i >= 0) L[i] = Object.assign({}, L[i], Object.fromEntries(Object.entries(p).filter(([k, v]) => k !== 'id' && v !== '' && v != null)), { lv: Object.assign({}, L[i].lv || {}, p.lv || {}), allow: Object.assign({}, L[i].allow || {}, p.allow || {}) }); else L.push(p); }); }
       ezSavePeople(key, L); closeModal(); toast(`인원 ${got.length}명을 반영했습니다`, 3000); renderHeroStats(); RENDER.easy(); };

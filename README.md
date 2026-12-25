@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="에스텍 손익관리·손익개선 시스템 아이콘">
 
-**에스텍 그룹 손익관리 · 손익개선 시스템** · v2.0.1 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
+**에스텍 그룹 손익관리 · 손익개선 시스템** · v2.0.2 · 통합관리 시스템 메인 화면 15번째 카드 (`stpf`, 통합 출입관리 다음)
 
 > 회사 전체 손익만으로는 적자 사업장이 보이지 않습니다. 사업장 × 월로 매출 · 직접인건비 · 법정부담 · 현장 운영비 · 간접비를 모아
 > **공헌이익 · 영업이익**을 계산하고, 계약(견적) 대비 **원인**을 나눠 **손익개선 과제 · 재계약 인상률**까지 이어 줍니다.
@@ -12,7 +12,7 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Profit-Management-System/ |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v2.0.1.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Profit-Management-System_v2.0.2.html` |
 | 안드로이드 앱 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/app-latest/stpf-latest.apk |
 | 윈도우 PC 프로그램 (최신) | https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe (막히면 `S-Tec-Profit-PC-Setup.zip`) |
 
@@ -56,6 +56,13 @@
 - **🛡️ 제작자 관리매뉴얼** — 제작자 계정에서만 「사용자 매뉴얼 → 🛡️ 제작자 관리매뉴얼」. 내용은 공개 저장소에 두지 않고 Supabase 비공개 보관함 `owner-docs/stpf/admin-guide.json`에서 불러옵니다(없으면 제작자가 파일을 골라 올림).
 
 ## 변경 이력
+
+#### v2.0.2 — 간편 손익 엑셀 시인성 · 근무자 이름
+- 생성 엑셀 2종에 색과 글씨 구분: 계약단가 숫자 파란 글씨, 계약과 다른 운영원가 칸 노란색, 차이는 + 초록 / − 빨강, 소계 · 직접원가 · 견적 · 관리손익 줄 색 띠, 눈금선 숨김
+- 직종 시트 머리줄 위에 「근무자(○월)」 줄 — 인원양식의 이름이 근무지 · 직무에 맞춰 들어감(중간 입사 · 퇴사는 날짜 표시, 결원 표시)
+- 「월별 근무자」 시트(근무지 × 1~12월) — 명단이 바뀐 달은 노란 칸
+- 인원 엑셀 올리기에 「○월부터 바뀐 명단」 방식: 빠진 사람은 전달 말 퇴사, 새 사람은 그 달 1일부터 근무, 근무지를 옮긴 사람은 그 달부터 새 근무지
+- 화면 비교표에도 근무자 줄과 바뀐 칸 표시
 
 #### v2.0.1 — 간소화 엑셀 요약 서식 수정
 

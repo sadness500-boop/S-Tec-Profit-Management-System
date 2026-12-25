@@ -1,9 +1,9 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "date": "2026-12-25",
-  "note": "간편 손익 — 사업장 계약단가표 · 인원만 올리면 같은 모양의 운영원가표 · 월별 · 연간 관리손익과 엑셀 2종(간소화 · 요율반영 상세)",
-  "html": "releases/S-Tec-Profit-Management-System_v2.0.1.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.0.1.apk",
+  "note": "간편 손익 엑셀 시인성 — 계약(파란 글씨) · 바뀐 운영원가(노란 칸) · 차이(초록/빨강), 근무지별 근무자 이름 줄, 월별 근무자 시트, ○월부터 바뀐 명단 올리기",
+  "html": "releases/S-Tec-Profit-Management-System_v2.0.2.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.0.2.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
