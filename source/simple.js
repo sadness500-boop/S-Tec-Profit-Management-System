@@ -231,7 +231,7 @@ RENDER.easy = function renderEasy() {
   <div class="card ezbar" style="--c:#0B1F8A"><div class="body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <b style="font-size:15px">🏢 사업장</b><select id="ezS" style="min-width:260px">${opts}</select>
     <span class="pill" style="--c:#0E7C86">${esc(s ? brOf(s) : '')}</span>
-    ${ezStdAdm() ? '<label class="btn sm" style="cursor:pointer" title="인사 사원명부(전체 사업장)를 한 번에 올려 사업장별 명부로 나눕니다">👥 사원명부 올리기(전체 사업장)<input type="file" id="ezRu" accept=".xlsx,.xlsm,.xls,.csv" hidden></label>' : ''}<span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn sm" id="ezYp">◀</button><b style="font-size:16px">${y}년</b><button class="btn sm" id="ezYn">▶</button></span>
+    ${ezStdAdm() ? '<label class="btn sm" style="cursor:pointer" title="인사 사원명부(전체 사업장)를 한 번에 올려 사업장별 명부로 나눕니다">👥 사원명부 올리기(전체 사업장)<input type="file" id="ezRu" accept=".xlsx,.xlsm,.xls,.csv" hidden></label><button class="btn sm" id="ezRm" title="통합관리 콘솔 「👥 인원명부」에 올린 사원명부를 바로 가져옵니다">👥 인원명부에서 불러오기(통합관리)</button>' : ''}<span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn sm" id="ezYp">◀</button><b style="font-size:16px">${y}년</b><button class="btn sm" id="ezYn">▶</button></span>
   </div></div>
   ${ezAllHtml(y)}
   ${ezStepHtml(1, '계약단가표', T.length ? `${T.length}개 표 · ${T.reduce((a, t) => a + t.cols.length, 0)}개 근무지 · ${nf(T.reduce((a, t) => a + t.cols.reduce((b, c) => b + (+c.heads || 0), 0), 0))}명` : '아직 없음')}
@@ -245,7 +245,7 @@ RENDER.easy = function renderEasy() {
   ${T.length || P.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
   ${R ? ezResultHtml(R) : `${ezStepHtml(4, '운영원가 · 관리손익', '단가표를 올리면 계산')}<div class="card" style="--c:#1B7A34"><div class="body"><div class="empty" style="padding:18px">① 계약단가표를 올리면 여기에 <b>계약단가 vs 운영원가 차이</b>, <b>연차 소진</b>, <b>퇴사 연차 정산</b>, <b>1년 미만 퇴직충당금 환입</b>으로 나눈 월별 · 연간 관리손익과 엑셀 · 손익보고서(PDF · Word · PPT) 단추가 나옵니다.${P.length ? ` 지금 명부 ${P.length}명은 단가표를 올리면 직책 · 직무로 근무지에 자동 배치됩니다.` : ''}</div></div></div>`}
   ${T.length ? ezCfgHtml(key, y, R, ro) : ''}`;
-  bindEasy(host); bindEzStd(host, key, y); bindEzAll(host); const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
+  bindEasy(host); bindEzStd(host, key, y); bindEzAll(host); const rm = host.querySelector('#ezRm'); if (rm) rm.onclick = ezRosterFromMaster; const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
 };
 const ezStepHtml = (n, t, sub) => `<div class="ezstep"><span class="ezn">${n}</span><b>${t}</b><span class="mini">${esc(sub || '')}</span></div>`;
 function ezColOpts(T, sel) { return `<option value="">— 근무지 고르기 —</option>` + T.map(tb => tb.cols.map(c => `<option value="${tb.id}|${c.c}" ${sel === tb.id + '|' + c.c ? 'selected' : ''}>${esc(c.part)} · ${esc(c.label)}</option>`).join('')).join(''); }

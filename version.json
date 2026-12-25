@@ -1,9 +1,9 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "date": "2026-12-25",
-  "note": "👥 인원명부 연동 — 근무자 명부 「👥 인원명부에서 불러오기」: 통합관리 콘솔에 올린 사원명부에서 이 사업장 인원의 생년월일 · 입사일 · 퇴사일 · 직책을 그대로 가져와 나이별 4대보험 · 연차 · 퇴사 환입에 반영",
-  "html": "releases/S-Tec-Profit-Management-System_v2.1.0.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.1.0.apk",
+  "note": "👤 1년(366일) 미만 퇴직자 현황(엑셀 · PDF · Word · PPT) · 간편 손익 「👥 인원명부에서 불러오기(통합관리)」",
+  "html": "releases/S-Tec-Profit-Management-System_v2.1.1.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.1.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }

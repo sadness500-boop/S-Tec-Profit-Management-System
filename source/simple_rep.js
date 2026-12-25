@@ -29,7 +29,7 @@ function ezAllHtml(y) {
   const LA = ezSitesAll(y), L = UI.ezAllE ? LA : LA.filter(x => x.R || x.P), hid = LA.length - L.length, on = L.filter(x => x.R), T = ezSum(on.map(x => x.B)), op = !!UI.ezAll;
   const cell = v => `<td class="n">${v ? wonC(v) : '-'}</td>`;
   return `<details class="card" id="ezAllBox" style="--c:#0B1F8A" ${op ? 'open' : ''}><summary style="cursor:pointer;padding:12px 16px;font-weight:800;font-size:15px">📊 사업장별 손익 한눈에 — ${y}년 · 단가표 ${on.length}곳 / ${LA.length}곳 <span class="mini" style="display:inline;font-weight:600">관리손익 ${man(T.prof)}(${pct(T.rate)}) · 연차 소진 ${man(T.lu)} · 퇴사 연차 ${man(T.lvs)} · 퇴직충당 환입 ${man(T.ret)}</span></summary><div class="body">
-    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><b>📑 전체 사업장 손익보고서</b><button class="btn sm pri" data-eza="pdf">PDF</button><button class="btn sm pri" data-eza="docx">Word</button><button class="btn sm pri" data-eza="pptx">PPT</button><button class="btn sm" data-eza="xlsx">📗 엑셀</button><label class="mini" style="margin-left:auto"><input type="checkbox" id="ezAllE" ${UI.ezAllE ? 'checked' : ''}> 단가표 · 명부 없는 사업장${hid ? ` ${hid}곳` : ''}도 보기</label><span class="mini">· 줄을 누르면 그 사업장으로 갑니다</span></div>
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><b>📑 전체 사업장 손익보고서</b><button class="btn sm pri" data-eza="pdf">PDF</button><button class="btn sm pri" data-eza="docx">Word</button><button class="btn sm pri" data-eza="pptx">PPT</button><button class="btn sm" data-eza="xlsx">📗 엑셀</button><button class="btn sm" data-ezq0="1" style="border-color:#C0392B;color:#C0392B">👤 1년 미만 퇴직자 현황</button><label class="mini" style="margin-left:auto"><input type="checkbox" id="ezAllE" ${UI.ezAllE ? 'checked' : ''}> 단가표 · 명부 없는 사업장${hid ? ` ${hid}곳` : ''}도 보기</label><span class="mini">· 줄을 누르면 그 사업장으로 갑니다</span></div>
     <div class="tblw" style="max-height:520px"><table class="t" style="min-width:1250px"><thead><tr><th>사업장</th><th>단가표 · 명부</th><th>견적금액(연)</th><th>실제 직접원가(연)</th><th>① 계약상 손익</th><th>② 단가 vs 원가 차이</th><th>③ 연차 소진</th><th>④ 퇴사 연차</th><th>⑤ 퇴직충당 환입</th><th>관리손익(연)</th><th>손익률</th></tr></thead><tbody>
       ${L.map(x => `<tr data-ezgo="${x.s.key}" style="cursor:pointer${x.s.key === EZ.key ? ';background:var(--soft)' : ''}"><td><b>${esc(x.s.name)}</b> <span class="mini" style="display:inline">${esc(brOf(x.s))}</span></td><td class="c mini">${x.R ? `✅ 단가표 · ${x.P}명` : x.P ? `<span style="color:#E8750A">단가표 없음 · ${x.P}명</span>` : '<span style="color:#8A8A8A">없음</span>'}</td>
         ${x.B ? `<td class="n">${won(x.B.rev)}</td><td class="n">${won(x.B.cost - x.B.lu - x.B.lvs - x.B.ret)}</td>${cell(x.B.con)}${cell(x.B.dif)}${cell(x.B.lu)}${cell(x.B.lvs)}${cell(x.B.ret)}<td class="n"><b>${wonC(x.B.prof)}</b></td><td class="n">${pctC(x.B.rate)}</td>` : '<td colspan="9" class="mini c">단가표를 올리면 계산됩니다</td>'}</tr>`).join('')}
@@ -47,13 +47,15 @@ function ezCompHtml(R) {
     ${EZB_K.map(([k, n, d]) => `<tr><td><b>${n}</b></td><td class="mini">${d}</td><td class="n">${wonC(M[k])}</td><td class="n"><b>${wonC(Y[k])}</b></td><td>${bar(Y[k])}</td></tr>`).join('')}
     <tr class="tot"><td>관리손익</td><td class="mini">① ~ ⑤ 합계 = 견적금액 − 실제 직접원가</td><td class="n"><b>${wonC(M.prof)}</b></td><td class="n"><b>${wonC(Y.prof)}</b></td><td>${pct(Y.rate)}</td></tr>
   </tbody></table></div>
-  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><b>📑 이 사업장 손익보고서</b><button class="btn sm pri" data-ezr="pdf">PDF</button><button class="btn sm pri" data-ezr="docx">Word</button><button class="btn sm pri" data-ezr="pptx">PPT</button></div>`;
+  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><b>📑 이 사업장 손익보고서</b><button class="btn sm pri" data-ezr="pdf">PDF</button><button class="btn sm pri" data-ezr="docx">Word</button><button class="btn sm pri" data-ezr="pptx">PPT</button><button class="btn sm" data-ezq1="1" style="border-color:#C0392B;color:#C0392B">👤 이 사업장 1년 미만 퇴직자</button></div>`;
 }
 function bindEzAll(host) {
   const ae = host.querySelector('#ezAllE'); if (ae) ae.onchange = () => { UI.ezAllE = ae.checked; saveUI(); RENDER.easy(); };
   const box = host.querySelector('#ezAllBox'); if (box) box.ontoggle = () => { UI.ezAll = box.open; saveUI(); };
   host.querySelectorAll('[data-ezgo]').forEach(tr => tr.onclick = () => { EZ.key = tr.dataset.ezgo; UI.ezSite = EZ.key; saveUI(); RENDER.easy(); });
   host.querySelectorAll('[data-eza]').forEach(b => b.onclick = () => b.dataset.eza === 'xlsx' ? ezAllXlsx(EZ.y) : ezAllReport(EZ.y, b.dataset.eza));
+  const q0 = host.querySelector('[data-ezq0]'); if (q0) q0.onclick = () => ezRetOpen(EZ.y);
+  const q1 = host.querySelector('[data-ezq1]'); if (q1) q1.onclick = () => ezRetOpen(EZ.y, EZ.key);
   host.querySelectorAll('[data-ezr]').forEach(b => b.onclick = () => ezSiteReport(EZ.key, EZ.y, b.dataset.ezr));
 }
 
@@ -160,4 +162,55 @@ async function ezAllXlsx(y) {
     [24, 6, 14, 80, 14].forEach((w, i) => w2.getColumn(i + 1).width = w); ezxStyle(w2);
     await xlSave(wb, `${fileStamp()}_${safeName(ouLabel(myUnit()) || '전체')}_${String(y).slice(2)}년_사업장별손익.xlsx`);
   } catch (e) { console.error(e); toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { busy(false); }
+}
+
+/* ---------- 👤 1년(366일) 미만 퇴직자 현황 — 퇴직충당금 환입 · 연차 정산 ---------- */
+function ezRetList(y, only) {
+  const rows = [];
+  ezSitesAll(y).filter(x => !only || x.s.key === only).forEach(x => {
+    const T = x.R ? x.R.T : ezTabs(x.s.key, y);
+    ezPeople(x.s.key).filter(p => p.hire && p.quit && p.quit.slice(0, 4) === String(y) && ezYears(p.hire, p.quit) === 0 && !p.moved).forEach(p => {
+      const tb = T.find(t => t.id === p.tb), col = tb && tb.cols.find(c => c.c === p.col), ym = p.quit.slice(0, 7);
+      const M = x.R && x.R.months.find(m => m.ym === ym), ev = M ? M.ev.filter(e => e.who === p.name) : [];
+      const ret = ev.filter(e => e.k === 'ret').reduce((a, e) => a + e.a, 0), lvs = ev.filter(e => e.k === 'lvs').reduce((a, e) => a + e.a, 0);
+      rows.push({ site: x.s.name, key: x.s.key, part: col ? col.part : (p.part || ''), work: col ? col.label : (p.work || p.role || ''), name: p.name, hire: p.hire, quit: p.quit, days: Math.round((parseD(p.quit) - parseD(p.hire)) / 864e5) + 1, mon: monthsSpan(p.hire, p.quit), ret, lvs, ok: !!(x.R && col) });
+    });
+  });
+  return rows.sort((a, b) => a.quit.localeCompare(b.quit) || a.site.localeCompare(b.site, 'ko'));
+}
+function ezRetOpen(y, only) {
+  const L = ezRetList(y, only), tot = L.reduce((a, r) => ({ ret: a.ret + r.ret, lvs: a.lvs + r.lvs }), { ret: 0, lvs: 0 }), sites = new Set(L.map(r => r.site)).size;
+  openModal(`<h3>👤 ${y}년 1년(366일) 미만 퇴직자 현황${only ? ` — ${esc(SITE[only].name)}` : ''}</h3>
+    <div class="kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${[['퇴직자', `${L.length}명`, `${sites}개 사업장`, '#0B1F8A'], ['⑤ 퇴직충당금 환입', man(tot.ret), '회사로 환입(손익 전환)', '#C0392B'], ['④ 연차 정산', man(tot.lvs), '받아온 연차비용 − 월차', '#7A2E8E'], ['합계', man(tot.ret + tot.lvs), '손익 전환 합계', '#1B7A34']].map(([t, v, s, c]) => `<div class="kpi" style="--c:${c}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`).join('')}</div>
+    <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap"><b>내려받기</b><button class="btn sm" data-ezq="xlsx">📗 엑셀</button><button class="btn sm pri" data-ezq="pdf">PDF</button><button class="btn sm pri" data-ezq="docx">Word</button><button class="btn sm pri" data-ezq="pptx">PPT</button></div>
+    ${L.length ? `<div class="tblw" style="max-height:440px"><table class="t" style="min-width:1000px"><thead><tr><th>퇴사월</th><th>사업장</th><th>직종 · 근무지</th><th>성명</th><th>입사일</th><th>퇴사일</th><th>근무일수</th><th>⑤ 퇴직충당 환입</th><th>④ 연차 정산</th><th>합계</th></tr></thead><tbody>
+      ${L.map(r => `<tr data-ezgo2="${r.key}" style="cursor:pointer"><td class="c">${+r.quit.slice(5, 7)}월</td><td><b>${esc(r.site)}</b></td><td class="mini">${esc([r.part, r.work].filter(Boolean).join(' · '))}</td><td class="c"><b>${esc(r.name)}</b></td><td class="c">${fmtDs(r.hire)}</td><td class="c">${fmtDs(r.quit)}</td><td class="n">${nf(r.days)}일 <span class="mini" style="display:inline">(${nf(r.mon, 1)}개월)</span></td>${r.ok ? `<td class="n">${dC(r.ret)}</td><td class="n">${dC(r.lvs)}</td><td class="n"><b>${dC(r.ret + r.lvs)}</b></td>` : '<td colspan="3" class="c mini" style="color:#E8750A">단가표 · 근무지가 없어 금액 계산 전</td>'}</tr>`).join('')}
+      <tr class="tot"><td colspan="7">합계 ${L.length}명</td><td class="n">${dC(tot.ret)}</td><td class="n">${dC(tot.lvs)}</td><td class="n"><b>${dC(tot.ret + tot.lvs)}</b></td></tr></tbody></table></div>` : `<div class="empty" style="padding:18px">${y}년에 입사 1년(366일) 미만으로 퇴사한 사람이 없습니다. 사원명부(퇴사일 포함)를 올리면 여기에 나옵니다.</div>`}
+    <p class="hint">기준: 입사일부터 1년 되는 날(366일째)까지 근무하지 못하고 퇴사 → 퇴직금이 생기지 않아 받아온 퇴직충당금 전부를 회사로 환입. 연차는 받아온 연차비용에서 생긴 월차(만근 1개월마다 1일, 최대 11일)를 뺀 금액. 줄을 누르면 그 사업장으로 갑니다.</p>
+    <div class="mrow"><button class="btn" id="ezqNo">닫기</button></div>`, md => {
+    md.querySelector('#ezqNo').onclick = closeModal;
+    md.querySelectorAll('[data-ezgo2]').forEach(tr => tr.onclick = () => { closeModal(); EZ.key = tr.dataset.ezgo2; UI.ezSite = EZ.key; saveUI(); RENDER.easy(); });
+    md.querySelectorAll('[data-ezq]').forEach(b => b.onclick = () => ezRetOut(y, b.dataset.ezq, only));
+  }, 2);
+}
+function ezRetOut(y, fm, only) {
+  const L = ezRetList(y, only), org = only ? SITE[only].name : (ouLabel(myUnit()) || APP.org), tot = L.reduce((a, r) => ({ ret: a.ret + r.ret, lvs: a.lvs + r.lvs }), { ret: 0, lvs: 0 });
+  const name = `${fileStamp()}_${safeName(org)}_${String(y).slice(2)}년_1년미만퇴직자현황`;
+  const head = ['퇴사월', '사업장', '직종 · 근무지', '성명', '입사일', '퇴사일', '근무일수', '⑤ 퇴직충당 환입', '④ 연차 정산', '합계'];
+  const sd = d => d.slice(2).replace(/-/g, '.'), row = r => [`${+r.quit.slice(5, 7)}월`, r.site, [r.part, r.work].filter(Boolean).join(' · '), r.name, sd(r.hire), sd(r.quit), `${nf(r.days)}일`, r.ok ? ezWs(r.ret) : '계산 전', r.ok ? ezWs(r.lvs) : '-', r.ok ? ezWs(r.ret + r.lvs) : '-'];
+  const totRow = { tot: 1, cells: [`합계`, `${L.length}명`, '', '', '', '', '', ezWs(tot.ret), ezWs(tot.lvs), ezWs(tot.ret + tot.lvs)] };
+  if (fm === 'xlsx') return (async () => { busy(true, '엑셀 만드는 중…'); try {
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('1년 미만 퇴직자');
+    ezxTitle(ws, `${y}년 1년(366일) 미만 퇴직자 현황 — ${org}`, '입사 후 366일째 근무 전 퇴사 → 퇴직충당금 전부 회사로 환입 · 연차는 받아온 연차비용 − 생긴 월차', 10);
+    ezxHead(ws, 4, head, 'FF1F3864'); let r = 5;
+    L.forEach(x => { const rw = ezxRow(ws, r++, [`${+x.quit.slice(5, 7)}월`, x.site, [x.part, x.work].filter(Boolean).join(' · '), x.name, x.hire, x.quit, x.days, x.ok ? ezxR(x.ret) : '계산 전', x.ok ? ezxR(x.lvs) : '', x.ok ? ezxR(x.ret + x.lvs) : '']); for (let k = 1; k <= 10; k++) ezxBox(rw.getCell(k)); [8, 9, 10].forEach(k => ezxDiff(rw.getCell(k))); });
+    const tr = ezxRow(ws, r++, ['합계', `${L.length}명`, '', '', '', '', '', ezxR(tot.ret), ezxR(tot.lvs), ezxR(tot.ret + tot.lvs)], { bold: true, fill: EZC.tot }); for (let k = 1; k <= 10; k++) ezxBox(tr.getCell(k));
+    [7, 24, 22, 10, 12, 12, 9, 16, 14, 16].forEach((w, i) => ws.getColumn(i + 1).width = w); ws.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }]; ezxStyle(ws);
+    await xlSave(wb, name + '.xlsx'); } catch (e) { console.error(e); toast('엑셀을 만들지 못했습니다: ' + e.message); } finally { busy(false); } })();
+  if (fm === 'pptx') { const S = [];
+    for (let i = 0; i < Math.max(1, L.length); i += 13) S.push(slideBase(`1년(366일) 미만 퇴직자 현황${L.length > 13 ? ` (${i / 13 + 1})` : ''}`, S.length + 1, `${org} · ${y}년 · ${L.length}명 · 환입 ${man(tot.ret)} · 연차 ${man(tot.lvs)}`).concat([Tb(.45, 1.1, 12.45, tblRows(head, L.slice(i, i + 13).map(row).concat(i + 13 >= L.length ? [totRow] : []), { align: ['c', '', '', 'c', 'c', 'c', 'r', 'r', 'r', 'r'] }), [.75, 2.1, 1.9, .95, 1.05, 1.05, .85, 1.35, 1.2, 1.25], { size: 9.5 }), T(.45, 6.45, 12.4, .5, '입사 후 366일째 근무 전 퇴사 → 퇴직금이 생기지 않아 받아온 퇴직충당금 전부 회사로 환입 · 연차는 받아온 연차비용 − 생긴 월차(최대 11일)', { size: 10, color: C.gray })]));
+    return outSlides(S, name, 'pptx'); }
+  return outBlocks([{ k: 'title', t: '1년 미만 퇴직자 현황', approval: APPROVAL.slice(0, 3), sub: `${org} · ${y}년 · 퇴직충당금 환입 · 연차 정산(손익 전환)` },
+    { k: 'box', title: `${L.length}명 · 손익 전환 ${ezWs(tot.ret + tot.lvs)}원`, items: [`⑤ 퇴직충당금 환입 ${ezWs(tot.ret)}원 · ④ 연차 정산 ${ezWs(tot.lvs)}원`, '기준: 입사일부터 1년 되는 날(366일째)까지 근무하지 못하고 퇴사 — 퇴직금 · 연차 15일이 생기지 않음'] },
+    L.length ? { k: 'table', head: ['퇴사월', '사업장 · 직종 · 근무지', '성명', '입사일 → 퇴사일', '근무일수', '⑤ 퇴직충당 환입', '④ 연차 정산', '합계'], rows: L.map(r => [`${+r.quit.slice(5, 7)}월`, `${r.site}\n${[r.part, r.work].filter(Boolean).join(' · ')}`, r.name, `${sd(r.hire)} → ${sd(r.quit)}`, `${nf(r.days)}일`, r.ok ? ezWs(r.ret) : '계산 전', r.ok ? ezWs(r.lvs) : '-', r.ok ? ezWs(r.ret + r.lvs) : '-']).concat([{ tot: 1, cells: ['합계', `${L.length}명`, '', '', '', ezWs(tot.ret), ezWs(tot.lvs), ezWs(tot.ret + tot.lvs)] }]), w: [.5, 2.1, .7, 1.45, .65, 1.1, 1, 1.1], align: ['c', '', 'c', 'c', 'r', 'r', 'r', 'r'] } : { k: 'p', t: '해당하는 퇴직자가 없습니다.' }], name, fm);
 }

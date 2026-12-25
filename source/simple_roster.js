@@ -48,9 +48,9 @@ async function ezRosterUpload(file) {
     ezRosterConfirm(L);
   } catch (e) { busy(false); console.error(e); toast('사원명부를 읽지 못했습니다: ' + e.message, 4500); }
 }
-function ezRosterConfirm(L) {
+function ezRosterConfirm(L, pre) {
   const pool = uSites(myUnit()).filter(s => !s.closed), all = pool.length ? pool : Object.values(SITE).filter(s => !s.closed);
-  const rem = {}; Object.values(PF.wk || {}).forEach(w => (w.depts || []).forEach(d => rem[d] = w.site));
+  const rem = {}; Object.values(PF.wk || {}).forEach(w => (w.depts || []).forEach(d => rem[d] = w.site)); Object.assign(rem, pre || {});
   const depts = [...new Map(L.map(p => [p.dept, { dept: p.dept, n: 0, parts: {} }])).values()];
   L.forEach(p => { const d = depts.find(x => x.dept === p.dept); d.n++; if (p.part) d.parts[p.part] = (d.parts[p.part] || 0) + 1; });
   depts.forEach(d => d.key = ezrSiteOf(d.dept, all, rem)); depts.sort((a, b) => (a.key ? 1 : 0) - (b.key ? 1 : 0) || b.n - a.n);
@@ -95,4 +95,20 @@ function ezRosterConfirm(L) {
 async function ezrIsMulti(file) {
   try { const sh = await fileToSheets(file); for (const s of sh) { const g = s.grid || []; for (let i = 0; i < Math.min(g.length, 15); i++) { const r = g[i] || [], c = r.findIndex(v => typeof v === 'string' && /소속부서|^부서$|부서명/.test(v.replace(/\s/g, ''))); if (c >= 0 && r.some(v => typeof v === 'string' && /성명|이름/.test(v))) return new Set(g.slice(i + 1).map(x => x && x[c]).filter(Boolean)).size > 1; } } } catch (e) { }
   return false;
+}
+/* 통합관리 콘솔 「👥 인원명부」(서버에 올린 사원명부)에서 불러오기 — 파일 고를 필요 없음 */
+async function ezRosterFromMaster() {
+  const M = window.StecMaster; if (!M || !M.roster) return toast('공통 도구를 불러오지 못했습니다 — 인터넷 연결을 확인하세요');
+  busy(true, '인원명부를 읽는 중…'); let R;
+  try { R = await M.roster('stpf', true); } catch (e) { busy(false); return toast('인원명부를 읽지 못했습니다: ' + (e.message || e)); }
+  busy(false); if (!R || !R.ok) return toast('통합 로그인 후 사용할 수 있습니다');
+  if (!(R.rows || []).length) return toast('통합관리 콘솔 「👥 인원명부」에 올린 사원명부가 없습니다', 4200);
+  const pre = {}, L = [], seen = new Set();
+  let G = []; try { G = M.rosterBySite(R.rows, SITE_LIST, 'name') || []; } catch (e) { }
+  const put = (r, site) => { const dept = String(r.dept || r.department || r.org_unit || (site && site.name) || '').trim(), role = String(r.duty || r.role || '').trim(), work = String(r.job || r.work || '').trim(), job = String(r.job_kind || '').trim();
+    const p = { name: String(r.name || '').trim(), no: String(r.emp_no || r.no || r.empno || '').trim(), dept, role, work: work || job, part: ezrPart(dept, role, work, job), birth: r.birth || '', hire: r.hire || '', quit: r.leave || r.quit || '' };
+    if (!p.name) return; const k = p.no || p.name + p.birth; if (seen.has(k)) return; seen.add(k); if (site && dept) pre[dept] = site.key; L.push(p); };
+  G.forEach(x => (x.rows || []).forEach(r => put(r, x.site)));
+  (R.rows || []).forEach(r => put(r, null));
+  ezRosterConfirm(L, pre);
 }
