@@ -149,7 +149,7 @@ function ezCalc(key, y) {
       const ps = P.filter(p => p.tb === tb.id && p.col === col.c), heads = +col.heads || 0;
       let cost = 0, n = 0, tg = 0; const rows = {};
       ps.forEach(p => { const f = ezFrac(p, ym); if (!f) return; const pc = ezPersonCost(key, y, tb, col, p, ym); cost += pc.direct * f; n += f; tg += pc.tong * f; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * f);
-        const lv = +((p.lv || {})[ym] || 0); if (lv) { M.lu += lv * pc.daily; M.luD += lv; M.ev.push({ k: 'lu', n: `${p.name} 연차 ${nf(lv, 1)}일`, a: lv * pc.daily, part: col.part }); }
+        const lv = +((p.lv || {})[ym] || 0); if (lv) { M.lu += lv * pc.daily; M.luD += lv; M.ev.push({ k: 'lu', n: `${p.name} 연차 ${nf(lv, 1)}일 사용 — 받아온 연차비용 ${nf(lv, 1)}일분 지급하지 않음`, a: lv * pc.daily, part: col.part, who: p.name }); }
         if (p.quit && p.quit.slice(0, 7) === ym && !p.moved) ezQuit(key, y, tb, col, p, ym, pc, M); });
       const vc = cfg.fill ? Math.max(0, heads - n) : 0;
       if (vc > 0.001) { const pc = ezPersonCost(key, y, tb, col, null, ym); cost += pc.direct * vc; tg += pc.tong * vc; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * vc); }
@@ -162,18 +162,23 @@ function ezCalc(key, y) {
   const Y = months.reduce((a, M) => { ['rev', 'cost', 'cc', 'lu', 'luD', 'ret', 'lvs', 'net', 'prof'].forEach(k => a[k] = (a[k] || 0) + M[k]); return a; }, {}); Y.rate = Y.rev ? Y.prof / Y.rev * 100 : 0;
   const R = { key, y, T, months, Y, cfg }; CALC.set(ck, R); return R;
 }
-/* 퇴사 — 1년 미만 퇴직충당금 미지급(환입) · 연차 정산(쌓은 연차수당 − 지급할 미사용 연차) */
+/* 퇴사 정산 — 「366일」 기준
+ *  · 입사 후 1년(366일째 근무) 전에 퇴사 → 퇴직금이 생기지 않아 받아온 퇴직충당금 전부 회사로 환입
+ *  · 연차 — 입사 1년 미만: 받아온 연차비용 − 생긴 월차(만근 1개월마다 1일, 최대 11일; 쓴 날은 「연차 소진」에서 이미 손익)
+ *           1년 이상: 마지막 연차 산정기간(직전 입사기념일 ~ 퇴사)이 1년(366일)이 안 되어 그 기간 연차가 생기지 않음
+ *           → 그 기간 받아온 연차비용 전부 손익(직전 기간에 생긴 연차는 그 전 기간 연차비용으로 정산) */
+const ezAddY = (d, n) => { const x = parseD(d); return isoD(new Date(x.getFullYear() + n, x.getMonth(), x.getDate())); };
+function ezYears(hire, quit) { let n = 0; while (ezAddY(hire, n + 1) <= quit) n++; return n; }
 function ezQuit(key, y, tb, col, p, ym, pc, M) {
-  const ten = monthsSpan(p.hire, p.quit), mIn = ten;
-  if (p.hire && ten < 12) { const g = pc.ret * mIn; M.ret += g; M.ev.push({ k: 'ret', n: `${p.name} 1년 미만 퇴사 — 퇴직충당금 ${nf(mIn, 1)}개월분(입사 후 쌓은 금액) 미지급`, a: g, part: col.part }); }
-  if (p.hire) {
-    const Yc = Math.floor(ten / 12), lyStart = (() => { const h = parseD(p.hire); const d = new Date(h.getFullYear() + Yc, h.getMonth(), h.getDate()); return isoD(d); })();
-    const mLY = Math.max(0, monthsSpan(lyStart, p.quit));
-    const used = Object.entries(p.lv || {}).filter(([k]) => k >= lyStart.slice(0, 7) && k <= ym).reduce((a, [, v]) => a + (+v || 0), 0);
-    const ent = ten < 12 ? Math.min(11, Math.floor(ten)) : Math.min(25, 15 + Math.floor((Yc - 1) / 2));
-    const accr = pc.leave * mLY, pay = Math.max(0, ent - used) * pc.daily, g = accr - used * pc.daily - pay;
-    if (Math.abs(g) >= 1) { M.lvs += g; M.ev.push({ k: 'lvs', n: `${p.name} 퇴사 연차 정산 — 발생 ${ent}일 · 사용 ${nf(used, 1)}일 · 미사용 ${nf(Math.max(0, ent - used), 1)}일 지급`, a: g, part: col.part }); }
-  }
+  if (!p.hire) return;
+  const Yc = ezYears(p.hire, p.quit), ten = monthsSpan(p.hire, p.quit), days = Math.round((parseD(p.quit) - parseD(p.hire)) / 864e5) + 1;
+  if (Yc === 0) { const g = pc.ret * ten; if (Math.abs(g) >= 1) { M.ret += g; M.ev.push({ k: 'ret', n: `${p.name} 입사 1년(366일) 미만 퇴사(${nf(days)}일 근무) — 받아온 퇴직충당금 ${nf(ten, 1)}개월분 회사로 환입`, a: g, part: col.part, who: p.name }); } }
+  const ls = ezAddY(p.hire, Yc), mLY = Math.max(0, monthsSpan(ls, p.quit)), accr = pc.leave * mLY;
+  const used = Object.entries(p.lv || {}).filter(([k]) => k >= ls.slice(0, 7) && k <= ym).reduce((a, [, v]) => a + (+v || 0), 0);
+  let g, txt;
+  if (Yc === 0) { const ent = Math.min(11, Math.floor(ten)), pay = Math.max(0, ent - used) * pc.daily; g = accr - used * pc.daily - pay; txt = `${p.name} 입사 1년(366일) 미만 퇴사 — 받아온 연차비용 ${nf(mLY, 1)}개월분 − 월차 ${ent}일(사용 ${nf(used, 1)}일 · 미사용 ${nf(Math.max(0, ent - used), 1)}일 지급)`; }
+  else { g = accr; txt = `${p.name} 근속 ${Yc}년 — 마지막 연차 산정기간(${fmtDs(ls)} ~ ${fmtDs(p.quit)})이 1년(366일) 미달, 그 기간 받아온 연차비용 ${nf(mLY, 1)}개월분 전부 손익`; }
+  if (Math.abs(g) >= 1) { M.lvs += g; M.ev.push({ k: 'lvs', n: txt, a: g, part: col.part, who: p.name }); }
 }
 /* 부분(직종)별 보기 — 표 × 직종 */
 function ezViews(R) { const V = []; R.T.forEach(tb => { [...new Set(tb.cols.map(c => c.part))].forEach(pt => V.push({ tb, part: pt, cols: tb.cols.filter(c => c.part === pt), name: pt })); }); const cnt = {}; V.forEach(v => cnt[v.name] = (cnt[v.name] || 0) + 1); V.forEach((v, i) => { if (cnt[v.name] > 1) v.name = `${v.part}(${v.tb.sheet || i + 1})`; }); return V; }
@@ -228,6 +233,7 @@ RENDER.easy = function renderEasy() {
     <span class="pill" style="--c:#0E7C86">${esc(s ? brOf(s) : '')}</span>
     ${ezStdAdm() ? '<label class="btn sm" style="cursor:pointer" title="인사 사원명부(전체 사업장)를 한 번에 올려 사업장별 명부로 나눕니다">👥 사원명부 올리기(전체 사업장)<input type="file" id="ezRu" accept=".xlsx,.xlsm,.xls,.csv" hidden></label>' : ''}<span style="margin-left:auto;display:flex;gap:6px;align-items:center"><button class="btn sm" id="ezYp">◀</button><b style="font-size:16px">${y}년</b><button class="btn sm" id="ezYn">▶</button></span>
   </div></div>
+  ${ezAllHtml(y)}
   ${ezStepHtml(1, '계약단가표', T.length ? `${T.length}개 표 · ${T.reduce((a, t) => a + t.cols.length, 0)}개 근무지 · ${nf(T.reduce((a, t) => a + t.cols.reduce((b, c) => b + (+c.heads || 0), 0), 0))}명` : '아직 없음')}
   <div class="card" style="--c:#0B1F8A"><div class="body">
     ${T.length ? `<div class="tblw"><table class="t"><thead><tr><th>표(직종)</th><th>근무지 · 직무</th><th>인원</th><th>견적 월액</th><th>원본</th><th></th></tr></thead><tbody>
@@ -237,9 +243,9 @@ RENDER.easy = function renderEasy() {
   </div></div>
   ${s ? ezStdHtml(key, y) : ''}
   ${T.length || P.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
-  ${R ? ezResultHtml(R) : ''}
+  ${R ? ezResultHtml(R) : `${ezStepHtml(4, '운영원가 · 관리손익', '단가표를 올리면 계산')}<div class="card" style="--c:#1B7A34"><div class="body"><div class="empty" style="padding:18px">① 계약단가표를 올리면 여기에 <b>계약단가 vs 운영원가 차이</b>, <b>연차 소진</b>, <b>퇴사 연차 정산</b>, <b>1년 미만 퇴직충당금 환입</b>으로 나눈 월별 · 연간 관리손익과 엑셀 · 손익보고서(PDF · Word · PPT) 단추가 나옵니다.${P.length ? ` 지금 명부 ${P.length}명은 단가표를 올리면 직책 · 직무로 근무지에 자동 배치됩니다.` : ''}</div></div></div>`}
   ${T.length ? ezCfgHtml(key, y, R, ro) : ''}`;
-  bindEasy(host); bindEzStd(host, key, y); const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
+  bindEasy(host); bindEzStd(host, key, y); bindEzAll(host); const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
 };
 const ezStepHtml = (n, t, sub) => `<div class="ezstep"><span class="ezn">${n}</span><b>${t}</b><span class="mini">${esc(sub || '')}</span></div>`;
 function ezColOpts(T, sel) { return `<option value="">— 근무지 고르기 —</option>` + T.map(tb => tb.cols.map(c => `<option value="${tb.id}|${c.c}" ${sel === tb.id + '|' + c.c ? 'selected' : ''}>${esc(c.part)} · ${esc(c.label)}</option>`).join('')).join(''); }
@@ -271,10 +277,11 @@ function ezResultHtml(R) {
   <div class="card" style="--c:#1B7A34"><div class="body">
     <div class="kpis">${k('견적금액(월)', man(M0.rev), `연 ${man(Y.rev)}`, '#0B1F8A')}${k('실제 직접원가(월)', man(M0.net), `연 ${man(Y.net)}`, '#C0392B')}${k('관리손익(월)', man(M0.prof), `${pct(M0.rate)} · ${+EZ.ym.slice(5)}월 기준`, '#1B7A34')}${k('관리손익(연)', man(Y.prof), `${pct(Y.rate)} · 연차소진 ${man(Y.lu)} · 퇴사 정산 ${man(Y.ret + Y.lvs)}`, '#E8750A')}</div>
     <div class="row" style="gap:6px;margin:10px 0;flex-wrap:wrap"><button class="btn pri" data-ezx1="s">📗 간소화 엑셀</button><button class="btn pri" data-ezx1="d">📗 요율반영 상세 엑셀</button><span class="mini" style="margin-left:auto">기준 월</span><select id="ezM">${R.months.map(m => `<option value="${m.ym}" ${m.ym === EZ.ym ? 'selected' : ''}>${+m.ym.slice(5)}월</option>`).join('')}</select></div>
-    <h3 style="margin:6px 0">🗓 ${R.y}년 월별 관리손익</h3>
-    <div class="tblw"><table class="t" style="min-width:900px"><thead><tr><th>월</th><th>견적금액</th><th>계약 직접원가</th><th>실제 직접원가</th><th>연차 소진</th><th>퇴사 정산</th><th>관리손익</th><th>관리손익률</th></tr></thead><tbody>
-      ${R.months.map(m => `<tr data-ezmo="${m.ym}" style="cursor:pointer${m.ym === EZ.ym ? ';background:var(--soft)' : ''}"><td class="c">${+m.ym.slice(5)}월</td><td class="n">${won(m.rev)}</td><td class="n">${won(m.cc)}</td><td class="n">${won(m.cost)}</td><td class="n">${m.lu ? '+' + won(m.lu) : '-'}</td><td class="n">${m.ret + m.lvs ? (m.ret + m.lvs > 0 ? '+' : '') + won(m.ret + m.lvs) : '-'}</td><td class="n"><b>${wonC(m.prof)}</b></td><td class="n">${pctC(m.rate)}</td></tr>`).join('')}
-      <tr class="tot"><td class="c">연간</td><td class="n">${won(Y.rev)}</td><td class="n">${won(Y.cc)}</td><td class="n">${won(Y.cost)}</td><td class="n">${Y.lu ? '+' + won(Y.lu) : '-'}</td><td class="n">${won(Y.ret + Y.lvs)}</td><td class="n"><b>${wonC(Y.prof)}</b></td><td class="n">${pctC(Y.rate)}</td></tr>
+    ${ezCompHtml(R)}
+    <h3 style="margin:12px 0 6px">🗓 ${R.y}년 월별 관리손익</h3>
+    <div class="tblw"><table class="t" style="min-width:900px"><thead><tr><th>월</th><th>견적금액</th><th>계약 직접원가</th><th>실제 직접원가</th><th>② 단가 vs 원가</th><th>③ 연차 소진</th><th>④ 퇴사 연차</th><th>⑤ 퇴직충당 환입</th><th>관리손익</th><th>관리손익률</th></tr></thead><tbody>
+      ${R.months.map(m => `<tr data-ezmo="${m.ym}" style="cursor:pointer${m.ym === EZ.ym ? ';background:var(--soft)' : ''}"><td class="c">${+m.ym.slice(5)}월</td><td class="n">${won(m.rev)}</td><td class="n">${won(m.cc)}</td><td class="n">${won(m.net)}</td><td class="n">${dC(m.cc - m.cost)}</td><td class="n">${m.lu ? dC(m.lu) : '-'}</td><td class="n">${m.lvs ? dC(m.lvs) : '-'}</td><td class="n">${m.ret ? dC(m.ret) : '-'}</td><td class="n"><b>${wonC(m.prof)}</b></td><td class="n">${pctC(m.rate)}</td></tr>`).join('')}
+      <tr class="tot"><td class="c">연간</td><td class="n">${won(Y.rev)}</td><td class="n">${won(Y.cc)}</td><td class="n">${won(Y.net)}</td><td class="n">${dC(Y.cc - Y.cost)}</td><td class="n">${dC(Y.lu)}</td><td class="n">${dC(Y.lvs)}</td><td class="n">${dC(Y.ret)}</td><td class="n"><b>${wonC(Y.prof)}</b></td><td class="n">${pctC(Y.rate)}</td></tr>
     </tbody></table></div>
     ${R.months.some(m => m.ev.length) ? `<details style="margin-top:6px"><summary class="mini">연차 소진 · 퇴사 정산 내역 ${R.months.reduce((a, m) => a + m.ev.length, 0)}건</summary><div class="mini" style="line-height:1.8;margin-top:4px">${R.months.map(m => m.ev.map(e => `${+m.ym.slice(5)}월 · ${esc(e.n)} <b>${e.a >= 0 ? '+' : ''}${won(e.a)}</b>`).join('<br>')).filter(Boolean).join('<br>')}</div></details>` : ''}
     ${vt.map(({ v, t }) => ezCompareHtml(R, v, t)).join('')}

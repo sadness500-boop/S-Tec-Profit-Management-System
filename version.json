@@ -1,9 +1,9 @@
 {
-  "version": "2.0.6",
+  "version": "2.0.7",
   "date": "2026-12-25",
-  "note": "사용자 매뉴얼 — 사원명부 올리기 · 고용보험 승계 · 근무자 이름 · 엑셀 색 설명 추가",
-  "html": "releases/S-Tec-Profit-Management-System_v2.0.6.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.0.6.apk",
+  "note": "사업장별 손익 한눈에 · 관리손익 구성(계약상 · 단가 vs 원가 · 연차 소진 · 퇴사 연차 · 퇴직충당 환입) · 사업장 / 전체 손익보고서(PDF · Word · PPT · 엑셀) · 366일 기준 퇴사 정산",
+  "html": "releases/S-Tec-Profit-Management-System_v2.0.7.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.0.7.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }
