@@ -51,6 +51,8 @@ function bkParseLeave(grid) {
 async function bkUpload(file, done) {
   busy(true, '인원 파일 읽는 중…');
   let sh; try { sh = await fileToSheets(file); } catch (e) { busy(false); return toast('파일을 읽지 못했습니다: ' + e.message, 5000); } busy(false);
+  /* v2.3 인사 시스템 「사원명부」 원본(번호·사번·성명·상위부서·소속부서 …)이면 그대로 사원명부 올리기로 — 소속부서별로 사업장에 나눠 넣음 */
+  if (window.StecMaster && StecMaster.isRosterSheet && sh.some(x => StecMaster.isRosterSheet(x.grid || []))) { toast('사원명부 원본입니다 — 소속부서별로 사업장에 나눠 넣습니다', 3500); return ezRosterUpload(file); }
   let R = [], L = []; sh.forEach(x => { const b = bkParseLeave(x.grid); if (b && b.length) { L = L.concat(b); return; } const a = bkParseRoster(x.grid); if (a && a.length) R = R.concat(a); });
   if (!R.length && !L.length) return toast('「사업장 · 성명 · 생년월일 · 입사일」 머리줄이 있는 시트를 찾지 못했습니다 — 「📥 업로드 양식 받기」 양식을 쓰세요', 6000);
   const pool = bkPool(), by = {}, miss = [];

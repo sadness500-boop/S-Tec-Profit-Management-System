@@ -256,7 +256,14 @@ function upOpenEditor(s, P, meta) {
 /* ---------- 근무자 명부 ---------- */
 async function wkImportFile(s, file) {
   busy(true, '명부를 읽는 중…');
-  try { const sh = await fileToSheets(file); busy(false); const res = sh.map(x => parseRoster(x.grid)).sort((a, b) => b.list.length - a.list.length)[0]; wkPreview(s, res || { list: [] }, file.name); }
+  try { const sh = await fileToSheets(file); busy(false);
+    /* v2.3 인사 시스템 「사원명부」 원본(전체 사업장)이면 이 사업장 인원만 골라 씀(소속부서 → 사업장 자동 맞춤) */
+    const M = window.StecMaster, rsh = M && M.rosterRead && sh.find(x => M.isRosterSheet(x.grid || []));
+    if (rsh) { const all = M.rosterRead(rsh.grid) || [], g = M.rosterBySite(all.live || all, SITE_LIST, 'name').filter(x => x.site === s), rows = g.flatMap(x => x.rows);
+      if (!rows.length) return toast(`사원명부 「${file.name}」에서 「${s.name}」 인원을 찾지 못했습니다 — 소속부서 이름을 확인하세요`, 5000);
+      const list = rows.map(r => ({ id: uid(), name: r.name, birth: r.birth || '', hire: r.hire || '', quit: r.leave || '', pay: '', role: [r.duty, r.job_kind].filter(Boolean).join(' · ') })).filter(w => w.birth || w.hire);
+      return wkPreview(s, { list, map: {} }, file.name + ' (사원명부 원본 · ' + rows.length + '명)'); }
+    const res = sh.map(x => parseRoster(x.grid)).sort((a, b) => b.list.length - a.list.length)[0]; wkPreview(s, res || { list: [] }, file.name); }
   catch (e) { busy(false); toast('읽지 못했습니다: ' + (e.message || e), 5000); }
 }
 /* v2.1 👥 인원명부(통합관리 콘솔에 올린 사원명부) → 이 사업장 근무자 명부 (관리범위 안 인원만) */
