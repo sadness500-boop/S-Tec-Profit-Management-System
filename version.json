@@ -1,9 +1,9 @@
 {
-  "version": "2.3.0",
+  "version": "2.3.1",
   "date": "2026-12-29",
-  "note": "사원명부 원본 그대로 읽기 — 사업장 근무자 명부 · 인원 일괄 업로드에 인사 시스템 「사원명부」(50칸) 엑셀을 그대로 올려도 소속부서별로 사업장 인원을 골라 반영",
-  "html": "releases/S-Tec-Profit-Management-System_v2.3.0.html",
-  "apk": "releases/S-Tec-Profit-Management-System_v2.3.0.apk",
+  "note": "🗑 사업장 단가표 모두 지우기(처음 상태로) · 안정화(잘못된 날짜 · 숫자 정리, 오류 시 화면 복구, 명부 점검 알림)",
+  "html": "releases/S-Tec-Profit-Management-System_v2.3.1.html",
+  "apk": "releases/S-Tec-Profit-Management-System_v2.3.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Profit-Management-System/releases/download/pc-latest/S-Tec-Profit-PC-Setup.exe",
   "pc_min": "1.0.1"
 }

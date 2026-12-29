@@ -79,6 +79,37 @@ function ezSave(key, y, patch) {
   delete rec._fb; putRec('up', rec); CALC.clear();
 }
 const ezPeople = key => wkOf(key);
+/* 🗑 단가표 모두 지우기 — 그 해(또는 모든 해) 단가표 · 경비 조정 · 결원 설정을 지워 처음 상태로 */
+function ezWipe(key, years, people) {
+  years.forEach(yy => { const u = ezUp(key, yy); if (u) delRec('up', u.id || `up_${key}_${yy}`); });
+  const keepT = new Set(upList(key).flatMap(u => ((u.ez || {}).tables || []).map(t => t.id)));
+  if (people) { if (PF.wk['wk_' + key]) delRec('wk', 'wk_' + key); }
+  else { const L = ezPeople(key).map(p => keepT.has(p.tb) ? p : Object.assign({}, p, { tb: '', col: '' })); if (L.length) ezSavePeople(key, L); }
+  UI.ezSel = (UI.ezSel || []).filter(k => k !== key); saveUI(); CALC.clear();
+}
+function ezWipeAsk(key, y) {
+  const ys = upList(key).filter(u => u.ez && (u.ez.tables || []).length).map(u => +u.year).sort(), P = ezPeople(key);
+  openModal(`<h3>🗑 ${esc(SITE[key].name)} — 단가표 지우기</h3>
+    <p>이 사업장의 계약단가표 · 사업장 경비 조정 · 결원 설정을 지워 <b>아무 내용이 없는 처음 상태</b>로 되돌립니다. 지운 뒤에는 되돌릴 수 없으니, 필요하면 먼저 엑셀을 내려받아 두세요.</p>
+    <div class="field"><label>지울 연도</label><select id="ezWy"><option value="${y}">${y}년만</option>${ys.length > 1 || (ys.length && ys[0] !== y) ? `<option value="all">모든 연도(${ys.join(' · ')}년)</option>` : ''}</select></div>
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="ezWp"> 근무자 명부(${P.length}명)도 함께 지우기 <span class="mini" style="display:inline">— 체크하지 않으면 명부는 남고 「근무지 미배치」가 됩니다</span></label>
+    <div class="field" style="margin-top:8px"><label>확인 — 「지우기」라고 입력하세요</label><input id="ezWc" placeholder="지우기"></div>
+    <div class="mrow"><button class="btn" id="ezWn">닫기</button><button class="btn" id="ezWok" style="background:#C0392B;color:#fff" disabled>🗑 지우기</button></div>`, md => {
+    const ok = md.querySelector('#ezWok'); md.querySelector('#ezWc').oninput = e => ok.disabled = e.target.value.trim() !== '지우기';
+    md.querySelector('#ezWn').onclick = closeModal;
+    ok.onclick = () => { const all = md.querySelector('#ezWy').value === 'all', pp = md.querySelector('#ezWp').checked; ezWipe(key, all ? ys : [y], pp); closeModal(); toast(`${SITE[key].name} ${all ? '모든 연도' : y + '년'} 단가표${pp ? ' · 근무자 명부' : ''}를 지웠습니다`, 4000); renderHeroStats(); RENDER.easy(); };
+  });
+}
+/* 명부 점검 — 정원 초과 · 날짜 오류 · 계산 제외 */
+function ezPeopleWarn(T, P, R) {
+  const W = [], ym = EZ.ym, now = P.map(ezPv);
+  T.forEach(tb => tb.cols.forEach(c => { const n = now.filter(p => p.tb === tb.id && p.col === c.c && ezFrac(p, ym) > 0).length, h = +c.heads || 0; if (n > h + 0.001) W.push(`${c.label} 정원 ${nf(h)}명에 ${n}명(초과분은 원가만 늘어남)`); }));
+  const bad = P.filter(p => (p.hire && !ezOkD(p.hire)) || (p.quit && !ezOkD(p.quit)) || (p.birth && !ezOkD(p.birth)) || (ezOkD(p.hire) && ezOkD(p.quit) && p.quit < p.hire));
+  if (bad.length) W.push(`날짜를 확인할 사람 ${bad.length}명: ${bad.slice(0, 5).map(p => esc(p.name)).join(' · ')}${bad.length > 5 ? ' 외' : ''}`);
+  const nob = P.filter(p => !p.birth).length; if (nob) W.push(`생년월일 없는 사람 ${nob}명(국민연금 · 고용보험 나이 판단 불가 → 가입으로 계산)`);
+  if (R && R.warn && R.warn.length) W.push(`계산에서 뺀 사람(입사일 · 퇴사일을 고치면 들어감): ${R.warn.slice(0, 5).map(esc).join(' · ')}`);
+  return W.length ? `<div class="mini" style="margin:4px 0 0;padding:6px 10px;border-left:3px solid #E8750A;background:#FFF7E6;color:#8A4B00">⚠ ${W.join('<br>⚠ ')}</div>` : '';
+}
 function ezSavePeople(key, list) { const o = PF.wk['wk_' + key] || {}, r = Object.assign({}, o, { id: 'wk_' + key, site: key, list }); if (SITE[key] && SITE[key].sample) r.sample = true; putRec('wk', r); CALC.clear(); }
 
 /* ---------- 개인 원가(한 달, 그 사람이 한 달 꽉 근무 기준) ---------- */
@@ -135,22 +166,32 @@ function ezPersonCost(key, y, tb, col, p, ym) {
 }
 const ezContract = (tb, col) => { const o = {}; tb.rows.filter(r => r.sec !== 'tot').forEach(r => o[r.id] = +r.vals[col.c] || 0); return { rows: o, direct: Object.values(o).reduce((a, x) => a + x, 0) }; };
 /* 그 달 근무 비율(입사 · 퇴사일) */
+/* 안정화 — 명부 값 정리(잘못된 날짜 · 숫자는 비움, 연차는 0 이상) */
+const ezOkD = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(parseD(d)) && isoD(parseD(d)) === d ? d : '';
+function ezPv(p) {
+  const q = Object.assign({}, p, { name: String(p.name || '(이름 없음)'), birth: ezOkD(p.birth), hire: ezOkD(p.hire), quit: ezOkD(p.quit), from: ezOkD(p.from) });
+  if ((p.hire && !q.hire) || (p.quit && !q.quit) || (q.hire && q.quit && q.quit < q.hire)) q._bad = 1; /* 날짜가 잘못된 사람은 계산에서 빼고 ③에 알림 */
+  q.lv = Object.fromEntries(Object.entries(p.lv || {}).map(([k, v]) => [k, Math.max(0, +v || 0)]).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && v));
+  q.allow = Object.fromEntries(Object.entries(p.allow || {}).filter(([, v]) => v !== '' && v != null && isFinite(+v)).map(([k, v]) => [k, +v]));
+  q.extra = (p.extra || []).filter(e => e && isFinite(+e.amt) && +e.amt).map(e => ({ n: String(e.n || '추가 수당'), amt: +e.amt }));
+  return q;
+}
 function ezFrac(p, ym) { const s = `${ym}-01`, e = ymEnd(ym), h = [p.hire || '0000-01-01', p.from || ''].sort().pop(), q = p.quit || '9999-12-31'; if (h > e || q < s) return 0; const a = h > s ? h : s, b = q < e ? q : e; const dim = +e.slice(8); return (parseD(b) - parseD(a)) / 864e5 / dim + 1 / dim; }
 
 /* ---------- 사업장 · 연도 계산 — 열별 · 월별 ---------- */
 function ezCalc(key, y) {
   const ck = 'ez|' + key + '|' + y; if (CALC.has(ck)) return CALC.get(ck);
   const T = ezTabs(key, y); if (!T.length) { CALC.set(ck, null); return null; }
-  const cfg = ezCfg(key, y), P = ezPeople(key), months = [];
+  const cfg = ezCfg(key, y), P = ezPeople(key).map(ezPv), months = [], warn = [];
   const colKey = (tb, c) => tb.id + '|' + c.c;
   for (let m = 1; m <= 12; m++) {
     const ym = `${y}-${pad(m)}`, M = { ym, rev: 0, cost: 0, cc: 0, lu: 0, luD: 0, ret: 0, lvs: 0, cols: {}, ev: [] };
     T.forEach(tb => tb.cols.forEach(col => {
       const ps = P.filter(p => p.tb === tb.id && p.col === col.c), heads = +col.heads || 0;
       let cost = 0, n = 0, tg = 0; const rows = {};
-      ps.forEach(p => { const f = ezFrac(p, ym); if (!f) return; const pc = ezPersonCost(key, y, tb, col, p, ym); cost += pc.direct * f; n += f; tg += pc.tong * f; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * f);
+      ps.forEach(p => { try { if (p._bad) { if (!warn.includes(p.name)) warn.push(p.name); return; } const f = ezFrac(p, ym); if (!f || !isFinite(f)) return; const pc = ezPersonCost(key, y, tb, col, p, ym); if (!isFinite(pc.direct)) throw new Error('원가 계산 불가'); cost += pc.direct * f; n += f; tg += pc.tong * f; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * f);
         const lv = +((p.lv || {})[ym] || 0); if (lv) { M.lu += lv * pc.daily; M.luD += lv; M.ev.push({ k: 'lu', n: `${p.name} 연차 ${nf(lv, 1)}일 사용 — 받아온 연차비용 ${nf(lv, 1)}일분 지급하지 않음`, a: lv * pc.daily, part: col.part, who: p.name }); }
-        if (p.quit && p.quit.slice(0, 7) === ym && !p.moved) ezQuit(key, y, tb, col, p, ym, pc, M); });
+        if (p.quit && p.quit.slice(0, 7) === ym && !p.moved) ezQuit(key, y, tb, col, p, ym, pc, M); } catch (e) { console.warn('ez person', p.name, e); if (!warn.includes(p.name)) warn.push(p.name); } });
       const vc = cfg.fill ? Math.max(0, heads - n) : 0;
       if (vc > 0.001) { const pc = ezPersonCost(key, y, tb, col, null, ym); cost += pc.direct * vc; tg += pc.tong * vc; Object.entries(pc.rows).forEach(([k, v]) => rows[k] = (rows[k] || 0) + v * vc); }
       const rev = (+col.fee || 0) * heads, cc = ezContract(tb, col).direct * heads;
@@ -160,7 +201,7 @@ function ezCalc(key, y) {
     months.push(M);
   }
   const Y = months.reduce((a, M) => { ['rev', 'cost', 'cc', 'lu', 'luD', 'ret', 'lvs', 'net', 'prof'].forEach(k => a[k] = (a[k] || 0) + M[k]); return a; }, {}); Y.rate = Y.rev ? Y.prof / Y.rev * 100 : 0;
-  const R = { key, y, T, months, Y, cfg }; CALC.set(ck, R); return R;
+  const R = { key, y, T, months, Y, cfg, warn }; CALC.set(ck, R); return R;
 }
 /* 퇴사 정산 — 「366일」 기준
  *  · 입사 후 1년(366일째 근무) 전에 퇴사 → 퇴직금이 생기지 않아 받아온 퇴직충당금 전부 회사로 환입
@@ -218,6 +259,14 @@ function ezWhy(R, V, z) {
  * 화면
  * ===================================================================== */
 RENDER.easy = function renderEasy() {
+  try { return ezRenderBody(); } catch (e) {
+    console.error('RENDER.easy', e); const host = $('#p-easy'); if (!host) return;
+    host.innerHTML = `<div class="card" style="--c:#C0392B"><div class="body"><h3>⚠ 화면을 그리는 중 문제가 생겼습니다</h3><p class="mini">${esc(e.message || String(e))}</p><p>다른 사업장 · 연도를 고르거나 아래 단추를 누르세요. 계속되면 이 문구를 제작자에게 알려 주세요.</p><div class="row" style="gap:6px"><button class="btn pri" id="ezRetry">다시 그리기</button><button class="btn" id="ezReset">첫 사업장으로</button></div></div></div>`;
+    host.querySelector('#ezRetry').onclick = () => { CALC.clear(); RENDER.easy(); };
+    host.querySelector('#ezReset').onclick = () => { EZ.key = ''; UI.ezSite = ''; EZ.ym = ''; saveUI(); CALC.clear(); RENDER.easy(); };
+  }
+};
+function ezRenderBody() {
   const host = $('#p-easy'); if (!host) return;
   const pool = uSites(myUnit()).filter(s => !s.closed);
   const all = pool.length ? pool : Object.values(SITE);
@@ -239,21 +288,21 @@ RENDER.easy = function renderEasy() {
     ${T.length ? `<div class="tblw"><table class="t"><thead><tr><th>표(직종)</th><th>근무지 · 직무</th><th>인원</th><th>견적 월액</th><th>원본</th><th></th></tr></thead><tbody>
       ${T.map(tb => `<tr><td><b>${esc(tb.name)}</b></td><td class="mini">${tb.cols.map(c => `${esc(c.label)} ${nf(c.heads)}명 · ${won(c.fee)}`).join('<br>')}</td><td class="n">${nf(tb.cols.reduce((a, c) => a + (+c.heads || 0), 0))}명</td><td class="n"><b>${won(tb.cols.reduce((a, c) => a + (+c.fee || 0) * (+c.heads || 0), 0))}</b></td><td class="mini">${esc(tb.file || '')}<br>${esc(tb.sheet || '')}</td><td>${ro ? '' : `<button class="btn sm" data-ezdel="${tb.id}">🗑</button>`}</td></tr>`).join('')}
     </tbody></table></div>` : `<div class="empty" style="padding:22px">사업장 계약단가표(견적서) 엑셀을 올리세요 — 「2027 ○○ 보안」 「2027 ○○ 미화」처럼 직종별로 따로 있어도 되고, 관리 · 보안 · 미화가 한 시트에 있어도 됩니다.</div>`}
-    ${ro ? '<p class="hint">👁 이 사업장은 보기만 할 수 있습니다.</p>' : `<div class="row" style="margin-top:8px;gap:6px"><label class="btn pri" style="cursor:pointer">📤 단가표 엑셀 올리기<input type="file" id="ezUp" accept=".xlsx,.xlsm,.xls" multiple hidden></label><span class="mini">한 사업장에 여러 장(보안 · 미화) 올려도 됩니다. 같은 직종 표를 다시 올리면 바꿉니다.</span></div>`}
+    ${ro ? '<p class="hint">👁 이 사업장은 보기만 할 수 있습니다.</p>' : `<div class="row" style="margin-top:8px;gap:6px"><label class="btn pri" style="cursor:pointer">📤 단가표 엑셀 올리기<input type="file" id="ezUp" accept=".xlsx,.xlsm,.xls" multiple hidden></label><span class="mini">한 사업장에 여러 장(보안 · 미화) 올려도 됩니다. 같은 직종 표를 다시 올리면 바꿉니다.</span>${T.length ? '<button class="btn sm" id="ezWipe" style="margin-left:auto;border-color:#C0392B;color:#C0392B">🗑 단가표 모두 지우기(처음 상태로)</button>' : ''}</div>`}
   </div></div>
   ${s ? ezStdHtml(key, y) : ''}
   ${T.length || P.length ? ezPeopleHtml(key, y, T, P, ro, R) : ''}
   ${R ? ezResultHtml(R) : `${ezStepHtml(4, '운영원가 · 관리손익', '단가표를 올리면 계산')}<div class="card" style="--c:#1B7A34"><div class="body"><div class="empty" style="padding:18px">① 계약단가표를 올리면 여기에 <b>계약단가 vs 운영원가 차이</b>, <b>연차 소진</b>, <b>퇴사 연차 정산</b>, <b>1년 미만 퇴직충당금 환입</b>으로 나눈 월별 · 연간 관리손익과 엑셀 · 손익보고서(PDF · Word · PPT) 단추가 나옵니다.${P.length ? ` 지금 명부 ${P.length}명은 단가표를 올리면 직책 · 직무로 근무지에 자동 배치됩니다.` : ''}</div></div></div>`}
   ${T.length ? ezCfgHtml(key, y, R, ro) : ''}`;
   bindEasy(host); bindEzStd(host, key, y); bindEzAll(host); const rm = host.querySelector('#ezRm'); if (rm) rm.onclick = ezRosterFromMaster; const ru = host.querySelector('#ezRu'); if (ru) ru.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) ezRosterUpload(f); };
-};
+}
 const ezStepHtml = (n, t, sub) => `<div class="ezstep"><span class="ezn">${n}</span><b>${t}</b><span class="mini">${esc(sub || '')}</span></div>`;
 function ezColOpts(T, sel) { return `<option value="">— 근무지 고르기 —</option>` + T.map(tb => tb.cols.map(c => `<option value="${tb.id}|${c.c}" ${sel === tb.id + '|' + c.c ? 'selected' : ''}>${esc(c.part)} · ${esc(c.label)}</option>`).join('')).join(''); }
 function ezPeopleHtml(key, y, T, P, ro, R) {
   const me = `${y}-01-31`, colName = p => { const tb = T.find(t => t.id === p.tb), c = tb && tb.cols.find(x => x.c === p.col); return c ? `${c.part} · ${c.label}` : ''; };
   const place = T.map(tb => tb.cols.map(c => { const n = P.filter(p => p.tb === tb.id && p.col === c.c && (!p.quit || p.quit >= `${y}-01-01`)).length; return `<span class="pill" style="--c:${n === +c.heads ? '#1B7A34' : n ? '#E8750A' : '#8A8A8A'}">${esc(c.part)} ${esc(c.label)} ${n}/${nf(c.heads)}</span>`; }).join(' ')).join(' ');
   const L = P.slice().sort((a, b) => colName(a).localeCompare(colName(b), 'ko') || String(a.name).localeCompare(String(b.name), 'ko'));
-  return `${ezStepHtml(3, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동${P.some(p => !p.tb || !T.some(t => t.id === p.tb)) ? ` · 근무지 미배치 ${P.filter(p => !p.tb || !T.some(t => t.id === p.tb)).length}명${T.length ? '' : '(단가표를 올리면 자동 배치)'}` : ''}`)}
+  return `${ezStepHtml(3, '인원(명부)', `${P.length}명 · 생년월일로 국민연금 · 고용보험 자동${P.some(p => !p.tb || !T.some(t => t.id === p.tb)) ? ` · 근무지 미배치 ${P.filter(p => !p.tb || !T.some(t => t.id === p.tb)).length}명${T.length ? '' : '(단가표를 올리면 자동 배치)'}` : ''}`)}${ezPeopleWarn(T, P, R)}
   <div class="card" style="--c:#0E7C86"><div class="body">
     <div style="margin-bottom:8px;line-height:2">${place}</div>
     ${L.length ? `<div class="tblw" style="max-height:560px"><table class="t" style="min-width:1100px"><thead><tr><th>이름</th><th>근무지 · 직무</th><th>직책</th><th>생년월일(나이)</th><th>입사일</th><th>퇴사일</th><th>국민연금</th><th>고용보험</th><th>수당 조정</th><th>연차 사용</th><th></th></tr></thead><tbody>
@@ -323,7 +372,8 @@ function bindEasy(host) {
   q('#ezS').onchange = e => { EZ.key = e.target.value; UI.ezSite = EZ.key; saveUI(); re(); };
   q('#ezYp').onclick = () => { EZ.y--; UI.ezY = EZ.y; saveUI(); re(); }; q('#ezYn').onclick = () => { EZ.y++; UI.ezY = EZ.y; saveUI(); re(); };
   if (q('#ezUp')) q('#ezUp').onchange = e => { const F = [...e.target.files]; e.target.value = ''; if (F.length) ezUpload(key, y, F); };
-  host.querySelectorAll('[data-ezdel]').forEach(b => b.onclick = () => { const T = ezTabs(key, y).filter(t => t.id !== b.dataset.ezdel); ezSave(key, y, { tables: T }); toast('단가표를 지웠습니다'); re(); });
+  host.querySelectorAll('[data-ezdel]').forEach(b => b.onclick = () => { const t0 = ezTabs(key, y).find(t => t.id === b.dataset.ezdel); if (!t0 || !confirm(`「${t0.name}」 단가표를 지울까요?\n이 표에 배치된 근무자는 「근무지 미배치」가 됩니다.`)) return; const T = ezTabs(key, y).filter(t => t.id !== t0.id); if (T.length) ezSave(key, y, { tables: T }); else ezWipe(key, [y], false); toast('단가표를 지웠습니다'); re(); });
+  const wa = host.querySelector('#ezWipe'); if (wa) wa.onclick = () => ezWipeAsk(key, y);
   host.querySelectorAll('[data-ezc]').forEach(sl => sl.onchange = () => { const [tb, col] = sl.value.split('|'); ezSavePeople(key, ezPeople(key).map(p => p.id === sl.dataset.ezc ? Object.assign({}, p, { tb: tb || '', col: col || '' }) : p)); re(); });
   host.querySelectorAll('[data-eze]').forEach(b => b.onclick = () => ezPersonEdit(key, y, b.dataset.eze));
   host.querySelectorAll('[data-ezx]').forEach(b => b.onclick = () => { ezSavePeople(key, ezPeople(key).filter(p => p.id !== b.dataset.ezx)); re(); });
@@ -459,3 +509,8 @@ async function ezPeopleTemplate(key, y) {
   const g = wb.addWorksheet('작성 방법'); g.getColumn(1).width = 100; ['성명 · 근무지(목록에서 고르기) · 직책 · 생년월일 · 입사일 · 퇴사일을 적습니다. 생년월일로 국민연금(만 60세 이상 제외) · 고용보험(65세 이후 입사자 실업급여 제외)을 자동 계산합니다.', '주황 칸 = 이 사업장 단가표의 수당(1인 월). 사람마다 실제로 주는 금액으로 고칩니다(같으면 그대로).', '초록 칸 = 그 달 쓴 연차 일수(반차 0.5). 연차를 쓴 날만큼 연차수당이 손익으로 바뀝니다.', '퇴사일을 넣으면 1년 미만 퇴사 퇴직충당금 미지급, 퇴사 연차 정산이 그 달 손익에 들어갑니다.', '주민등록번호는 적지 마세요(생년월일만).'].forEach((t, i) => { g.getCell(i + 1, 1).value = t; g.getCell(i + 1, 1).font = F; g.getCell(i + 1, 1).alignment = { wrapText: true }; });
   await xlSave(wb, `${fileStamp()}_${safeName(s.name)}_${y}_인원양식.xlsx`);
 }
+/* 안정화 — 처리하지 못한 오류가 나도 「처리 중」 화면에 갇히지 않고 무엇이 잘못됐는지 알림 */
+(() => { let last = 0; const show = (m) => { try { busy(false); } catch (e) { } const t = Date.now(); if (t - last < 4000) return; last = t; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = '인터넷 연결이 불안정합니다 — 잠시 뒤 다시 해 보세요'; else if (/JWT|expired|401/i.test(m)) m = '로그인이 만료되었습니다 — 다시 로그인하세요'; toast('⚠ 작업 중 문제가 생겼습니다: ' + String(m).slice(0, 120), 5000); };
+  window.addEventListener('unhandledrejection', e => { const m = (e.reason && (e.reason.message || e.reason)) || ''; if (/version\.json|ResizeObserver/.test(m)) return; console.error('unhandled', e.reason); show(m); });
+  window.addEventListener('error', e => { const m = e.message || ''; if (!m || /ResizeObserver|Script error/.test(m)) return; show(m); });
+})();
